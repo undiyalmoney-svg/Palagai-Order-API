@@ -4,8 +4,6 @@ const store = require('./store');
 const client = require('./client');
 const worker = require('./worker');
 
-const ROLES = new Set(['mine', 'wife']);
-
 function attachAngel(router) {
   router.get('/angel', (_req, res) => {
     res.json({ status: 'ok', angel: store.publicView() });
@@ -15,6 +13,18 @@ function attachAngel(router) {
     const body = req.body || {};
     const state = store.load();
     state.userId = req.user?.id || state.userId;
+    if (typeof body.copyFrom === 'string' && state.accounts[body.copyFrom] && body.copyFrom !== state.copyFrom) {
+      state.copyFrom = body.copyFrom;
+      if (state.copyOn) state.copied = {};
+    }
+    if (typeof body.copyTo === 'string' && state.accounts[body.copyTo] && body.copyTo !== state.copyTo) {
+      state.copyTo = body.copyTo;
+      if (state.copyOn) state.copied = {};
+    }
+    if (state.copyFrom && state.copyFrom === state.copyTo) {
+      res.status(400).json({ status: 'error', message: 'Copy from and to must be different accounts' });
+      return;
+    }
     if (typeof body.copyOn === 'boolean') {
       if (body.copyOn && !state.copyOn) state.copied = {};
       state.copyOn = body.copyOn;
@@ -23,19 +33,54 @@ function attachAngel(router) {
     if (Number(body.stopRs) > 0) state.stopRs = Number(body.stopRs);
     if (Number(body.targetRs) > 0) state.targetRs = Number(body.targetRs);
     state.lastMessage = state.copyOn
-      ? 'Copy on — your Angel fills go to her account with SL + target'
+      ? `Copy on — ${state.accounts[state.copyFrom]?.label || state.copyFrom} → ${state.accounts[state.copyTo]?.label || state.copyTo}`
       : 'Copy off';
     store.save(state);
     if (state.copyOn) worker.kick();
     res.json({ status: 'ok', angel: store.publicView(store.load()) });
   });
 
+  router.post('/angel/account', (req, res) => {
+    const state = store.load();
+    const id = store.nextId(state);
+    const label = String(req.body?.label || `Account ${id.slice(1)}`).trim() || id;
+    state.accounts[id] = store.emptyAccount(id, label);
+    store.save(state);
+    res.json({ status: 'ok', angel: store.publicView(store.load()) });
+  });
+
+  router.put('/angel/account/:id', (req, res) => {
+    const state = store.load();
+    const acc = state.accounts[req.params.id];
+    if (!acc) {
+      res.status(404).json({ status: 'error', message: 'Unknown Angel account' });
+      return;
+    }
+    const body = req.body || {};
+    if (typeof body.label === 'string' && body.label.trim()) acc.label = body.label.trim();
+    if (Number.isFinite(Number(body.lossRs))) acc.lossRs = Math.max(0, Number(body.lossRs));
+    if (Number.isFinite(Number(body.gainRs))) acc.gainRs = Math.max(0, Number(body.gainRs));
+    if (typeof body.secureExitOn === 'boolean') {
+      if (body.secureExitOn && !(acc.lossRs > 0 || acc.gainRs > 0)) {
+        res.status(400).json({ status: 'error', message: 'Set a loss ₹ or gain ₹ before turning Secure Exit on' });
+        return;
+      }
+      acc.secureExitOn = body.secureExitOn;
+    }
+    store.save(state);
+    if (acc.secureExitOn) worker.kick();
+    res.json({ status: 'ok', angel: store.publicView(store.load()) });
+  });
+
   router.post('/angel/login', async (req, res, next) => {
     try {
       const body = req.body || {};
-      const role = ROLES.has(body.role) ? body.role : '';
-      if (!role) {
-        res.status(400).json({ status: 'error', message: 'role must be mine or wife' });
+      const state = store.load();
+      let id = String(body.accountId || body.id || '').trim();
+      if (!id && body.role === 'mine') id = 'a1';
+      if (!id && body.role === 'wife') id = 'a2';
+      if (!id || !state.accounts[id]) {
+        res.status(400).json({ status: 'error', message: 'accountId must be an existing Angel account' });
         return;
       }
       const apiKey = String(body.apiKey || '').trim();
@@ -47,11 +92,19 @@ function attachAngel(router) {
         return;
       }
       const tokens = await client.login({ apiKey, clientcode, pin, totpSecret });
-      const state = store.load();
+      const label = String(body.label || state.accounts[id].label || id).trim() || id;
       state.userId = req.user?.id || state.userId;
-      state[role] = { apiKey, clientcode, pin, totpSecret, ...tokens };
+      state.accounts[id] = {
+        ...state.accounts[id],
+        apiKey,
+        clientcode,
+        pin,
+        totpSecret,
+        label,
+        ...tokens,
+      };
       state.lastError = null;
-      state.lastMessage = role === 'mine' ? 'Your Angel session is live' : "Wife's Angel session is live";
+      state.lastMessage = `${label} Angel session is live`;
       store.save(state);
       res.json({ status: 'ok', angel: store.publicView(store.load()) });
     } catch (err) {
@@ -59,15 +112,23 @@ function attachAngel(router) {
     }
   });
 
-  router.delete('/angel/:role', (req, res) => {
-    const role = ROLES.has(req.params.role) ? req.params.role : '';
-    if (!role) {
-      res.status(400).json({ status: 'error', message: 'role must be mine or wife' });
+  router.delete('/angel/account/:id', (req, res) => {
+    const state = store.load();
+    const id = req.params.id;
+    if (!state.accounts[id]) {
+      res.status(404).json({ status: 'error', message: 'Unknown Angel account' });
       return;
     }
-    const state = store.load();
-    state[role] = store.emptyAccount();
-    if (role === 'mine') state.copyOn = false;
+    if (Object.keys(state.accounts).length <= 1) {
+      res.status(400).json({ status: 'error', message: 'Keep at least one Angel account' });
+      return;
+    }
+    delete state.accounts[id];
+    if (state.copyFrom === id || state.copyTo === id) state.copyOn = false;
+    if (state.copyFrom === id) state.copyFrom = Object.keys(state.accounts)[0];
+    if (state.copyTo === id || state.copyTo === state.copyFrom) {
+      state.copyTo = Object.keys(state.accounts).find((k) => k !== state.copyFrom) || state.copyFrom;
+    }
     store.save(state);
     res.json({ status: 'ok', angel: store.publicView(store.load()) });
   });

@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { totp } = require('./totp');
 const { ptsFor, fillKey, isFilled, roboFromFill, gttOcoFromFill } = require('./copy');
+const se = require('./secure-exit');
 const store = require('./store');
 
 test('TOTP is six digits from a base32 secret', () => {
@@ -43,12 +44,75 @@ test('₹750 SL on Bank lot 30 is 25 points on a ROBO ticket', () => {
 
 test('public view never returns PIN, TOTP or JWT', () => {
   const raw = store.empty();
-  raw.mine = { ...raw.mine, apiKey: 'k', clientcode: 'A1234', pin: '1111', totpSecret: 'SECRET', jwtToken: 'jwt' };
+  raw.accounts.a1 = {
+    ...raw.accounts.a1,
+    apiKey: 'k',
+    clientcode: 'A1234',
+    pin: '1111',
+    totpSecret: 'SECRET',
+    jwtToken: 'jwt',
+  };
   const view = store.publicView(raw);
   const dump = JSON.stringify(view);
-  assert.equal(view.mine.connected, true);
+  assert.equal(view.accounts[0].connected, true);
   assert.doesNotMatch(dump, /1111/);
   assert.doesNotMatch(dump, /SECRET/);
   assert.doesNotMatch(dump, /"jwt"/);
   assert.doesNotMatch(dump, /apiKey/);
+});
+
+test('legacy mine/wife state becomes any-account copy pair', () => {
+  const next = store.migrate({
+    mine: { clientcode: 'H1', jwtToken: 'a', pin: '1111' },
+    wife: { clientcode: 'W1', jwtToken: 'b', pin: '2222' },
+    copyOn: true,
+  });
+  assert.equal(next.copyFrom, 'a1');
+  assert.equal(next.copyTo, 'a2');
+  assert.equal(next.accounts.a1.clientcode, 'H1');
+  assert.equal(next.accounts.a2.clientcode, 'W1');
+  const dump = JSON.stringify(store.publicView(next));
+  assert.doesNotMatch(dump, /1111/);
+  assert.doesNotMatch(dump, /2222/);
+});
+
+test('Secure Exit fires on book loss/gain and skips delivery', () => {
+  const pe = {
+    tradingsymbol: 'BANKNIFTY26NOV52000PE',
+    symboltoken: '111',
+    exchange: 'NFO',
+    producttype: 'INTRADAY',
+    netqty: '30',
+    buyamount: '3000',
+    sellamount: '0',
+    ltp: '70',
+  };
+  const equity = {
+    tradingsymbol: 'RELIANCE-EQ',
+    exchange: 'NSE',
+    producttype: 'DELIVERY',
+    netqty: '1',
+    buyamount: '100000',
+    sellamount: '0',
+    ltp: '1',
+  };
+  assert.equal(se.covered(pe), true);
+  assert.equal(se.covered(equity), false);
+  assert.equal(se.pnlOf(pe), 30 * 70 - 3000);
+  assert.equal(se.bookPnl([pe, equity]), -900);
+  assert.equal(se.shouldFire(-900, 750, 750), 'loss');
+  assert.equal(se.shouldFire(800, 750, 750), 'gain');
+  assert.equal(se.shouldFire(-100, 750, 750), null);
+  const exit = se.exitFromPosition(pe);
+  assert.equal(exit.transactiontype, 'SELL');
+  assert.equal(exit.quantity, '30');
+  assert.equal(exit.ordertag, 'PALAGAI_SE');
+  const cancels = se.cancelsForPositions(
+    [
+      { tradingsymbol: 'BANKNIFTY26NOV52000PE', variety: 'ROBO', orderid: '9', parentorderid: '8', status: 'open' },
+      { tradingsymbol: 'RELIANCE-EQ', variety: 'NORMAL', orderid: '7', status: 'open' },
+    ],
+    [pe],
+  );
+  assert.deepEqual(cancels, [{ variety: 'ROBO', orderid: '8' }]);
 });

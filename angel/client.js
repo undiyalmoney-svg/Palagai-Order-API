@@ -114,4 +114,45 @@ async function createGtt(account, fields) {
   return unwrap(res);
 }
 
-module.exports = { login, refresh, tradeBook, placeOrder, createGtt, DROPLET_IP };
+async function getPosition(account) {
+  const res = await call(() =>
+    axios.get(`${BASE}/rest/secure/angelbroking/order/v1/getPosition`, {
+      headers: headers(account.apiKey, account.jwtToken),
+      timeout: 15_000,
+    }),
+  );
+  return unwrap(res);
+}
+
+async function orderBook(account) {
+  const res = await call(() =>
+    axios.get(`${BASE}/rest/secure/angelbroking/order/v1/getOrderBook`, {
+      headers: headers(account.apiKey, account.jwtToken),
+      timeout: 15_000,
+    }),
+  );
+  const data = unwrap(res);
+  return Array.isArray(data) ? data : [];
+}
+
+async function cancelOrder(account, fields) {
+  const res = await call(() =>
+    axios.post(`${BASE}/rest/secure/angelbroking/order/v1/cancelOrder`, fields, {
+      headers: headers(account.apiKey, account.jwtToken),
+      timeout: 15_000,
+    }),
+  );
+  return unwrap(res);
+}
+
+module.exports = {
+  login,
+  refresh,
+  tradeBook,
+  placeOrder,
+  createGtt,
+  getPosition,
+  orderBook,
+  cancelOrder,
+  DROPLET_IP,
+};
