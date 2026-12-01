@@ -35,9 +35,11 @@ function empty() {
     copyFrom: 'a1',
     copyTo: 'a2',
     qtyMult: 1,
-    stopRs: 750,
-    targetRs: 750,
+    stopRs: 1000,
+    targetRs: 2150,
     copied: {},
+    follow: {},
+    protect: {},
     lastError: null,
     lastMessage: null,
     lastTick: null,
@@ -82,6 +84,8 @@ function migrate(raw) {
     copyFrom,
     copyTo,
     copied: raw.copied && typeof raw.copied === 'object' ? raw.copied : {},
+    follow: raw.follow && typeof raw.follow === 'object' ? raw.follow : {},
+    protect: raw.protect && typeof raw.protect === 'object' ? raw.protect : {},
   };
 }
 
@@ -130,8 +134,8 @@ function publicView(state) {
     copyFrom: s.copyFrom || '',
     copyTo: s.copyTo || '',
     qtyMult: Number(s.qtyMult) > 0 ? Number(s.qtyMult) : 1,
-    stopRs: Number(s.stopRs) > 0 ? Number(s.stopRs) : 750,
-    targetRs: Number(s.targetRs) > 0 ? Number(s.targetRs) : 750,
+    stopRs: Number(s.stopRs) > 0 ? Number(s.stopRs) : 1000,
+    targetRs: Number(s.targetRs) > 0 ? Number(s.targetRs) : 2150,
     lastError: s.lastError || null,
     lastMessage: s.lastMessage || null,
     lastTick: s.lastTick || null,

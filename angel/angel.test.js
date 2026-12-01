@@ -13,6 +13,9 @@ const {
   isCancelled,
   roboFromFill,
   triggerFromOrder,
+  isExitVsNet,
+  destExitToMatch,
+  exitTicket,
   gttOcoFromFill,
 } = require('./copy');
 const se = require('./secure-exit');
@@ -24,35 +27,33 @@ test('TOTP is six digits from a base32 secret', () => {
   assert.equal(totp('JBSWY3DPEHPK3PXP', 1_700_000_000_000), code);
 });
 
-test('₹750 SL on Bank lot 30 is 25 points on a ROBO ticket', () => {
+test('₹1000 SL / ₹2150 target per lot; two lots double the rupees not the points', () => {
   const fill = {
     tradingsymbol: 'BANKNIFTY26NOV52000PE',
     symboltoken: '111',
     exchange: 'NFO',
     transactiontype: 'BUY',
     quantity: 30,
+    lotsize: 30,
     orderid: '1',
     fillid: '2',
     fillprice: 101,
     status: 'complete',
   };
-  assert.equal(ptsFor(750, 30), 25);
+  assert.equal(ptsFor(1000, 30), 33.33);
+  assert.equal(ptsFor(2150, 30), 71.67);
   assert.equal(fillKey(fill), '1:2:BANKNIFTY26NOV52000PE');
   assert.equal(isFilled(fill), true);
-  const robo = roboFromFill(fill, { stopRs: 750, targetRs: 750, qtyMult: 1 });
-  assert.equal(robo.variety, 'ROBO');
-  assert.equal(robo.producttype, 'BO');
-  assert.equal(robo.quantity, '30');
-  assert.equal(robo.stoploss, '25');
-  assert.equal(robo.squareoff, '25');
-  assert.equal(robo.ordertype, 'MARKET');
-  assert.equal(robo.price, '0');
-  assert.equal(robo.ordertag, 'PALAGAI_COPY');
-  const gtt = gttOcoFromFill(fill, 101, { stopRs: 750, targetRs: 750 });
+  const gtt = gttOcoFromFill(fill, 101, { stopRs: 1000, targetRs: 2150 });
   assert.equal(gtt.transactiontype, 'SELL');
   assert.equal(gtt.gttType, 'OCO');
-  assert.ok(gtt.stoplossprice < 101);
-  assert.ok(gtt.price > 101);
+  assert.equal(gtt.qty, 30);
+  assert.equal(gtt.stoplossprice, 67.67);
+  assert.equal(gtt.price, 172.67);
+  const two = gttOcoFromFill({ ...fill, quantity: 60 }, 101, { stopRs: 1000, targetRs: 2150 });
+  assert.equal(two.qty, 60);
+  assert.equal(two.stoplossprice, gtt.stoplossprice);
+  assert.equal(two.price, gtt.price);
 });
 
 test('public view never returns PIN, TOTP or JWT', () => {
@@ -168,14 +169,51 @@ test('trigger copies trigger; your market stays market so she is not stuck at 31
   };
   assert.equal(isTriggerEntry(marketFill), false);
   assert.equal(isFilled(marketFill), true);
-  const robo = roboFromFill({ ...marketFill, fillprice: 312 }, { stopRs: 750, targetRs: 750 });
-  assert.equal(robo.variety, 'ROBO');
+  const robo = roboFromFill({ ...marketFill, fillprice: 312 }, { stopRs: 1000, targetRs: 2150 });
   assert.equal(robo.ordertype, 'MARKET');
   assert.equal(robo.price, '0');
   const limit = roboFromFill(
     { ...marketFill, ordertype: 'LIMIT', price: 312, fillprice: 312 },
-    { stopRs: 750, targetRs: 750 },
+    { stopRs: 1000, targetRs: 2150 },
   );
   assert.equal(limit.ordertype, 'LIMIT');
   assert.equal(limit.price, '312');
+});
+
+test('source exit copies as market/trigger close, not a new ROBO', () => {
+  assert.equal(isExitVsNet({ transactiontype: 'SELL' }, 30), true);
+  assert.equal(isExitVsNet({ transactiontype: 'BUY' }, 30), false);
+  assert.deepEqual(destExitToMatch(0, 30), { side: 'SELL', qty: 30 });
+  assert.equal(destExitToMatch(30, 30), null);
+  const exit = exitTicket(
+    {
+      tradingsymbol: 'BANKNIFTY26NOV52000PE',
+      symboltoken: '111',
+      exchange: 'NFO',
+      transactiontype: 'SELL',
+      quantity: 30,
+      producttype: 'INTRADAY',
+      ordertype: 'MARKET',
+    },
+    { qtyMult: 1 },
+  );
+  assert.equal(exit.variety, 'NORMAL');
+  assert.equal(exit.ordertype, 'MARKET');
+  assert.equal(exit.transactiontype, 'SELL');
+  assert.equal(exit.ordertag, 'PALAGAI_EX');
+  const trig = exitTicket(
+    {
+      tradingsymbol: 'BANKNIFTY26NOV52000PE',
+      symboltoken: '111',
+      exchange: 'NFO',
+      transactiontype: 'SELL',
+      quantity: 30,
+      variety: 'STOPLOSS',
+      ordertype: 'STOPLOSS_MARKET',
+      triggerprice: '90',
+    },
+    { qtyMult: 1 },
+  );
+  assert.equal(trig.variety, 'STOPLOSS');
+  assert.equal(trig.triggerprice, '90');
 });

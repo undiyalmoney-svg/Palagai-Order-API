@@ -15,18 +15,30 @@ function attachAngel(router) {
     state.userId = req.user?.id || state.userId;
     if (typeof body.copyFrom === 'string' && state.accounts[body.copyFrom] && body.copyFrom !== state.copyFrom) {
       state.copyFrom = body.copyFrom;
-      if (state.copyOn) state.copied = {};
+      if (state.copyOn) {
+        state.copied = {};
+        state.follow = {};
+        state.protect = {};
+      }
     }
     if (typeof body.copyTo === 'string' && state.accounts[body.copyTo] && body.copyTo !== state.copyTo) {
       state.copyTo = body.copyTo;
-      if (state.copyOn) state.copied = {};
+      if (state.copyOn) {
+        state.copied = {};
+        state.follow = {};
+        state.protect = {};
+      }
     }
     if (state.copyFrom && state.copyFrom === state.copyTo) {
       res.status(400).json({ status: 'error', message: 'Copy from and to must be different accounts' });
       return;
     }
     if (typeof body.copyOn === 'boolean') {
-      if (body.copyOn && !state.copyOn) state.copied = {};
+      if (body.copyOn && !state.copyOn) {
+        state.copied = {};
+        state.follow = {};
+        state.protect = {};
+      }
       state.copyOn = body.copyOn;
     }
     if (Number(body.qtyMult) > 0) state.qtyMult = Number(body.qtyMult);

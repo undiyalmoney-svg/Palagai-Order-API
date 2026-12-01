@@ -12,6 +12,13 @@ const {
   roboFromFill,
   marketFromFill,
   triggerFromOrder,
+  posKey,
+  netOf,
+  destNetFor,
+  isExitVsNet,
+  destExitToMatch,
+  exitTicket,
+  isWorkingOrder,
   gttOcoFromFill,
 } = require('./copy');
 const se = require('./secure-exit');
@@ -50,33 +57,50 @@ async function refreshAccount(state, id) {
 }
 
 async function placeMarketCopy(dest, row, opts) {
-  const robo = roboFromFill(row, opts);
-  if (!robo.tradingsymbol || !robo.symboltoken) throw new Error('Fill missing symbol');
-  const px = robo.price !== '0' ? robo.price : '';
-  try {
-    const placed = await client.placeOrder(dest, robo);
-    return {
-      how: 'ROBO',
-      variety: 'ROBO',
-      id: placed?.orderid || placed?.uniqueorderid || '',
-      note: `ROBO ${robo.tradingsymbol}${px ? ` @ ${px}` : ' mkt'}`,
-      sourcePx: px ? Number(px) : undefined,
-    };
-  } catch (err) {
-    if (!/AB2002|ROBO|bracket/i.test(err.message || err.code || '')) throw err;
-  }
   const ticket = marketFromFill(row, opts);
+  if (!ticket.tradingsymbol || !ticket.symboltoken) throw new Error('Fill missing symbol');
   const placed = await client.placeOrder(dest, ticket);
-  const limit = ticket.ordertype === 'LIMIT';
   return {
-    how: limit ? 'LIMIT' : 'MARKET',
+    how: ticket.ordertype === 'LIMIT' ? 'LIMIT' : 'MARKET',
     variety: 'NORMAL',
     needGtt: true,
     side: ticket.transactiontype,
+    followKey: posKey(row),
     id: placed?.orderid || placed?.uniqueorderid || '',
-    note: `${limit ? 'LIMIT' : 'MARKET'} ${ticket.tradingsymbol}${limit ? ` @ ${ticket.price}` : ''}`,
-    sourcePx: limit ? Number(ticket.price) : undefined,
+    note: `${ticket.ordertype} ${ticket.tradingsymbol}`,
   };
+}
+
+async function placeExitCopy(dest, row, opts) {
+  const ticket = exitTicket(row, opts);
+  if (!ticket.tradingsymbol || !ticket.symboltoken) throw new Error('Exit missing symbol');
+  const placed = await client.placeOrder(dest, ticket);
+  return {
+    how: isTriggerEntry(row) ? 'EXIT_TRIGGER' : 'EXIT',
+    variety: ticket.variety,
+    id: placed?.orderid || placed?.uniqueorderid || '',
+    note: `EXIT ${ticket.transactiontype} ${ticket.tradingsymbol}${
+      ticket.triggerprice ? ` trigger ${ticket.triggerprice}` : ' mkt'
+    }`,
+    exit: true,
+  };
+}
+
+async function placeEntryOrExit(dest, row, opts, destRows) {
+  const destNet = destNetFor(row, destRows);
+  if (isExitVsNet(row, destNet)) return placeExitCopy(dest, row, opts);
+  const result = isTriggerEntry(row)
+    ? await placeTriggerCopy(dest, row, opts)
+    : await placeMarketCopy(dest, row, opts);
+  const key = posKey(row);
+  if (key) result.followKey = key;
+  return result;
+}
+
+function markFollow(state, result) {
+  if (!result?.followKey || result.exit) return;
+  if (!state.follow) state.follow = {};
+  state.follow[result.followKey] = true;
 }
 
 async function placeTriggerCopy(dest, row, opts) {
@@ -139,34 +163,56 @@ async function cancelCopiedIfSourceCancelled(dest, row, rec) {
   return true;
 }
 
-async function attachGttAfterDestFill(dest, state, opts) {
-  const waiting = Object.values(state.copied).filter((c) => c && c.needGtt && c.id && !c.gttDone && !c.cancelled);
-  if (!waiting.length) return;
-  let trades = [];
+async function attachProtect(account, trades, key, side, opts) {
+  const fills = (trades || []).filter((t) => isFilled(t) && posKey(t) === key);
+  const t = fills[fills.length - 1];
+  if (!t) return false;
+  const gtt = gttOcoFromFill(
+    { ...t, transactiontype: side || t.transactiontype, lotsize: t.lotsize || t.boardlotsize },
+    Number(t.fillprice || t.averageprice || 0),
+    opts,
+  );
+  if (!gtt) return false;
+  await client.createGtt(account, gtt);
+  return true;
+}
+
+async function protectBoth(src, dest, state, opts) {
+  if (!state.protect) state.protect = {};
+  let srcTrades = [];
+  let destTrades = [];
   try {
-    trades = await client.tradeBook(dest);
+    srcTrades = await client.tradeBook(src);
   } catch {
-    return;
+    srcTrades = [];
   }
-  for (const t of trades) {
-    if (!isFilled(t)) continue;
-    const destId = String(t.orderid || t.uniqueorderid || '');
-    const rec = waiting.find((c) => c.id === destId);
-    if (!rec) continue;
-    const gtt = gttOcoFromFill(
-      { ...t, transactiontype: rec.side || t.transactiontype },
-      Number(t.fillprice || t.averageprice || 0),
-      opts,
-    );
-    if (gtt) {
+  try {
+    destTrades = await client.tradeBook(dest);
+  } catch {
+    destTrades = [];
+  }
+  for (const key of Object.keys(state.follow || {})) {
+    if (!state.follow[key]) continue;
+    const rec = state.protect[key] || { src: false, dest: false };
+    const copied = Object.values(state.copied).find((c) => c && c.followKey === key && c.side);
+    const side = copied?.side;
+    if (!rec.src) {
       try {
-        await client.createGtt(dest, gtt);
-        rec.note = `${rec.note || ''} · GTT after trigger fill`;
+        rec.src = await attachProtect(src, srcTrades, key, side, opts);
       } catch {
-        rec.gttFail = true;
+        rec.src = true;
+        rec.srcFail = true;
       }
     }
-    rec.gttDone = true;
+    if (!rec.dest) {
+      try {
+        rec.dest = await attachProtect(dest, destTrades, key, side, opts);
+      } catch {
+        rec.dest = true;
+        rec.destFail = true;
+      }
+    }
+    state.protect[key] = rec;
   }
 }
 
@@ -189,26 +235,39 @@ async function runCopy(state) {
     return;
   }
   const opts = { qtyMult: state.qtyMult, stopRs: state.stopRs, targetRs: state.targetRs };
-  let copied = 0;
+  let destRows = [];
+  let srcRows = [];
   try {
-    for (const row of await client.orderBook(src)) {
-      const key = orderKey(row);
-      if (!key) continue;
-      const rec = state.copied[key];
-      if (isCancelled(row) && rec) {
-        if (await cancelCopiedIfSourceCancelled(dest, row, rec)) copied += 1;
-        continue;
-      }
-      if (!isPendingEntry(row) || rec) continue;
-      const result = isTriggerEntry(row)
-        ? await placeTriggerCopy(dest, row, opts)
-        : await placeMarketCopy(dest, row, opts);
-      state.copied[key] = { at: new Date().toISOString(), ...result };
-      state.lastCopy = { key, symbol: row.tradingsymbol, ...result };
-      copied += 1;
+    destRows = se.positionRows(await client.getPosition(dest));
+  } catch {
+    destRows = [];
+  }
+  try {
+    srcRows = se.positionRows(await client.getPosition(src));
+  } catch {
+    srcRows = [];
+  }
+  let srcOrders = [];
+  try {
+    srcOrders = await client.orderBook(src);
+  } catch {
+    srcOrders = [];
+  }
+  let copied = 0;
+  for (const row of srcOrders) {
+    const key = orderKey(row);
+    if (!key) continue;
+    const rec = state.copied[key];
+    if (isCancelled(row) && rec) {
+      if (await cancelCopiedIfSourceCancelled(dest, row, rec)) copied += 1;
+      continue;
     }
-  } catch (err) {
-    if (!copied) throw err;
+    if (!isPendingEntry(row) || rec) continue;
+    const result = await placeEntryOrExit(dest, row, opts, destRows);
+    markFollow(state, result);
+    state.copied[key] = { at: new Date().toISOString(), ...result };
+    state.lastCopy = { key, symbol: row.tradingsymbol, ...result };
+    copied += 1;
   }
   const trades = await client.tradeBook(src);
   for (const row of trades) {
@@ -217,17 +276,74 @@ async function runCopy(state) {
     if (ok && state.copied[ok]) continue;
     const key = fillKey(row);
     if (!key || state.copied[key]) continue;
-    const result = await placeMarketCopy(dest, row, opts);
+    const result = await placeEntryOrExit(dest, row, opts, destRows);
+    markFollow(state, result);
     state.copied[key] = { at: new Date().toISOString(), ...result };
     if (ok) state.copied[ok] = state.copied[key];
     state.lastCopy = { key, symbol: row.tradingsymbol, ...result };
     copied += 1;
   }
-  await attachGttAfterDestFill(dest, state, opts);
+  copied += await followSourceExits(src, dest, state, srcRows, destRows, srcOrders, opts);
+  await protectBoth(src, dest, state, opts);
   state.lastError = null;
   state.lastTick = new Date().toISOString();
-  state.lastMessage = copied ? `Copied ${copied}` : 'Watching source orders (market and trigger)';
+  state.lastMessage = copied ? `Copied ${copied}` : 'Watching source: market, trigger, and exits';
   store.save(state);
+}
+
+async function followSourceExits(src, dest, state, srcRows, destRows, srcOrders, opts) {
+  if (!state.follow) state.follow = {};
+  let n = 0;
+  let destOrders = [];
+  try {
+    destOrders = await client.orderBook(dest);
+  } catch {
+    destOrders = [];
+  }
+  for (const key of Object.keys(state.follow)) {
+    if (!state.follow[key]) continue;
+    const destP = destRows.find((p) => posKey(p) === key);
+    const srcP = srcRows.find((p) => posKey(p) === key);
+    const srcNet = srcP ? netOf(srcP) : 0;
+    const destNet = destP ? netOf(destP) : 0;
+    if (!destNet) {
+      const destPending = destOrders.some((o) => isWorkingOrder(o) && posKey(o) === key);
+      if (!destPending && !srcNet) state.follow[key] = false;
+      continue;
+    }
+    const srcStillPending = srcOrders.some((o) => isWorkingOrder(o) && posKey(o) === key);
+    if (srcStillPending) continue;
+    const plan = destExitToMatch(srcNet, destNet);
+    if (!plan || !destP) continue;
+    for (const spec of se.cancelsForPositions(destOrders, [destP])) {
+      try {
+        await client.cancelOrder(dest, spec);
+      } catch {
+        /* still flatten */
+      }
+    }
+    const ticket = exitTicket(
+      {
+        ...destP,
+        transactiontype: plan.side,
+        quantity: plan.qty,
+        variety: 'NORMAL',
+        ordertype: 'MARKET',
+        triggerprice: 0,
+      },
+      opts,
+    );
+    ticket.quantity = String(plan.qty);
+    ticket.transactiontype = plan.side;
+    ticket.ordertype = 'MARKET';
+    ticket.variety = 'NORMAL';
+    ticket.price = '0';
+    delete ticket.triggerprice;
+    await client.placeOrder(dest, ticket);
+    state.lastCopy = { key, symbol: destP.tradingsymbol, how: 'EXIT', note: `EXIT follow ${plan.side} ${plan.qty}` };
+    n += 1;
+  }
+  return n;
 }
 
 async function runSecureExit(state, id) {

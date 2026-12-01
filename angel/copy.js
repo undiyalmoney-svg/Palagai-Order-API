@@ -1,8 +1,21 @@
 'use strict';
 
-function ptsFor(rs, qty) {
-  const n = Math.max(1, Math.floor(Number(qty) || 0));
-  const rupees = Number(rs) > 0 ? Number(rs) : 750;
+function lotSize(row) {
+  if (row && typeof row === 'object') {
+    const ls = Math.max(0, Math.floor(Number(row.lotsize || row.boardlotsize || row.marketlot || 0)));
+    if (ls > 0) return ls;
+    const q = Math.max(1, Math.floor(Number(row.quantity || row.filledshares || 0)));
+    for (const n of [75, 65, 50, 40, 35, 30, 25, 20, 15, 10]) {
+      if (q % n === 0) return n;
+    }
+    return q;
+  }
+  return Math.max(1, Math.floor(Number(row) || 0));
+}
+
+function ptsFor(rsPerLot, rowOrLot) {
+  const n = lotSize(rowOrLot);
+  const rupees = Number(rsPerLot) > 0 ? Number(rsPerLot) : 1000;
   return Math.max(0.05, Math.round((rupees / n) * 100) / 100);
 }
 
@@ -36,8 +49,8 @@ function isLimitEntry(row) {
 
 function roboFromFill(row, opts = {}) {
   const qty = qtyOf(row, opts.qtyMult);
-  const stopRs = Number(opts.stopRs) > 0 ? Number(opts.stopRs) : 750;
-  const targetRs = Number(opts.targetRs) > 0 ? Number(opts.targetRs) : 750;
+  const stopRs = Number(opts.stopRs) > 0 ? Number(opts.stopRs) : 1000;
+  const targetRs = Number(opts.targetRs) > 0 ? Number(opts.targetRs) : 2150;
   const side = String(row.transactiontype || 'BUY').toUpperCase() === 'SELL' ? 'SELL' : 'BUY';
   const px = entryPrice(row);
   const limit = isLimitEntry(row) && px > 0;
@@ -52,8 +65,8 @@ function roboFromFill(row, opts = {}) {
     duration: 'DAY',
     price: limit ? String(px) : '0',
     quantity: String(qty),
-    squareoff: String(ptsFor(targetRs, qty)),
-    stoploss: String(ptsFor(stopRs, qty)),
+    squareoff: String(ptsFor(targetRs, row)),
+    stoploss: String(ptsFor(stopRs, row)),
     trailingStopLoss: '0',
     ordertag: 'PALAGAI_COPY',
   };
@@ -92,15 +105,18 @@ function isTriggerEntry(row) {
   return v === 'STOPLOSS' || o.startsWith('STOPLOSS') || triggerPrice(row) > 0;
 }
 
-function isPendingEntry(row) {
-  const tag = String(row?.ordertag || '');
-  if (tag.startsWith('PALAGAI')) return false;
+function isWorkingOrder(row) {
   if (String(row?.parentorderid || '').trim()) return false;
   const st = String(row?.status || row?.orderstatus || '')
     .toLowerCase()
     .replace(/[\s_]/g, '');
   if (/cancel|reject|expire|complete|filled/.test(st)) return false;
   return /open|pending|trigger|modify|aftermarket/.test(st) || st === '';
+}
+
+function isPendingEntry(row) {
+  if (String(row?.ordertag || '').startsWith('PALAGAI')) return false;
+  return isWorkingOrder(row);
 }
 
 function isCancelled(row) {
@@ -134,14 +150,72 @@ function triggerFromOrder(row, opts = {}) {
   };
 }
 
+function posKey(row) {
+  const sym = String(row?.tradingsymbol || '').trim();
+  if (!sym) return '';
+  return `${String(row?.exchange || '').trim().toUpperCase()}:${sym}:${productOf(row)}`;
+}
+
+function netOf(row) {
+  return Math.trunc(Number(row?.netqty || 0));
+}
+
+function destNetFor(row, destRows) {
+  const key = posKey(row);
+  if (!key) return 0;
+  const hit = (destRows || []).find((p) => posKey(p) === key);
+  return hit ? netOf(hit) : 0;
+}
+
+function isExitVsNet(row, destNet) {
+  const side = String(row?.transactiontype || '').toUpperCase();
+  if (!destNet) return false;
+  if (destNet > 0 && side === 'SELL') return true;
+  if (destNet < 0 && side === 'BUY') return true;
+  return false;
+}
+
+function destExitToMatch(srcNet, destNet) {
+  const s = Math.trunc(Number(srcNet) || 0);
+  const d = Math.trunc(Number(destNet) || 0);
+  if (!d || d === s) return null;
+  if (d > 0 && s >= 0 && d > s) return { side: 'SELL', qty: d - s };
+  if (d < 0 && s <= 0 && d < s) return { side: 'BUY', qty: s - d };
+  if (d > 0 && s < 0) return { side: 'SELL', qty: d };
+  if (d < 0 && s > 0) return { side: 'BUY', qty: Math.abs(d) };
+  return null;
+}
+
+function exitTicket(row, opts = {}) {
+  if (isTriggerEntry(row)) {
+    const t = triggerFromOrder(row, opts);
+    t.ordertag = 'PALAGAI_EX';
+    return t;
+  }
+  const qty = qtyOf(row, opts.qtyMult);
+  return {
+    variety: 'NORMAL',
+    tradingsymbol: String(row.tradingsymbol || '').trim(),
+    symboltoken: String(row.symboltoken || '').trim(),
+    transactiontype: String(row.transactiontype || 'BUY').toUpperCase() === 'SELL' ? 'SELL' : 'BUY',
+    exchange: String(row.exchange || 'NFO').trim(),
+    ordertype: 'MARKET',
+    producttype: productOf(row),
+    duration: 'DAY',
+    price: '0',
+    quantity: String(qty),
+    ordertag: 'PALAGAI_EX',
+  };
+}
+
 function gttOcoFromFill(row, fillPx, opts = {}) {
   const qty = qtyOf(row, opts.qtyMult);
-  const stopRs = Number(opts.stopRs) > 0 ? Number(opts.stopRs) : 750;
-  const targetRs = Number(opts.targetRs) > 0 ? Number(opts.targetRs) : 750;
+  const stopRs = Number(opts.stopRs) > 0 ? Number(opts.stopRs) : 1000;
+  const targetRs = Number(opts.targetRs) > 0 ? Number(opts.targetRs) : 2150;
   const px = Number(fillPx);
   if (!(px > 0)) return null;
-  const slPts = ptsFor(stopRs, qty);
-  const tpPts = ptsFor(targetRs, qty);
+  const slPts = ptsFor(stopRs, row);
+  const tpPts = ptsFor(targetRs, row);
   const long = String(row.transactiontype || 'BUY').toUpperCase() !== 'SELL';
   const exit = long ? 'SELL' : 'BUY';
   const sl = Math.max(0.05, Math.round((long ? px - slPts : px + slPts) * 100) / 100);
@@ -169,12 +243,20 @@ module.exports = {
   isFilled,
   isTriggerEntry,
   isPendingEntry,
+  isWorkingOrder,
   isCancelled,
   isLimitEntry,
   qtyOf,
+  lotSize,
   entryPrice,
   roboFromFill,
   marketFromFill,
   triggerFromOrder,
+  posKey,
+  netOf,
+  destNetFor,
+  isExitVsNet,
+  destExitToMatch,
+  exitTicket,
   gttOcoFromFill,
 };
