@@ -45,8 +45,8 @@ test('₹750 SL on Bank lot 30 is 25 points on a ROBO ticket', () => {
   assert.equal(robo.quantity, '30');
   assert.equal(robo.stoploss, '25');
   assert.equal(robo.squareoff, '25');
-  assert.equal(robo.ordertype, 'LIMIT');
-  assert.equal(robo.price, '101');
+  assert.equal(robo.ordertype, 'MARKET');
+  assert.equal(robo.price, '0');
   assert.equal(robo.ordertag, 'PALAGAI_COPY');
   const gtt = gttOcoFromFill(fill, 101, { stopRs: 750, targetRs: 750 });
   assert.equal(gtt.transactiontype, 'SELL');
@@ -130,7 +130,7 @@ test('Secure Exit fires on book loss/gain and skips delivery', () => {
   assert.deepEqual(cancels, [{ variety: 'ROBO', orderid: '8' }]);
 });
 
-test('trigger entries copy as STOPLOSS; a ₹312 fill copies LIMIT 312 not a later market', () => {
+test('trigger copies trigger; your market stays market so she is not stuck at 312', () => {
   const pending = {
     tradingsymbol: 'BANKNIFTY26NOV52000PE',
     symboltoken: '111',
@@ -170,7 +170,12 @@ test('trigger entries copy as STOPLOSS; a ₹312 fill copies LIMIT 312 not a lat
   assert.equal(isFilled(marketFill), true);
   const robo = roboFromFill({ ...marketFill, fillprice: 312 }, { stopRs: 750, targetRs: 750 });
   assert.equal(robo.variety, 'ROBO');
-  assert.equal(robo.ordertype, 'LIMIT');
-  assert.equal(robo.price, '312');
-  assert.notEqual(robo.price, '312.78');
+  assert.equal(robo.ordertype, 'MARKET');
+  assert.equal(robo.price, '0');
+  const limit = roboFromFill(
+    { ...marketFill, ordertype: 'LIMIT', price: 312, fillprice: 312 },
+    { stopRs: 750, targetRs: 750 },
+  );
+  assert.equal(limit.ordertype, 'LIMIT');
+  assert.equal(limit.price, '312');
 });

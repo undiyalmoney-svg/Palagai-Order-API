@@ -30,22 +30,27 @@ function entryPrice(row) {
   return n > 0 ? Math.round(n * 100) / 100 : 0;
 }
 
+function isLimitEntry(row) {
+  return String(row?.ordertype || '').toUpperCase() === 'LIMIT';
+}
+
 function roboFromFill(row, opts = {}) {
   const qty = qtyOf(row, opts.qtyMult);
   const stopRs = Number(opts.stopRs) > 0 ? Number(opts.stopRs) : 750;
   const targetRs = Number(opts.targetRs) > 0 ? Number(opts.targetRs) : 750;
   const side = String(row.transactiontype || 'BUY').toUpperCase() === 'SELL' ? 'SELL' : 'BUY';
   const px = entryPrice(row);
+  const limit = isLimitEntry(row) && px > 0;
   return {
     variety: 'ROBO',
     tradingsymbol: String(row.tradingsymbol || '').trim(),
     symboltoken: String(row.symboltoken || '').trim(),
     transactiontype: side,
     exchange: String(row.exchange || 'NFO').trim(),
-    ordertype: px > 0 ? 'LIMIT' : 'MARKET',
+    ordertype: limit ? 'LIMIT' : 'MARKET',
     producttype: 'BO',
     duration: 'DAY',
-    price: px > 0 ? String(px) : '0',
+    price: limit ? String(px) : '0',
     quantity: String(qty),
     squareoff: String(ptsFor(targetRs, qty)),
     stoploss: String(ptsFor(stopRs, qty)),
@@ -56,17 +61,16 @@ function roboFromFill(row, opts = {}) {
 
 function marketFromFill(row, opts = {}) {
   const robo = roboFromFill(row, opts);
-  const px = entryPrice(row);
   return {
     variety: 'NORMAL',
     tradingsymbol: robo.tradingsymbol,
     symboltoken: robo.symboltoken,
     transactiontype: robo.transactiontype,
     exchange: robo.exchange,
-    ordertype: px > 0 ? 'LIMIT' : 'MARKET',
+    ordertype: robo.ordertype,
     producttype: String(row.producttype || 'INTRADAY').toUpperCase() === 'BO' ? 'INTRADAY' : String(row.producttype || 'INTRADAY'),
     duration: 'DAY',
-    price: px > 0 ? String(px) : '0',
+    price: robo.price,
     quantity: robo.quantity,
     ordertag: 'PALAGAI_COPY',
   };
@@ -166,6 +170,7 @@ module.exports = {
   isTriggerEntry,
   isPendingEntry,
   isCancelled,
+  isLimitEntry,
   qtyOf,
   entryPrice,
   roboFromFill,
