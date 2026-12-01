@@ -45,3 +45,6 @@ data/paper-live/
 
 # 5-Minute Sniper blotter / arm (runtime)
 data/sniper/
+
+# Angel One copy-trade sessions (runtime, has TOTP)
+data/angel/

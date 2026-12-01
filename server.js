@@ -7,6 +7,7 @@ const { startResearchSupervisor } = require('./research/instance');
 const { start: startChartsProtect } = require('./charts-protect/worker');
 const { start: startPaperLive } = require('./paper-live/worker');
 const { start: startSniper } = require('./sniper/worker');
+const { start: startAngelCopy } = require('./angel/worker');
 const { start: startSlBuddy } = require('./sl-buddy/worker');
 const { start: startPdhLive } = require('./pdh-live/worker');
 const { start: startCrudeLive } = require('./crude-live/worker');
@@ -150,6 +151,7 @@ async function boot() {
         return getMomentumApp().momentum.sessions.authorization(userId);
       },
     });
+    startAngelCopy();
   });
 }
 
