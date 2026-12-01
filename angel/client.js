@@ -1,7 +1,7 @@
 'use strict';
 
 const axios = require('axios');
-const { totp } = require('./totp');
+const { totpCode, publisherLoginUrl, DEFAULT_REDIRECT } = require('./login');
 
 const BASE = 'https://apiconnect.angelone.in';
 const DROPLET_IP = '168.144.28.89';
@@ -47,8 +47,9 @@ async function call(fn) {
 }
 
 async function login(account) {
-  const code = totp(account.totpSecret);
-  if (!code) throw new Error('TOTP secret missing or invalid');
+  const code = totpCode(account);
+  if (!code) throw new Error('Enter the 6-digit TOTP from the Angel One app, or a TOTP secret');
+  if (!account.clientcode || !account.pin) throw new Error('clientcode and PIN are required for PIN login');
   const res = await call(() =>
     axios.post(
       `${BASE}/rest/auth/angelbroking/user/v1/loginByPassword`,
@@ -64,6 +65,42 @@ async function login(account) {
     feedToken: data.feedToken || '',
     loggedAt: new Date().toISOString(),
   };
+}
+
+async function getProfile(account) {
+  const res = await call(() =>
+    axios.get(`${BASE}/rest/secure/angelbroking/user/v1/getProfile`, {
+      headers: headers(account.apiKey, account.jwtToken),
+      timeout: 15_000,
+    }),
+  );
+  return unwrap(res) || {};
+}
+
+async function sessionFromApp(account) {
+  if (!account?.apiKey || !account?.jwtToken) throw new Error('apiKey and Angel auth token are required');
+  let tokens = {
+    jwtToken: account.jwtToken,
+    refreshToken: account.refreshToken || '',
+    feedToken: account.feedToken || '',
+    loggedAt: new Date().toISOString(),
+  };
+  if (tokens.refreshToken) {
+    try {
+      tokens = { ...tokens, ...(await refresh({ ...account, ...tokens })) };
+    } catch {
+      /* keep the auth_token Angel returned */
+    }
+  }
+  let profile = {};
+  try {
+    profile = await getProfile({ ...account, ...tokens });
+  } catch (err) {
+    if (!account.clientcode) throw err;
+  }
+  const clientcode = String(profile.clientcode || account.clientcode || '').trim();
+  if (!clientcode) throw new Error('Angel login returned no client code');
+  return { ...tokens, clientcode, name: profile.name || '' };
 }
 
 async function refresh(account) {
@@ -146,8 +183,12 @@ async function cancelOrder(account, fields) {
 }
 
 module.exports = {
+  totpCode,
+  publisherLoginUrl,
   login,
   refresh,
+  getProfile,
+  sessionFromApp,
   tradeBook,
   placeOrder,
   createGtt,
@@ -155,4 +196,5 @@ module.exports = {
   orderBook,
   cancelOrder,
   DROPLET_IP,
+  DEFAULT_REDIRECT,
 };

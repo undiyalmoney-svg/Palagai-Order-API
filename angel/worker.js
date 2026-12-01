@@ -27,13 +27,24 @@ const TICK_MS = 2_000;
 let timer = null;
 let busy = false;
 
+function canPasswordLogin(account) {
+  return !!(account?.apiKey && account?.clientcode && account?.pin && account?.totpSecret);
+}
+
 async function ensureSession(account) {
-  if (!account?.apiKey || !account?.clientcode || !account?.totpSecret) return null;
+  if (!account?.apiKey) return null;
   const ageMs = account.loggedAt ? Date.now() - Date.parse(account.loggedAt) : Infinity;
   if (account.jwtToken && ageMs < 10 * 60 * 1000) return account;
-  const next =
-    account.refreshToken && account.jwtToken ? await client.refresh(account) : await client.login(account);
-  return { ...account, ...next };
+  if (account.refreshToken && account.jwtToken) {
+    try {
+      return { ...account, ...(await client.refresh(account)) };
+    } catch (err) {
+      if (!canPasswordLogin(account)) throw err;
+    }
+  }
+  if (canPasswordLogin(account)) return { ...account, ...(await client.login(account)) };
+  if (account.jwtToken) return account;
+  return null;
 }
 
 async function refreshAccount(state, id) {
@@ -46,7 +57,7 @@ async function refreshAccount(state, id) {
     store.save(state);
     return next;
   } catch (err) {
-    if (account.refreshToken) {
+    if (canPasswordLogin(account)) {
       const next = { ...account, ...(await client.login(account)) };
       state.accounts[id] = next;
       store.save(state);

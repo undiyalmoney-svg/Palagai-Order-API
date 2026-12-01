@@ -116,6 +116,7 @@ function publicAccount(account) {
     id: account?.id || '',
     label: account?.label || account?.id || '',
     connected: connected(account),
+    hasApiKey: !!account?.apiKey,
     clientcode: code ? `${code.slice(0, 2)}…${code.slice(-2)}` : '',
     loggedAt: account?.loggedAt || null,
     secureExitOn: !!account?.secureExitOn,

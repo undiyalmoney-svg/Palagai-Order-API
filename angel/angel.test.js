@@ -21,10 +21,26 @@ const {
 const se = require('./secure-exit');
 const store = require('./store');
 
+const { totpCode, publisherLoginUrl } = require('./login');
+
 test('TOTP is six digits from a base32 secret', () => {
   const code = totp('JBSWY3DPEHPK3PXP', 1_700_000_000_000);
   assert.match(code, /^\d{6}$/);
   assert.equal(totp('JBSWY3DPEHPK3PXP', 1_700_000_000_000), code);
+});
+
+test('PIN login uses the 6-digit TOTP from the Angel One app', () => {
+  assert.equal(totpCode({ totp: '654321' }), '654321');
+  assert.equal(totpCode({ totp: '654321', totpSecret: 'JBSWY3DPEHPK3PXP' }), '654321');
+  assert.equal(totpCode({ totpSecret: 'JBSWY3DPEHPK3PXP' }, 1_700_000_000_000), totp('JBSWY3DPEHPK3PXP', 1_700_000_000_000));
+});
+
+test('Angel One app login URL carries api key, account, and Palagai callback', () => {
+  const url = publisherLoginUrl('abcKey', 'a1', 'https://palagai.app/angel-callback');
+  assert.match(url, /^https:\/\/smartapi\.angelone\.in\/publisher-login\?/);
+  assert.match(url, /api_key=abcKey/);
+  assert.match(url, /state=a1/);
+  assert.match(url, /redirect_url=https%3A%2F%2Fpalagai\.app%2Fangel-callback/);
 });
 
 test('₹1000 SL / ₹2150 target per lot; two lots double the rupees not the points', () => {
@@ -72,7 +88,8 @@ test('public view never returns PIN, TOTP or JWT', () => {
   assert.doesNotMatch(dump, /1111/);
   assert.doesNotMatch(dump, /SECRET/);
   assert.doesNotMatch(dump, /"jwt"/);
-  assert.doesNotMatch(dump, /apiKey/);
+  assert.equal(view.accounts[0].hasApiKey, true);
+  assert.doesNotMatch(dump, /"apiKey"/);
 });
 
 test('legacy mine/wife state becomes any-account copy pair', () => {
