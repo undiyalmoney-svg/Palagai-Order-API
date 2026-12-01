@@ -191,6 +191,8 @@ function createMomentumRouter(app, { auth = siteAuth } = {}) {
   attachPaperLive(router);
   const { attachSniper } = require('../../sniper/routes');
   attachSniper(router);
+  const { attachAngel } = require('../../angel/routes');
+  attachAngel(router);
 
   return router;
 }
