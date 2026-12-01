@@ -2,7 +2,18 @@
 
 const store = require('./store');
 const client = require('./client');
-const { fillKey, isFilled, roboFromFill, marketFromFill, gttOcoFromFill } = require('./copy');
+const {
+  fillKey,
+  orderKey,
+  isFilled,
+  isTriggerEntry,
+  isPendingEntry,
+  isCancelled,
+  roboFromFill,
+  marketFromFill,
+  triggerFromOrder,
+  gttOcoFromFill,
+} = require('./copy');
 const se = require('./secure-exit');
 
 const TICK_MS = 2_000;
@@ -38,45 +49,125 @@ async function refreshAccount(state, id) {
   }
 }
 
-async function placeCopy(dest, row, opts) {
+async function placeMarketCopy(dest, row, opts) {
   const robo = roboFromFill(row, opts);
   if (!robo.tradingsymbol || !robo.symboltoken) throw new Error('Fill missing symbol');
+  const px = robo.price !== '0' ? robo.price : '';
   try {
     const placed = await client.placeOrder(dest, robo);
-    return { how: 'ROBO', id: placed?.orderid || placed?.uniqueorderid || '', note: `ROBO ${robo.tradingsymbol}` };
+    return {
+      how: 'ROBO',
+      variety: 'ROBO',
+      id: placed?.orderid || placed?.uniqueorderid || '',
+      note: `ROBO ${robo.tradingsymbol}${px ? ` @ ${px}` : ' mkt'}`,
+      sourcePx: px ? Number(px) : undefined,
+    };
   } catch (err) {
     if (!/AB2002|ROBO|bracket/i.test(err.message || err.code || '')) throw err;
   }
-  const market = marketFromFill(row, opts);
-  const placed = await client.placeOrder(dest, market);
-  const fillPx = Number(row.fillprice || row.averageprice || 0);
-  const gtt = gttOcoFromFill(row, fillPx, opts);
-  let gttId = '';
-  if (gtt) {
-    try {
-      const rule = await client.createGtt(dest, gtt);
-      gttId = rule?.id || rule?.ruleid || '';
-    } catch {
-      /* ROBO blocked; market is in. GTT may fail on MIS. */
-    }
-  }
+  const ticket = marketFromFill(row, opts);
+  const placed = await client.placeOrder(dest, ticket);
+  const limit = ticket.ordertype === 'LIMIT';
   return {
-    how: gttId ? 'MARKET+GTT' : 'MARKET',
+    how: limit ? 'LIMIT' : 'MARKET',
+    variety: 'NORMAL',
+    needGtt: true,
+    side: ticket.transactiontype,
     id: placed?.orderid || placed?.uniqueorderid || '',
-    note: `${market.tradingsymbol} ${gttId ? `GTT ${gttId}` : 'no GTT'}`,
+    note: `${limit ? 'LIMIT' : 'MARKET'} ${ticket.tradingsymbol}${limit ? ` @ ${ticket.price}` : ''}`,
+    sourcePx: limit ? Number(ticket.price) : undefined,
+  };
+}
+
+async function placeTriggerCopy(dest, row, opts) {
+  const ticket = triggerFromOrder(row, opts);
+  if (!ticket.tradingsymbol || !ticket.symboltoken || !(Number(ticket.triggerprice) > 0)) {
+    throw new Error('Trigger order missing symbol or trigger price');
+  }
+  const placed = await client.placeOrder(dest, ticket);
+  return {
+    how: 'TRIGGER',
+    variety: 'STOPLOSS',
+    needGtt: true,
+    side: ticket.transactiontype,
+    id: placed?.orderid || placed?.uniqueorderid || '',
+    note: `TRIGGER ${ticket.tradingsymbol} @ ${ticket.triggerprice}`,
   };
 }
 
 async function seedExisting(src, state) {
-  const trades = await client.tradeBook(src);
+  const at = new Date().toISOString();
   let n = 0;
+  try {
+    for (const row of await client.orderBook(src)) {
+      const key = orderKey(row);
+      if (!key || state.copied[key]) continue;
+      state.copied[key] = { at, how: 'seed', note: 'already on order book' };
+      n += 1;
+    }
+  } catch {
+    /* trade-book seed still runs */
+  }
+  const trades = await client.tradeBook(src);
   for (const row of trades) {
     const key = fillKey(row);
-    if (!key || state.copied[key]) continue;
-    state.copied[key] = { at: new Date().toISOString(), how: 'seed', note: 'already on book before copy on' };
-    n += 1;
+    const ok = orderKey(row);
+    if (key && !state.copied[key]) {
+      state.copied[key] = { at, how: 'seed', note: 'already on book before copy on' };
+      n += 1;
+    }
+    if (ok && !state.copied[ok]) {
+      state.copied[ok] = { at, how: 'seed', note: 'already on book before copy on' };
+    }
   }
   return n;
+}
+
+async function cancelCopiedIfSourceCancelled(dest, row, rec) {
+  if (!rec?.id || rec.cancelled || rec.how === 'seed') return false;
+  try {
+    await client.cancelOrder(dest, { variety: rec.variety || 'STOPLOSS', orderid: rec.id });
+  } catch {
+    try {
+      await client.cancelOrder(dest, { variety: 'NORMAL', orderid: rec.id });
+    } catch {
+      /* dest may already be filled */
+    }
+  }
+  rec.cancelled = true;
+  rec.note = `${rec.note || ''} · source cancelled`;
+  return true;
+}
+
+async function attachGttAfterDestFill(dest, state, opts) {
+  const waiting = Object.values(state.copied).filter((c) => c && c.needGtt && c.id && !c.gttDone && !c.cancelled);
+  if (!waiting.length) return;
+  let trades = [];
+  try {
+    trades = await client.tradeBook(dest);
+  } catch {
+    return;
+  }
+  for (const t of trades) {
+    if (!isFilled(t)) continue;
+    const destId = String(t.orderid || t.uniqueorderid || '');
+    const rec = waiting.find((c) => c.id === destId);
+    if (!rec) continue;
+    const gtt = gttOcoFromFill(
+      { ...t, transactiontype: rec.side || t.transactiontype },
+      Number(t.fillprice || t.averageprice || 0),
+      opts,
+    );
+    if (gtt) {
+      try {
+        await client.createGtt(dest, gtt);
+        rec.note = `${rec.note || ''} · GTT after trigger fill`;
+      } catch {
+        rec.gttFail = true;
+      }
+    }
+    rec.gttDone = true;
+  }
 }
 
 async function runCopy(state) {
@@ -97,21 +188,45 @@ async function runCopy(state) {
     store.save(state);
     return;
   }
-  const trades = await client.tradeBook(src);
   const opts = { qtyMult: state.qtyMult, stopRs: state.stopRs, targetRs: state.targetRs };
   let copied = 0;
+  try {
+    for (const row of await client.orderBook(src)) {
+      const key = orderKey(row);
+      if (!key) continue;
+      const rec = state.copied[key];
+      if (isCancelled(row) && rec) {
+        if (await cancelCopiedIfSourceCancelled(dest, row, rec)) copied += 1;
+        continue;
+      }
+      if (!isPendingEntry(row) || rec) continue;
+      const result = isTriggerEntry(row)
+        ? await placeTriggerCopy(dest, row, opts)
+        : await placeMarketCopy(dest, row, opts);
+      state.copied[key] = { at: new Date().toISOString(), ...result };
+      state.lastCopy = { key, symbol: row.tradingsymbol, ...result };
+      copied += 1;
+    }
+  } catch (err) {
+    if (!copied) throw err;
+  }
+  const trades = await client.tradeBook(src);
   for (const row of trades) {
     if (!isFilled(row)) continue;
+    const ok = orderKey(row);
+    if (ok && state.copied[ok]) continue;
     const key = fillKey(row);
     if (!key || state.copied[key]) continue;
-    const result = await placeCopy(dest, row, opts);
+    const result = await placeMarketCopy(dest, row, opts);
     state.copied[key] = { at: new Date().toISOString(), ...result };
+    if (ok) state.copied[ok] = state.copied[key];
     state.lastCopy = { key, symbol: row.tradingsymbol, ...result };
     copied += 1;
   }
+  await attachGttAfterDestFill(dest, state, opts);
   state.lastError = null;
   state.lastTick = new Date().toISOString();
-  state.lastMessage = copied ? `Copied ${copied} fill(s)` : 'Watching copy source trades';
+  state.lastMessage = copied ? `Copied ${copied}` : 'Watching source orders (market and trigger)';
   store.save(state);
 }
 

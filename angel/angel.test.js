@@ -3,7 +3,18 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { totp } = require('./totp');
-const { ptsFor, fillKey, isFilled, roboFromFill, gttOcoFromFill } = require('./copy');
+const {
+  ptsFor,
+  fillKey,
+  orderKey,
+  isFilled,
+  isTriggerEntry,
+  isPendingEntry,
+  isCancelled,
+  roboFromFill,
+  triggerFromOrder,
+  gttOcoFromFill,
+} = require('./copy');
 const se = require('./secure-exit');
 const store = require('./store');
 
@@ -34,6 +45,8 @@ test('₹750 SL on Bank lot 30 is 25 points on a ROBO ticket', () => {
   assert.equal(robo.quantity, '30');
   assert.equal(robo.stoploss, '25');
   assert.equal(robo.squareoff, '25');
+  assert.equal(robo.ordertype, 'LIMIT');
+  assert.equal(robo.price, '101');
   assert.equal(robo.ordertag, 'PALAGAI_COPY');
   const gtt = gttOcoFromFill(fill, 101, { stopRs: 750, targetRs: 750 });
   assert.equal(gtt.transactiontype, 'SELL');
@@ -115,4 +128,49 @@ test('Secure Exit fires on book loss/gain and skips delivery', () => {
     [pe],
   );
   assert.deepEqual(cancels, [{ variety: 'ROBO', orderid: '8' }]);
+});
+
+test('trigger entries copy as STOPLOSS; a ₹312 fill copies LIMIT 312 not a later market', () => {
+  const pending = {
+    tradingsymbol: 'BANKNIFTY26NOV52000PE',
+    symboltoken: '111',
+    exchange: 'NFO',
+    transactiontype: 'BUY',
+    quantity: 30,
+    orderid: '88',
+    variety: 'STOPLOSS',
+    ordertype: 'STOPLOSS_MARKET',
+    triggerprice: '95',
+    producttype: 'INTRADAY',
+    status: 'trigger pending',
+  };
+  assert.equal(orderKey(pending), 'order:88');
+  assert.equal(isTriggerEntry(pending), true);
+  assert.equal(isPendingEntry(pending), true);
+  assert.equal(isCancelled({ ...pending, status: 'cancelled' }), true);
+  const ticket = triggerFromOrder(pending, { qtyMult: 1 });
+  assert.equal(ticket.variety, 'STOPLOSS');
+  assert.equal(ticket.ordertype, 'STOPLOSS_MARKET');
+  assert.equal(ticket.triggerprice, '95');
+  assert.equal(ticket.quantity, '30');
+  const marketFill = {
+    tradingsymbol: pending.tradingsymbol,
+    symboltoken: '111',
+    exchange: 'NFO',
+    transactiontype: 'BUY',
+    quantity: 30,
+    orderid: '89',
+    fillid: '1',
+    fillprice: 101,
+    status: 'complete',
+    variety: 'NORMAL',
+    ordertype: 'MARKET',
+  };
+  assert.equal(isTriggerEntry(marketFill), false);
+  assert.equal(isFilled(marketFill), true);
+  const robo = roboFromFill({ ...marketFill, fillprice: 312 }, { stopRs: 750, targetRs: 750 });
+  assert.equal(robo.variety, 'ROBO');
+  assert.equal(robo.ordertype, 'LIMIT');
+  assert.equal(robo.price, '312');
+  assert.notEqual(robo.price, '312.78');
 });

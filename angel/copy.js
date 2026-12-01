@@ -25,21 +25,27 @@ function qtyOf(row, mult) {
   return Math.max(1, Math.round(q * m));
 }
 
+function entryPrice(row) {
+  const n = Number(row?.fillprice || row?.averageprice || row?.price || 0);
+  return n > 0 ? Math.round(n * 100) / 100 : 0;
+}
+
 function roboFromFill(row, opts = {}) {
   const qty = qtyOf(row, opts.qtyMult);
   const stopRs = Number(opts.stopRs) > 0 ? Number(opts.stopRs) : 750;
   const targetRs = Number(opts.targetRs) > 0 ? Number(opts.targetRs) : 750;
   const side = String(row.transactiontype || 'BUY').toUpperCase() === 'SELL' ? 'SELL' : 'BUY';
+  const px = entryPrice(row);
   return {
     variety: 'ROBO',
     tradingsymbol: String(row.tradingsymbol || '').trim(),
     symboltoken: String(row.symboltoken || '').trim(),
     transactiontype: side,
     exchange: String(row.exchange || 'NFO').trim(),
-    ordertype: 'MARKET',
+    ordertype: px > 0 ? 'LIMIT' : 'MARKET',
     producttype: 'BO',
     duration: 'DAY',
-    price: '0',
+    price: px > 0 ? String(px) : '0',
     quantity: String(qty),
     squareoff: String(ptsFor(targetRs, qty)),
     stoploss: String(ptsFor(stopRs, qty)),
@@ -50,17 +56,76 @@ function roboFromFill(row, opts = {}) {
 
 function marketFromFill(row, opts = {}) {
   const robo = roboFromFill(row, opts);
+  const px = entryPrice(row);
   return {
     variety: 'NORMAL',
     tradingsymbol: robo.tradingsymbol,
     symboltoken: robo.symboltoken,
     transactiontype: robo.transactiontype,
     exchange: robo.exchange,
-    ordertype: 'MARKET',
+    ordertype: px > 0 ? 'LIMIT' : 'MARKET',
     producttype: String(row.producttype || 'INTRADAY').toUpperCase() === 'BO' ? 'INTRADAY' : String(row.producttype || 'INTRADAY'),
     duration: 'DAY',
-    price: '0',
+    price: px > 0 ? String(px) : '0',
     quantity: robo.quantity,
+    ordertag: 'PALAGAI_COPY',
+  };
+}
+
+function orderKey(row) {
+  const id = String(row?.orderid || row?.uniqueorderid || '').trim();
+  return id ? `order:${id}` : '';
+}
+
+function triggerPrice(row) {
+  const n = Number(row?.triggerprice || row?.trigger_price || 0);
+  return n > 0 ? n : 0;
+}
+
+function isTriggerEntry(row) {
+  const v = String(row?.variety || '').toUpperCase();
+  const o = String(row?.ordertype || '').toUpperCase();
+  return v === 'STOPLOSS' || o.startsWith('STOPLOSS') || triggerPrice(row) > 0;
+}
+
+function isPendingEntry(row) {
+  const tag = String(row?.ordertag || '');
+  if (tag.startsWith('PALAGAI')) return false;
+  if (String(row?.parentorderid || '').trim()) return false;
+  const st = String(row?.status || row?.orderstatus || '')
+    .toLowerCase()
+    .replace(/[\s_]/g, '');
+  if (/cancel|reject|expire|complete|filled/.test(st)) return false;
+  return /open|pending|trigger|modify|aftermarket/.test(st) || st === '';
+}
+
+function isCancelled(row) {
+  return /cancel/.test(String(row?.status || row?.orderstatus || '').toLowerCase());
+}
+
+function productOf(row) {
+  const p = String(row?.producttype || 'INTRADAY').toUpperCase();
+  return p === 'BO' ? 'INTRADAY' : p || 'INTRADAY';
+}
+
+function triggerFromOrder(row, opts = {}) {
+  const qty = qtyOf(row, opts.qtyMult);
+  const trig = triggerPrice(row);
+  const ot = String(row?.ordertype || 'STOPLOSS_MARKET').toUpperCase();
+  const ordertype = ot.includes('LIMIT') ? 'STOPLOSS_LIMIT' : 'STOPLOSS_MARKET';
+  const limitPx = Number(row?.price || 0);
+  return {
+    variety: 'STOPLOSS',
+    tradingsymbol: String(row.tradingsymbol || '').trim(),
+    symboltoken: String(row.symboltoken || '').trim(),
+    transactiontype: String(row.transactiontype || 'BUY').toUpperCase() === 'SELL' ? 'SELL' : 'BUY',
+    exchange: String(row.exchange || 'NFO').trim(),
+    ordertype,
+    producttype: productOf(row),
+    duration: 'DAY',
+    price: ordertype === 'STOPLOSS_LIMIT' ? String(limitPx > 0 ? limitPx : trig) : '0',
+    triggerprice: String(trig),
+    quantity: String(qty),
     ordertag: 'PALAGAI_COPY',
   };
 }
@@ -93,4 +158,18 @@ function gttOcoFromFill(row, fillPx, opts = {}) {
   };
 }
 
-module.exports = { ptsFor, fillKey, isFilled, qtyOf, roboFromFill, marketFromFill, gttOcoFromFill };
+module.exports = {
+  ptsFor,
+  fillKey,
+  orderKey,
+  isFilled,
+  isTriggerEntry,
+  isPendingEntry,
+  isCancelled,
+  qtyOf,
+  entryPrice,
+  roboFromFill,
+  marketFromFill,
+  triggerFromOrder,
+  gttOcoFromFill,
+};
