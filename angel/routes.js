@@ -42,6 +42,7 @@ function attachAngel(router) {
       state.copyOn = body.copyOn;
     }
     if (Number(body.qtyMult) > 0) state.qtyMult = Number(body.qtyMult);
+    if (Number(body.lots) > 0) state.lots = Math.max(1, Math.floor(Number(body.lots)));
     if (Number(body.stopRs) > 0) state.stopRs = Number(body.stopRs);
     if (Number(body.targetRs) > 0) state.targetRs = Number(body.targetRs);
     state.lastMessage = state.copyOn
