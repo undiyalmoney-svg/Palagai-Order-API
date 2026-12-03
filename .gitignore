@@ -42,3 +42,6 @@ data/crude-live/
 
 # Paper Live blotter / arm (runtime)
 data/paper-live/
+
+# Angel One connection secrets (runtime)
+data/angel/

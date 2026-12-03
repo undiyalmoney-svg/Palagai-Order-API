@@ -189,6 +189,8 @@ function createMomentumRouter(app, { auth = siteAuth } = {}) {
   attachChartsProtect(router);
   const { attachPaperLive } = require('../../paper-live/routes');
   attachPaperLive(router);
+  const { attachAngel } = require('../../angel/routes');
+  attachAngel(router);
 
   return router;
 }
