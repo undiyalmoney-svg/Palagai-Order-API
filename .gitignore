@@ -45,3 +45,6 @@ data/paper-live/
 
 # 5-Minute Sniper blotter / arm (runtime)
 data/sniper/
+
+# Angel One connection secrets (runtime)
+data/angel/
