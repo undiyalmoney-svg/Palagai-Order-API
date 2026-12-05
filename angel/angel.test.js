@@ -24,8 +24,20 @@ test('public Angel view never returns PIN, TOTP or JWT', () => {
   const view = store.publicView(raw);
   const dump = JSON.stringify(view);
   assert.equal(view.accounts[0].connected, true);
+  assert.equal(view.accounts[0].saved, true);
+  assert.equal(view.accounts[0].hasPin, true);
+  assert.equal(view.accounts[0].hasKey, true);
   assert.doesNotMatch(dump, /1111/);
   assert.doesNotMatch(dump, /SECRET/);
   assert.doesNotMatch(dump, /jwt-token/);
   assert.doesNotMatch(dump, /"apiKey"/);
+});
+
+test('saved credentials mean TOTP-only on later logins', () => {
+  const raw = store.empty();
+  raw.accounts.mine.apiKey = 'k';
+  raw.accounts.mine.clientcode = 'A1234';
+  raw.accounts.mine.pin = '1111';
+  assert.equal(store.publicAccount(raw.accounts.mine).saved, true);
+  assert.equal(JSON.stringify(store.publicAccount(raw.accounts.mine)).includes('1111'), false);
 });

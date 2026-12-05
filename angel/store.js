@@ -60,9 +60,13 @@ function publicAccount(account) {
     id: account.id,
     label: account.label,
     connected: !!(account.jwtToken && account.clientcode),
+    saved: !!(account.apiKey && account.clientcode && account.pin),
+    hasKey: !!account.apiKey,
+    hasPin: !!account.pin,
     clientcode: code ? `${code.slice(0, 2)}…${code.slice(-2)}` : '',
     loggedAt: account.loggedAt || null,
     lastError: account.lastError || null,
+    funds: account.funds || null,
   };
 }
 
@@ -74,4 +78,4 @@ function publicView(state) {
   };
 }
 
-module.exports = { FILE, empty, emptyAccount, load, save, publicView };
+module.exports = { FILE, empty, emptyAccount, load, save, publicAccount, publicView };

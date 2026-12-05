@@ -82,4 +82,14 @@ async function getProfile(account) {
   return unwrap(res) || {};
 }
 
-module.exports = { login, getProfile, totpCode, DROPLET_IP };
+async function getRms(account) {
+  const res = await call(() =>
+    axios.get(`${BASE}/rest/secure/angelbroking/user/v1/getRMS`, {
+      headers: headers(account.apiKey, account.jwtToken),
+      timeout: 15_000,
+    }),
+  );
+  return unwrap(res) || {};
+}
+
+module.exports = { login, getProfile, getRms, totpCode, DROPLET_IP };

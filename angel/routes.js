@@ -3,9 +3,61 @@
 const store = require('./store');
 const client = require('./client');
 
+function money(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function mergeCreds(body, saved) {
+  return {
+    apiKey: String(body.apiKey || saved.apiKey || '').trim(),
+    clientcode: String(body.clientcode || saved.clientcode || '').trim(),
+    pin: String(body.pin || saved.pin || '').trim(),
+    totp: String(body.totp || '').trim(),
+    label: String(body.label || saved.label || '').trim(),
+  };
+}
+
+async function withFunds(account) {
+  const pub = store.publicAccount(account);
+  if (!account.jwtToken || !account.apiKey) {
+    return { ...pub, funds: null };
+  }
+  try {
+    const rms = await client.getRms(account);
+    return {
+      ...pub,
+      connected: true,
+      funds: {
+        availableRs: money(rms.availablecash),
+        netRs: money(rms.net),
+      },
+      lastError: null,
+    };
+  } catch (err) {
+    const msg = err.message || String(err);
+    const expired = /token|jwt|session|AG8003|AG8001|invalid/i.test(msg);
+    return {
+      ...pub,
+      connected: expired ? false : pub.connected,
+      funds: null,
+      lastError: expired ? 'Session expired — enter TOTP' : msg,
+    };
+  }
+}
+
 function attachAngel(router) {
-  router.get('/angel', (_req, res) => {
-    res.json({ status: 'ok', angel: store.publicView() });
+  router.get('/angel', async (_req, res, next) => {
+    try {
+      const state = store.load();
+      const accounts = await Promise.all(Object.values(state.accounts).map((acc) => withFunds(acc)));
+      res.json({
+        status: 'ok',
+        angel: { accounts, lastMessage: state.lastMessage || null },
+      });
+    } catch (err) {
+      next(err);
+    }
   });
 
   router.post('/angel/login', async (req, res, next) => {
@@ -17,28 +69,39 @@ function attachAngel(router) {
         res.status(400).json({ status: 'error', message: 'accountId must be mine or wife' });
         return;
       }
-      const apiKey = String(body.apiKey || state.accounts[id].apiKey || '').trim();
-      const clientcode = String(body.clientcode || '').trim();
-      const pin = String(body.pin || '').trim();
-      const totp = String(body.totp || '').trim();
-      if (!apiKey || !clientcode || !pin || !/^\d{6}$/.test(totp)) {
-        res.status(400).json({ status: 'error', message: 'apiKey, clientcode, PIN and 6-digit TOTP are required' });
+      const creds = mergeCreds(body, state.accounts[id]);
+      if (!creds.apiKey || !creds.clientcode || !creds.pin || !/^\d{6}$/.test(creds.totp)) {
+        res.status(400).json({
+          status: 'error',
+          message: state.accounts[id].pin
+            ? 'Enter the 6-digit TOTP from the Angel app'
+            : 'apiKey, clientcode, PIN and 6-digit TOTP are required once, then only TOTP',
+        });
         return;
       }
-      const tokens = await client.login({ apiKey, clientcode, pin, totp });
-      const profile = await client.getProfile({ apiKey, jwtToken: tokens.jwtToken });
+      const tokens = await client.login({
+        apiKey: creds.apiKey,
+        clientcode: creds.clientcode,
+        pin: creds.pin,
+        totp: creds.totp,
+      });
+      const profile = await client.getProfile({ apiKey: creds.apiKey, jwtToken: tokens.jwtToken });
       state.accounts[id] = {
         ...state.accounts[id],
-        apiKey,
-        clientcode: String(profile.clientcode || clientcode),
-        pin,
-        label: String(body.label || state.accounts[id].label).trim() || id,
+        apiKey: creds.apiKey,
+        clientcode: String(profile.clientcode || creds.clientcode),
+        pin: creds.pin,
+        label: creds.label || state.accounts[id].label,
         lastError: null,
         ...tokens,
       };
       state.lastMessage = `${state.accounts[id].label} session is live`;
       store.save(state);
-      res.json({ status: 'ok', angel: store.publicView(store.load()) });
+      const accounts = await Promise.all(Object.values(store.load().accounts).map((acc) => withFunds(acc)));
+      res.json({
+        status: 'ok',
+        angel: { accounts, lastMessage: store.load().lastMessage },
+      });
     } catch (err) {
       next(err);
     }
@@ -53,37 +116,63 @@ function attachAngel(router) {
         res.status(400).json({ status: 'error', message: 'accountId must be mine or wife' });
         return;
       }
-      const apiKey = String(body.apiKey || state.accounts[id].apiKey || '').trim();
-      const clientcode = String(body.clientcode || state.accounts[id].clientcode || '').trim();
-      const pin = String(body.pin || state.accounts[id].pin || '').trim();
-      const totp = String(body.totp || '').trim();
+      const creds = mergeCreds(body, state.accounts[id]);
       const tests = [
         { name: 'API authentication', ok: null, detail: 'Not run' },
         { name: 'Client/profile', ok: null, detail: 'Not run' },
         { name: 'Session', ok: null, detail: 'Not run' },
+        { name: 'Funds', ok: null, detail: 'Not run' },
         { name: 'Market data', ok: null, detail: 'Not connected in this build' },
         { name: 'WebSocket', ok: null, detail: 'Not connected in this build' },
         { name: 'Orders', ok: true, detail: 'Not tested — test never places, modifies, or cancels an order' },
       ];
+      if (!creds.apiKey || !creds.clientcode || !creds.pin || !/^\d{6}$/.test(creds.totp)) {
+        tests[0] = {
+          name: 'API authentication',
+          ok: false,
+          detail: state.accounts[id].pin
+            ? 'Enter the 6-digit TOTP from the Angel app'
+            : 'apiKey, clientcode, PIN and 6-digit TOTP are required once, then only TOTP',
+        };
+        res.json({ status: 'ok', angel: store.publicView(state), tests });
+        return;
+      }
       try {
-        const tokens = await client.login({ apiKey, clientcode, pin, totp });
+        const tokens = await client.login({
+          apiKey: creds.apiKey,
+          clientcode: creds.clientcode,
+          pin: creds.pin,
+          totp: creds.totp,
+        });
         tests[0] = { name: 'API authentication', ok: true, detail: 'loginByPassword returned a JWT' };
         tests[2] = { name: 'Session', ok: true, detail: 'JWT present' };
         try {
-          const profile = await client.getProfile({ apiKey, jwtToken: tokens.jwtToken });
+          const profile = await client.getProfile({ apiKey: creds.apiKey, jwtToken: tokens.jwtToken });
           tests[1] = {
             name: 'Client/profile',
             ok: true,
-            detail: `client ${String(profile.clientcode || clientcode).slice(0, 2)}…`,
+            detail: `client ${String(profile.clientcode || creds.clientcode).slice(0, 2)}…`,
           };
           state.accounts[id] = {
             ...state.accounts[id],
-            apiKey,
-            clientcode: String(profile.clientcode || clientcode),
-            pin,
+            apiKey: creds.apiKey,
+            clientcode: String(profile.clientcode || creds.clientcode),
+            pin: creds.pin,
+            label: creds.label || state.accounts[id].label,
             lastError: null,
             ...tokens,
           };
+          try {
+            const rms = await client.getRms({ apiKey: creds.apiKey, jwtToken: tokens.jwtToken });
+            const availableRs = money(rms.availablecash);
+            tests[3] = {
+              name: 'Funds',
+              ok: true,
+              detail: availableRs == null ? 'RMS ok' : `available ₹${Math.round(availableRs)}`,
+            };
+          } catch (err) {
+            tests[3] = { name: 'Funds', ok: false, detail: err.message };
+          }
           store.save(state);
         } catch (err) {
           tests[1] = { name: 'Client/profile', ok: false, detail: err.message };
@@ -91,7 +180,12 @@ function attachAngel(router) {
       } catch (err) {
         tests[0] = { name: 'API authentication', ok: false, detail: err.message };
       }
-      res.json({ status: 'ok', angel: store.publicView(), tests });
+      const accounts = await Promise.all(Object.values(store.load().accounts).map((acc) => withFunds(acc)));
+      res.json({
+        status: 'ok',
+        angel: { accounts, lastMessage: store.load().lastMessage },
+        tests,
+      });
     } catch (err) {
       next(err);
     }
