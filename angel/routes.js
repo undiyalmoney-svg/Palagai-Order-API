@@ -103,7 +103,7 @@ function attachAngel(router) {
         angel: { accounts, lastMessage: store.load().lastMessage },
       });
     } catch (err) {
-      next(err);
+      res.status(400).json({ status: 'error', message: err.message || 'Angel login failed' });
     }
   });
 
@@ -187,7 +187,7 @@ function attachAngel(router) {
         tests,
       });
     } catch (err) {
-      next(err);
+      res.status(400).json({ status: 'error', message: err.message || 'Angel test failed' });
     }
   });
 }

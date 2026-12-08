@@ -43,6 +43,9 @@ function createMomentumRouter(app, { auth = siteAuth } = {}) {
 
   router.get('/health', (_req, res) => res.json({ status: 'ok', module: 'momentum-portfolio-manager' }));
   router.use(requireSiteUser);
+  // Angel login/funds must not wait on momentum market-data sync or the momentum module.
+  const { attachAngel } = require('../../angel/routes');
+  attachAngel(router);
   router.use(requireModule('momentum'));
 
   router.use(async (_req, _res, next) => {
@@ -191,8 +194,6 @@ function createMomentumRouter(app, { auth = siteAuth } = {}) {
   attachPaperLive(router);
   const { attachSniper } = require('../../sniper/routes');
   attachSniper(router);
-  const { attachAngel } = require('../../angel/routes');
-  attachAngel(router);
 
   return router;
 }

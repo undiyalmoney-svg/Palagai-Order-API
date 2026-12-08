@@ -356,6 +356,26 @@ test('paper replay without dates uses ~12 months, this week picks, and is not an
   await s.close();
 });
 
+test('Angel connect answers without momentum module or market-data sync', async () => {
+  const s = await serve({ modules: ['other'] });
+  let synced = false;
+  s.app.momentum.ensureData = async () => {
+    synced = true;
+    throw new Error('market data should not run for Angel');
+  };
+  const denied = await s.call('GET', '/status');
+  assert.equal(denied.status, 403);
+  const { status, body } = await s.call('GET', '/angel');
+  assert.equal(status, 200);
+  assert.equal(body.status, 'ok');
+  assert.equal(body.angel.accounts.length, 2);
+  assert.equal(synced, false);
+  const missingTotp = await s.call('POST', '/angel/login', { accountId: 'mine', totp: '123' });
+  assert.equal(missingTotp.status, 400);
+  assert.match(missingTotp.body.message || '', /TOTP|apiKey|PIN/i);
+  await s.close();
+});
+
 test('paper scan this week returns Dual Momentum buy cards sized from virtual cash', async () => {
   const s = await serve();
   const r = await s.call('POST', '/desk/scan', { capital: 25000, reset: true, mode: 'PAPER' });
