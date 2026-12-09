@@ -8,7 +8,7 @@ const CHARGE_RS = 50;
 const TYPICAL_PREM = 150;
 
 function qtyOf() {
-  return 1;
+  return OPTION_LOT;
 }
 
 function optionCostRs(prem = TYPICAL_PREM) {
