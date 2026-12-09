@@ -25,19 +25,43 @@ function symbolOf(row) {
   return String(row?.tradingsymbol || row?.tradingSymbol || row?.symbol || '').trim().toUpperCase();
 }
 
+function compact(sym) {
+  return String(sym || '').toUpperCase().replace(/\s+/g, '');
+}
+
+function yyyyMmDd(year, mm, dd) {
+  return `${year}-${mm}-${String(dd).padStart(2, '0')}`;
+}
+
+/** Angel: CRUDEOILM18DEC26FUT / CRUDEOILM16DEC2610000CE. Legacy tests: CRUDEOILM26DEC FUT. */
 function parseCrudeSymbol(sym) {
-  const m = /^(CRUDEOILM)(\d{2})([A-Z]{3})(?:(\d+)(CE|PE)|\s*FUT)$/.exec(String(sym || '').toUpperCase());
-  if (!m) return null;
-  const yy = Number(m[2]);
-  const mm = MONTHS[m[3]];
+  const s = compact(sym);
+  const angel = /^(CRUDEOILM)(\d{1,2})([A-Z]{3})(\d{2})(?:(\d+)(CE|PE)|FUT)$/.exec(s);
+  if (angel && MONTHS[angel[3]] && Number(angel[4]) >= 20 && Number(angel[4]) <= 40) {
+    const yy = Number(angel[4]);
+    const year = yy >= 70 ? 1900 + yy : 2000 + yy;
+    const mm = MONTHS[angel[3]];
+    const dd = Math.min(31, Math.max(1, Number(angel[2])));
+    return {
+      kind: angel[6] ? 'option' : 'fut',
+      right: angel[6] || 'FUT',
+      strike: angel[5] ? Number(angel[5]) : 0,
+      expiryMonth: `${year}-${mm}`,
+      expiry: yyyyMmDd(year, mm, dd),
+    };
+  }
+  const legacy = /^(CRUDEOILM)(\d{2})([A-Z]{3})(?:(\d+)(CE|PE)|FUT)$/.exec(s);
+  if (!legacy) return null;
+  const yy = Number(legacy[2]);
+  const mm = MONTHS[legacy[3]];
   if (!mm) return null;
   const year = yy >= 70 ? 1900 + yy : 2000 + yy;
   return {
-    kind: m[5] ? 'option' : 'fut',
-    right: m[5] || 'FUT',
-    strike: m[4] ? Number(m[4]) : 0,
+    kind: legacy[5] ? 'option' : 'fut',
+    right: legacy[5] || 'FUT',
+    strike: legacy[4] ? Number(legacy[4]) : 0,
     expiryMonth: `${year}-${mm}`,
-    expiry: `${year}-${mm}-16`,
+    expiry: yyyyMmDd(year, mm, 16),
   };
 }
 
@@ -64,7 +88,7 @@ function normalize(row) {
 }
 
 function liveExpiry(expiry, today) {
-  return !expiry || expiry > today;
+  return !expiry || expiry >= today;
 }
 
 function pickCrudeFut(rows, asOf = new Date()) {
