@@ -199,6 +199,7 @@ async function tick(now = new Date()) {
     }
     const tape = await loadTape(account, now);
     state.fut = tape.fut;
+    state.lastError = null;
     let found = scan.nextAction({
       bars: tape.bars,
       now,
