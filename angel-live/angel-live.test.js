@@ -154,6 +154,7 @@ test('a confirmed long places 1 lot CE BUY plus STOPLOSS_MARKET on Angel One', a
     ...store.empty('2026-12-09'),
     enabled: true,
     accountId: 'mine',
+    lastError: 'No live CRUDEOILM future on Angel One.',
     pending: { dir: 1, sig: 5300, signalT: '10:05' },
   });
   await worker.tick(now);
@@ -169,6 +170,7 @@ test('a confirmed long places 1 lot CE BUY plus STOPLOSS_MARKET on Angel One', a
   assert.equal(state.fills.length, 1);
   assert.equal(state.fills[0].broker, 'angel');
   assert.equal(state.fills[0].qty, 1);
+  assert.equal(state.lastError, null);
   assert.match(state.lastMessage, /Angel One LIVE BUY/);
   assert.match(state.lastMessage, /No Kite/);
   assert.equal(state.broker, 'angel');
