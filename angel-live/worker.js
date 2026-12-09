@@ -9,9 +9,10 @@ const client = require('../angel/client');
 const scrip = require('../angel/scrip');
 const scan = require('../crude-live/scan');
 const { DNA } = require('../crude-live/dna');
-const { sessionDate } = require('../research/time');
+const { minutesOfDay, sessionDate } = require('../research/time');
 const store = require('./store');
 const orders = require('./orders');
+const agents = require('./agents');
 
 const TICK_MS = 8_000;
 const SL_PTS = 20;
@@ -145,6 +146,7 @@ async function placeEntry(account, state, picked, tape, now) {
     target: prem + TP_PTS,
     signalT: picked.signalT,
     confirmT: picked.confirmT,
+    rule: picked.rule || null,
     orderId,
     broker: 'angel',
   };
@@ -189,6 +191,7 @@ async function tickExits(account, state, now) {
       const pts = last - fill.entry;
       state.dayNetPts = Math.round((state.dayNetPts + pts) * 100) / 100;
       state.weekNetPts = Math.round((state.weekNetPts + pts) * 100) / 100;
+      state.learn = agents.learnFromFill(state.learn, fill, pts);
       state.fills = [];
       state.lastMessage = `Angel One flattened ${fill.instrument} (${decision.reason || 'TP/SL'}).`;
     } catch (err) {
@@ -223,7 +226,7 @@ async function tick(now = new Date()) {
     const tape = await loadTape(account, now);
     state.fut = tape.fut;
     state.lastError = null;
-    let found = scan.nextAction({
+    const scanArgs = {
       bars: tape.bars,
       now,
       pending: state.pending,
@@ -231,28 +234,40 @@ async function tick(now = new Date()) {
       dayNetPts: state.dayNetPts,
       weekNetPts: state.weekNetPts,
       fill: (state.fills || [])[0] || null,
-    });
+      learn: state.learn,
+    };
+    let found = scan.nextAction(scanArgs);
     if (found.action === 'reject-confirm') {
       state.pending = null;
-      found = scan.nextAction({
-        bars: tape.bars,
-        now,
-        pending: null,
-        tradesToday: state.tradesToday,
-        dayNetPts: state.dayNetPts,
-        weekNetPts: state.weekNetPts,
-        fill: null,
-      });
+      found = scan.nextAction({ ...scanArgs, pending: null, fill: null });
     }
+    const debate = agents.debate({
+      found,
+      learn: state.learn,
+      barMin: minutesOfDay(now),
+      cashOk: orders.cashCovers(state.cashRs),
+      dayNetPts: state.dayNetPts,
+      tradesToday: state.tradesToday,
+    });
+    state.debate = debate;
     if (found.action === 'pending' || found.action === 'wait-confirm') {
       state.pending = found.pending;
       state.lastError = null;
-      state.lastMessage = found.message;
-    } else if (found.action === 'enter') {
+      state.lastMessage = `${debate.scout.why} Judge: ${debate.judge.why}`;
+    } else if (found.action === 'enter' && debate.judge.enter) {
       state.pending = null;
       state = await placeEntry(account, state, found, tape, now);
+    } else if (found.action === 'enter') {
+      state.pending = null;
+      if (orders.cashCovers(state.cashRs) === false) {
+        const cost = orders.optionCostRs();
+        state.lastError = `Cash ₹${Math.round(Number(state.cashRs))} · 1 lot CE/PE needs ₹${cost}. Not buying the future.`;
+      } else {
+        state.lastError = null;
+      }
+      state.lastMessage = `Skeptic: ${debate.judge.why}`;
     } else {
-      state.lastMessage = found.message || state.lastMessage;
+      state.lastMessage = found.message || debate.judge.why || state.lastMessage;
     }
     state.lastTick = new Date(now).toISOString();
     store.save(state);

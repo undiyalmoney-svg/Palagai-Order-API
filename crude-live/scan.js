@@ -8,7 +8,7 @@ const { minutesOfDay, sessionDate } = require('../research/time');
 const {
   DNA,
   toMin,
-  entryDir,
+  entryRule,
   confirmDir,
   weekShouldStandDown,
   dayShouldStandDown,
@@ -136,6 +136,7 @@ function nextAction({
   dayNetPts = 0,
   weekNetPts = 0,
   fill = null,
+  learn = {},
 } = {}) {
   if (fill) return { action: 'in-trade', message: 'Open fill — no new entry.' };
   if (weekShouldStandDown(weekNetPts)) {
@@ -178,6 +179,7 @@ function nextAction({
       action: 'enter',
       pending: null,
       side,
+      rule: pending.rule || null,
       fillPx,
       stopPx: lv.stopPx,
       targetPx: lv.targetPx,
@@ -200,7 +202,7 @@ function nextAction({
 
   const orb = sessionOr(closed);
   const swing = swingHL(closed, last.t);
-  const dir = entryDir(
+  const hit = entryRule(
     last.c,
     last.o,
     last.h,
@@ -212,30 +214,33 @@ function nextAction({
     swing?.high || 0,
     swing?.low || 0,
     toMin(last.t),
+    learn,
   );
-  if (!dir) {
+  if (!hit.dir) {
     return { action: 'waiting', prev: hl, lastT: last.t, message: `Watching ${last.t}. No daily-min close.` };
   }
   if (DNA.confirm) {
     return {
       action: 'pending',
-      pending: { dir, sig: last.c, signalT: last.t },
+      pending: { dir: hit.dir, sig: last.c, signalT: last.t, rule: hit.rule },
       prev: hl,
-      message: `Daily-min ${dir === 1 ? 'long' : 'short'} at ${last.t} — waiting next bar confirm.`,
+      rule: hit.rule,
+      message: `Daily-min ${hit.dir === 1 ? 'long' : 'short'} ${hit.rule} at ${last.t} — waiting next bar confirm.`,
     };
   }
-  const side = dir === -1 ? 'S' : 'L';
+  const side = hit.dir === -1 ? 'S' : 'L';
   const lv = levels(side, last.c);
   return {
     action: 'enter',
     side,
+    rule: hit.rule,
     fillPx: last.c,
     stopPx: lv.stopPx,
     targetPx: lv.targetPx,
     signalT: last.t,
     confirmT: last.t,
     prev: hl,
-    message: `Daily-min ${side === 'S' ? 'short' : 'long'} @ ${last.c}`,
+    message: `Daily-min ${side === 'S' ? 'short' : 'long'} ${hit.rule} @ ${last.c}`,
   };
 }
 

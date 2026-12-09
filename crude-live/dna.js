@@ -39,7 +39,7 @@ const DNA = {
   tickSize: 1,
 };
 
-const ENGINE_VERSION = '1.3.171-daily-min';
+const ENGINE_VERSION = '1.3.172-agents';
 
 function toMin(hhmm) {
   const [h, m] = String(hhmm || '').split(':').map(Number);
@@ -110,13 +110,24 @@ function trapDir(close, open, high, low, swingHigh, swingLow, pierce = DNA.trapP
   return 0;
 }
 
-function entryDir(close, open, high, low, pdh, pdl, orHigh, orLow, swingHigh, swingLow, barMin) {
-  const pdhl = skipWildPrevDay(pdh, pdl) ? 0 : pdhlDir(close, open, pdh, pdl);
-  return (
-    pdhl ||
-    orbFadeDir(close, open, high, low, orHigh, orLow, barMin) ||
-    trapDir(close, open, high, low, swingHigh, swingLow)
-  );
+function entryRule(close, open, high, low, pdh, pdl, orHigh, orLow, swingHigh, swingLow, barMin, learn = {}) {
+  if (!learn.skipPdhl) {
+    const pdhl = skipWildPrevDay(pdh, pdl) ? 0 : pdhlDir(close, open, pdh, pdl);
+    if (pdhl) return { dir: pdhl, rule: 'pdhl' };
+  }
+  if (!learn.skipOrFade) {
+    const orb = orbFadeDir(close, open, high, low, orHigh, orLow, barMin);
+    if (orb) return { dir: orb, rule: 'orb' };
+  }
+  if (!learn.skipTrap) {
+    const trap = trapDir(close, open, high, low, swingHigh, swingLow);
+    if (trap) return { dir: trap, rule: 'trap' };
+  }
+  return { dir: 0, rule: null };
+}
+
+function entryDir(close, open, high, low, pdh, pdl, orHigh, orLow, swingHigh, swingLow, barMin, learn = {}) {
+  return entryRule(close, open, high, low, pdh, pdl, orHigh, orLow, swingHigh, swingLow, barMin, learn).dir;
 }
 
 function confirmDir(dir, signalClose, nextOpen, nextClose) {
@@ -161,6 +172,7 @@ module.exports = {
   pdhlDir,
   orbFadeDir,
   trapDir,
+  entryRule,
   entryDir,
   confirmDir,
   adversePts,

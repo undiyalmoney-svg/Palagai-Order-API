@@ -66,7 +66,7 @@ function createAngelLiveRouter(opts = {}) {
     state.accountId = connected(accountId) ? accountId : accountId === 'wife' ? 'mine' : 'wife';
     state.lastError = null;
     state.lastMessage =
-      'Live Angel One armed. 1 lot Crude Mini CE/PE. PDHL / OR fade / trap until 23:10 IST. No Kite.';
+      'Live Angel One armed. Scout / Skeptic / Judge on 1 lot Crude Mini CE/PE. No Kite.';
     store.save(state);
     worker.kick();
     res.json({

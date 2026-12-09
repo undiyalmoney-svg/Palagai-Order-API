@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { weekMonday } = require('../crude-live/dna');
 const orders = require('./orders');
+const agents = require('./agents');
 
 const FILE = path.join(__dirname, '..', 'data', 'angel-live', 'state.json');
 
@@ -32,6 +33,8 @@ function empty(date) {
     sessionOk: false,
     cashRs: null,
     buy: '1 lot CE/PE',
+    debate: null,
+    learn: agents.emptyLearn(),
   };
 }
 
@@ -53,6 +56,7 @@ function load(now = new Date()) {
         accountId: raw.accountId === 'wife' ? 'wife' : 'mine',
         weekMonday: monday,
         weekNetPts: sameWeek ? Number(raw.weekNetPts) || 0 : 0,
+        learn: agents.rollLearn(raw.learn, raw.date, today),
       };
     }
     return {
@@ -65,6 +69,8 @@ function load(now = new Date()) {
       broker: 'angel',
       accountId: raw.accountId === 'wife' ? 'wife' : 'mine',
       fills: Array.isArray(raw.fills) ? raw.fills : [],
+      learn: agents.normalizeLearn(raw.learn),
+      debate: raw.debate && typeof raw.debate === 'object' ? raw.debate : null,
     };
   } catch {
     return empty(today);
@@ -102,6 +108,13 @@ function publicView(state) {
     buy: '1 lot CE/PE',
     cashOk: s.cashRs == null || s.cashRs === '' ? null : orders.cashCovers(s.cashRs),
     guaranteed: false,
+    debate: s.debate || null,
+    learn: {
+      skipPdhl: s.learn?.skipPdhl === true,
+      skipOrFade: s.learn?.skipOrFade === true,
+      skipTrap: s.learn?.skipTrap === true,
+      skipAfter: s.learn?.skipAfter || null,
+    },
   };
 }
 
