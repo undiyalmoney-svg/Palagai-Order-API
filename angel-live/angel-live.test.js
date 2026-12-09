@@ -64,6 +64,15 @@ test('parses Angel One CRUDEOILM18DEC26FUT / 16DEC2610000CE names', () => {
   assert.equal(pe.tradingSymbol, 'CRUDEOILM16DEC265200PE');
 });
 
+test('₹13,948 covers 1 lot Crude Mini CE/PE and never the future', () => {
+  assert.equal(orders.optionCostRs(150), 1550);
+  assert.equal(orders.cashCovers(13_948, 150), true);
+  assert.equal(orders.cashCovers(400, 150), false);
+  const buy = orders.entryFields({ tradingSymbol: 'CRUDEOILM16DEC265300CE', symboltoken: '3' });
+  assert.match(buy.tradingsymbol, /CE$/);
+  assert.doesNotMatch(buy.tradingsymbol, /FUT/);
+});
+
 test('Angel tickets are 1 lot MCX INTRADAY, never Kite fields', () => {
   const option = { tradingSymbol: 'CRUDEOILM26DEC5300CE', symboltoken: '101' };
   const buy = orders.entryFields(option);
@@ -142,6 +151,7 @@ test('a confirmed long places 1 lot CE BUY plus STOPLOSS_MARKET on Angel One', a
       ['2026-12-09T10:05:00+05:30', 5285, 5310, 5280, 5300, 1],
       ['2026-12-09T10:10:00+05:30', 5305, 5320, 5300, 5315, 1],
     ],
+    getRms: async () => ({ availablecash: 13948 }),
     getLtp: async (_a, _ex, token) => (String(token) === '99' ? 5310 : 150),
     placeOrder: async (_a, fields) => {
       placed.push(fields);
@@ -175,4 +185,43 @@ test('a confirmed long places 1 lot CE BUY plus STOPLOSS_MARKET on Angel One', a
   assert.match(state.lastMessage, /No Kite/);
   assert.equal(state.broker, 'angel');
   assert.equal(state.fills[0].kiteBuyOrderId, undefined);
+  assert.doesNotMatch(buy.tradingsymbol, /FUT/);
+  assert.equal(state.cashRs, 13948);
+});
+
+test('skips the live buy when cash cannot cover 1 lot CE/PE', async () => {
+  const now = new Date('2026-12-09T10:16:00+05:30');
+  const placed = [];
+  worker.setAccountLookup(() => ({ apiKey: 'k', jwtToken: 'j', clientcode: 'A1' }));
+  worker.setClient({
+    searchScrip: async () => SCRIPS,
+    getCandleData: async () => [
+      ['2026-12-08T10:00:00+05:30', 5200, 5250, 5180, 5220, 1],
+      ['2026-12-08T10:05:00+05:30', 5220, 5260, 5210, 5240, 1],
+      ['2026-12-08T11:00:00+05:30', 5240, 5280, 5230, 5260, 1],
+      ['2026-12-09T10:00:00+05:30', 5280, 5290, 5270, 5285, 1],
+      ['2026-12-09T10:05:00+05:30', 5285, 5310, 5280, 5300, 1],
+      ['2026-12-09T10:10:00+05:30', 5305, 5320, 5300, 5315, 1],
+    ],
+    getRms: async () => ({ availablecash: 400 }),
+    getLtp: async (_a, _ex, token) => (String(token) === '99' ? 5310 : 150),
+    placeOrder: async (_a, fields) => {
+      placed.push(fields);
+      return { uniqueorderid: `u-${placed.length}`, orderid: `o-${placed.length}` };
+    },
+    cancelOrder: async () => ({}),
+    getPositions: async () => [],
+  });
+  store.save({
+    ...store.empty('2026-12-09'),
+    enabled: true,
+    accountId: 'mine',
+    pending: { dir: 1, sig: 5300, signalT: '10:05' },
+  });
+  await worker.tick(now);
+  assert.equal(placed.length, 0);
+  const state = store.load(now);
+  assert.equal(state.fills.length, 0);
+  assert.match(state.lastError, /Cash ₹400/);
+  assert.match(state.lastError, /Not buying the future/);
 });
