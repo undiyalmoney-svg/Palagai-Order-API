@@ -46,6 +46,24 @@ test('picks the live Crude Mini future and a cheap CE/PE', () => {
   assert.equal(pe.tradingSymbol, 'CRUDEOILM26DEC5200PE');
 });
 
+test('parses Angel One CRUDEOILM18DEC26FUT / 16DEC2610000CE names', () => {
+  const asOf = new Date('2026-12-09T17:45:00+05:30');
+  const angel = [
+    { tradingsymbol: 'CRUDEOILM17DEC27FUT', symboltoken: '1', exchange: 'MCX' },
+    { tradingsymbol: 'CRUDEOILM18DEC26FUT', symboltoken: '2', exchange: 'MCX' },
+    { tradingsymbol: 'CRUDEOILM16DEC265300CE', symboltoken: '3', exchange: 'MCX' },
+    { tradingsymbol: 'CRUDEOILM16DEC265200PE', symboltoken: '4', exchange: 'MCX' },
+    { tradingsymbol: 'CRUDEOILM15JAN275400CE', symboltoken: '5', exchange: 'MCX' },
+  ];
+  const fut = scrip.pickCrudeFut(angel, asOf);
+  assert.equal(fut.tradingSymbol, 'CRUDEOILM18DEC26FUT');
+  assert.equal(fut.expiry, '2026-12-18');
+  const ce = scrip.pickCheapOption(angel, 'L', 5200, asOf);
+  assert.equal(ce.tradingSymbol, 'CRUDEOILM16DEC265300CE');
+  const pe = scrip.pickCheapOption(angel, 'S', 5300, asOf);
+  assert.equal(pe.tradingSymbol, 'CRUDEOILM16DEC265200PE');
+});
+
 test('Angel tickets are 1 lot MCX INTRADAY, never Kite fields', () => {
   const option = { tradingSymbol: 'CRUDEOILM26DEC5300CE', symboltoken: '101' };
   const buy = orders.entryFields(option);
