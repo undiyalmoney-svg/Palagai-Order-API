@@ -10,8 +10,11 @@ test('live is armed only when Live is on and a book is ticked', () => {
   assert.equal(store.liveArmed(off), false);
   off.live = true;
   assert.equal(store.liveArmed(off), false);
-  off.books.crude = true;
+  off.books.hdfcbank = true;
   assert.equal(store.liveArmed(off), false);
+  off.books.crude = true;
+  assert.equal(store.liveArmed(off), true);
+  off.books.crude = false;
   off.books.bank = true;
   assert.equal(store.liveArmed(off), true);
 });
@@ -132,7 +135,7 @@ test('paper tick bundle exports runPaperTick', () => {
     tcs: false,
   };
   assert.equal(paper.paperLiveArmedFor(true, books, 'bank'), true);
-  assert.equal(paper.paperLiveArmedFor(true, books, 'crude'), false);
+  assert.equal(paper.paperLiveArmedFor(true, books, 'crude'), true);
   assert.equal(paper.paperLiveArmedFor(true, books, 'hdfcbank'), false);
 });
 
