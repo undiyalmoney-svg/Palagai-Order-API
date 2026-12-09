@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { weekMonday } = require('../crude-live/dna');
+const orders = require('./orders');
 
 const FILE = path.join(__dirname, '..', 'data', 'angel-live', 'state.json');
 
@@ -29,6 +30,8 @@ function empty(date) {
     lastError: null,
     lastMessage: 'Idle until Live Angel One is armed. No Kite.',
     sessionOk: false,
+    cashRs: null,
+    buy: '1 lot CE/PE',
   };
 }
 
@@ -95,6 +98,9 @@ function publicView(state) {
     lastError: s.lastError,
     lastMessage: s.lastMessage,
     sessionOk: s.sessionOk === true,
+    cashRs: Number.isFinite(Number(s.cashRs)) ? Number(s.cashRs) : null,
+    buy: '1 lot CE/PE',
+    cashOk: s.cashRs == null || s.cashRs === '' ? null : orders.cashCovers(s.cashRs),
     guaranteed: false,
   };
 }

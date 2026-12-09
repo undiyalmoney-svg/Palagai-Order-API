@@ -2,8 +2,31 @@
 
 const { randomUUID } = require('crypto');
 
+/** 1 lot Crude Mini CE/PE. Lot is 10 barrels. Never the future. */
+const OPTION_LOT = 10;
+const CHARGE_RS = 50;
+const TYPICAL_PREM = 150;
+
 function qtyOf() {
   return 1;
+}
+
+function optionCostRs(prem = TYPICAL_PREM) {
+  const p = Number(prem);
+  if (!(p > 0)) return 0;
+  return Math.round(p * OPTION_LOT + CHARGE_RS);
+}
+
+function cashFromRms(rms) {
+  const n = Number(rms?.availablecash ?? rms?.availableCash ?? rms?.net);
+  return Number.isFinite(n) ? n : null;
+}
+
+function cashCovers(cashRs, prem = TYPICAL_PREM) {
+  if (cashRs == null || cashRs === '') return true;
+  const cash = Number(cashRs);
+  if (!Number.isFinite(cash)) return true;
+  return cash >= optionCostRs(prem);
 }
 
 function entryFields(option) {
@@ -73,4 +96,17 @@ function signedQty(positions, symbol) {
   return 0;
 }
 
-module.exports = { qtyOf, entryFields, slFields, exitFields, orderIdOf, signedQty };
+module.exports = {
+  qtyOf,
+  entryFields,
+  slFields,
+  exitFields,
+  orderIdOf,
+  signedQty,
+  OPTION_LOT,
+  CHARGE_RS,
+  TYPICAL_PREM,
+  optionCostRs,
+  cashFromRms,
+  cashCovers,
+};

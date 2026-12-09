@@ -98,6 +98,15 @@ async function loadTape(account, now) {
   return { found, fut, bars: barsFromAngel(candles), spot };
 }
 
+async function readCash(account) {
+  if (typeof api.getRms !== 'function') return null;
+  try {
+    return orders.cashFromRms(await api.getRms(account));
+  } catch {
+    return null;
+  }
+}
+
 async function placeEntry(account, state, picked, tape, now) {
   const spot = tape.spot || picked.fillPx;
   const option = scrip.pickCheapOption(tape.found, picked.side, spot, now);
@@ -105,7 +114,19 @@ async function placeEntry(account, state, picked, tape, now) {
     state.lastError = 'No live Crude Mini CE/PE on Angel One.';
     return state;
   }
+  if (/FUT$/i.test(String(option.tradingSymbol))) {
+    state.lastError = 'Refusing Crude Mini future. 13k buys 1 lot CE/PE only.';
+    return state;
+  }
   const prem = (await api.getLtp(account, 'MCX', option.symboltoken)) || 150;
+  const cost = orders.optionCostRs(prem);
+  const cash = state.cashRs != null ? state.cashRs : await readCash(account);
+  if (cash != null) state.cashRs = cash;
+  if (!orders.cashCovers(cash, prem)) {
+    state.lastError = `Cash ₹${Math.round(cash)} · 1 lot CE/PE needs ₹${cost}. Not buying the future.`;
+    state.option = option;
+    return state;
+  }
   const fields = orders.entryFields(option);
   const placed = await api.placeOrder(account, fields);
   const orderId = orders.orderIdOf(placed);
@@ -197,6 +218,8 @@ async function tick(now = new Date()) {
       store.save(state);
       if ((state.fills || []).length || !state.enabled) return;
     }
+    const cash = await readCash(account);
+    if (cash != null) state.cashRs = cash;
     const tape = await loadTape(account, now);
     state.fut = tape.fut;
     state.lastError = null;
