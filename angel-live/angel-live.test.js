@@ -77,7 +77,8 @@ test('Angel tickets are 1 lot MCX INTRADAY, never Kite fields', () => {
   const option = { tradingSymbol: 'CRUDEOILM26DEC5300CE', symboltoken: '101' };
   const buy = orders.entryFields(option);
   assert.equal(buy.exchange, 'MCX');
-  assert.equal(buy.quantity, '1');
+  assert.equal(buy.quantity, '10');
+  assert.equal(Number(buy.quantity) % orders.OPTION_LOT, 0);
   assert.equal(buy.transactiontype, 'BUY');
   assert.equal(buy.producttype, 'INTRADAY');
   assert.equal(buy.ordertype, 'MARKET');
@@ -85,7 +86,7 @@ test('Angel tickets are 1 lot MCX INTRADAY, never Kite fields', () => {
   const sl = orders.slFields(option, 130);
   assert.equal(sl.ordertype, 'STOPLOSS_MARKET');
   assert.equal(sl.variety, 'STOPLOSS');
-  assert.equal(sl.quantity, '1');
+  assert.equal(sl.quantity, '10');
   assert.equal(sl.triggerprice, '130');
 });
 
@@ -172,10 +173,10 @@ test('a confirmed long places 1 lot CE BUY plus STOPLOSS_MARKET on Angel One', a
   const sl = placed.find((p) => p.ordertype === 'STOPLOSS_MARKET');
   assert.ok(buy, 'expected Angel BUY');
   assert.equal(buy.tradingsymbol, 'CRUDEOILM26DEC5400CE');
-  assert.equal(buy.quantity, '1');
+  assert.equal(buy.quantity, '10');
   assert.equal(buy.exchange, 'MCX');
   assert.ok(sl, 'expected Angel STOPLOSS_MARKET');
-  assert.equal(sl.quantity, '1');
+  assert.equal(sl.quantity, '10');
   const state = store.load(now);
   assert.equal(state.fills.length, 1);
   assert.equal(state.fills[0].broker, 'angel');
