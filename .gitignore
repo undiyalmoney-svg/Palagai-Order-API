@@ -48,3 +48,9 @@ data/sniper/
 
 # Angel One connection secrets (runtime)
 data/angel/
+
+# Angel One Crude Mini live fills (runtime)
+data/angel-live/
+
+# Palagai compounding earnings book (runtime)
+data/eod-desk/

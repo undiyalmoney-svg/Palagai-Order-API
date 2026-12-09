@@ -1,0 +1,158 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const scrip = require('../angel/scrip');
+const orders = require('./orders');
+const paperStore = require('../paper-live/store');
+
+const tmp = path.join(os.tmpdir(), `angel-live-${process.pid}.json`);
+process.env.ANGEL_LIVE_STATE = tmp;
+const store = require('./store');
+const worker = require('./worker');
+const { createAngelLiveRouter } = require('./routes');
+
+test.after(() => {
+  try {
+    fs.unlinkSync(tmp);
+  } catch {
+    /* ignore */
+  }
+  worker.setClient(null);
+  worker.setAccountLookup(null);
+});
+
+const SCRIPS = [
+  { tradingsymbol: 'CRUDEOILM25NOV5300CE', symboltoken: '11', exchange: 'MCX', expiry: '2025-11-18' },
+  { tradingsymbol: 'CRUDEOILM26DEC FUT', symboltoken: '99', exchange: 'MCX', expiry: '2026-12-16' },
+  { tradingsymbol: 'CRUDEOILM26DEC5300CE', symboltoken: '101', exchange: 'MCX', expiry: '2026-12-16' },
+  { tradingsymbol: 'CRUDEOILM26DEC5200PE', symboltoken: '102', exchange: 'MCX', expiry: '2026-12-16' },
+  { tradingsymbol: 'CRUDEOILM26DEC5400CE', symboltoken: '103', exchange: 'MCX', expiry: '2026-12-16' },
+];
+
+test('picks the live Crude Mini future and a cheap CE/PE', () => {
+  const asOf = new Date('2026-12-09T10:16:00+05:30');
+  const fut = scrip.pickCrudeFut(SCRIPS, asOf);
+  assert.equal(fut.tradingSymbol, 'CRUDEOILM26DEC FUT');
+  assert.equal(fut.symboltoken, '99');
+  const ce = scrip.pickCheapOption(SCRIPS, 'L', 5200, asOf);
+  assert.equal(ce.right, 'CE');
+  assert.equal(ce.tradingSymbol, 'CRUDEOILM26DEC5300CE');
+  const pe = scrip.pickCheapOption(SCRIPS, 'S', 5300, asOf);
+  assert.equal(pe.right, 'PE');
+  assert.equal(pe.tradingSymbol, 'CRUDEOILM26DEC5200PE');
+});
+
+test('Angel tickets are 1 lot MCX INTRADAY, never Kite fields', () => {
+  const option = { tradingSymbol: 'CRUDEOILM26DEC5300CE', symboltoken: '101' };
+  const buy = orders.entryFields(option);
+  assert.equal(buy.exchange, 'MCX');
+  assert.equal(buy.quantity, '1');
+  assert.equal(buy.transactiontype, 'BUY');
+  assert.equal(buy.producttype, 'INTRADAY');
+  assert.equal(buy.ordertype, 'MARKET');
+  assert.equal(buy.order_type, undefined);
+  const sl = orders.slFields(option, 130);
+  assert.equal(sl.ordertype, 'STOPLOSS_MARKET');
+  assert.equal(sl.variety, 'STOPLOSS');
+  assert.equal(sl.quantity, '1');
+  assert.equal(sl.triggerprice, '130');
+});
+
+test('Kite paper-live overlay is empty — Crude Mini live is Angel One', () => {
+  const off = paperStore.empty('2026-12-09');
+  off.live = true;
+  off.books.crude = true;
+  off.books.bank = true;
+  assert.equal(paperStore.liveArmed(off), false);
+  assert.deepEqual(paperStore.LIVE_TAKE, []);
+  assert.equal(paperStore.publicView(off).dropletPlacing, false);
+});
+
+test('start refuses without confirm and without an Angel session', async () => {
+  fs.writeFileSync(tmp, JSON.stringify(store.empty('2026-12-09')));
+  const app = require('express')();
+  app.use(require('express').json());
+  app.use(
+    '/angel-live',
+    createAngelLiveRouter({
+      auth: {
+        requireSiteUser: (_req, _res, next) => next(),
+      },
+    }),
+  );
+  const listen = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  const port = listen.address().port;
+  try {
+    const noConfirm = await fetch(`http://127.0.0.1:${port}/angel-live/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accountId: 'mine' }),
+    });
+    assert.equal(noConfirm.status, 400);
+    const body = await noConfirm.json();
+    assert.equal(body.liveOrders, false);
+    assert.match(body.message, /No Kite/);
+    const noSession = await fetch(`http://127.0.0.1:${port}/angel-live/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirm: true, accountId: 'mine' }),
+    });
+    assert.equal(noSession.status, 400);
+    assert.match((await noSession.json()).message, /Connect Angel One/);
+  } finally {
+    await new Promise((resolve) => listen.close(resolve));
+  }
+});
+
+test('a confirmed long places 1 lot CE BUY plus STOPLOSS_MARKET on Angel One', async () => {
+  const now = new Date('2026-12-09T10:16:00+05:30');
+  const placed = [];
+  worker.setAccountLookup(() => ({ apiKey: 'k', jwtToken: 'j', clientcode: 'A1' }));
+  worker.setClient({
+    searchScrip: async () => SCRIPS,
+    getCandleData: async () => [
+      ['2026-12-08T10:00:00+05:30', 5200, 5250, 5180, 5220, 1],
+      ['2026-12-08T10:05:00+05:30', 5220, 5260, 5210, 5240, 1],
+      ['2026-12-08T11:00:00+05:30', 5240, 5280, 5230, 5260, 1],
+      ['2026-12-09T10:00:00+05:30', 5280, 5290, 5270, 5285, 1],
+      ['2026-12-09T10:05:00+05:30', 5285, 5310, 5280, 5300, 1],
+      ['2026-12-09T10:10:00+05:30', 5305, 5320, 5300, 5315, 1],
+    ],
+    getLtp: async (_a, _ex, token) => (String(token) === '99' ? 5310 : 150),
+    placeOrder: async (_a, fields) => {
+      placed.push(fields);
+      return { uniqueorderid: `u-${placed.length}`, orderid: `o-${placed.length}` };
+    },
+    cancelOrder: async () => ({}),
+    getPositions: async () => [],
+  });
+  store.save({
+    ...store.empty('2026-12-09'),
+    enabled: true,
+    accountId: 'mine',
+    pending: { dir: 1, sig: 5300, signalT: '10:05' },
+  });
+  await worker.tick(now);
+  const buy = placed.find((p) => p.transactiontype === 'BUY');
+  const sl = placed.find((p) => p.ordertype === 'STOPLOSS_MARKET');
+  assert.ok(buy, 'expected Angel BUY');
+  assert.equal(buy.tradingsymbol, 'CRUDEOILM26DEC5400CE');
+  assert.equal(buy.quantity, '1');
+  assert.equal(buy.exchange, 'MCX');
+  assert.ok(sl, 'expected Angel STOPLOSS_MARKET');
+  assert.equal(sl.quantity, '1');
+  const state = store.load(now);
+  assert.equal(state.fills.length, 1);
+  assert.equal(state.fills[0].broker, 'angel');
+  assert.equal(state.fills[0].qty, 1);
+  assert.match(state.lastMessage, /Angel One LIVE BUY/);
+  assert.match(state.lastMessage, /No Kite/);
+  assert.equal(state.broker, 'angel');
+  assert.equal(state.fills[0].kiteBuyOrderId, undefined);
+});

@@ -12,6 +12,7 @@ const { getMarketDeskRouter } = require('../market-desk/instance');
 const { createOrbBacktestRouter } = require('../orb-backtest/routes');
 const { createDailyProfitRouter } = require('../daily-profit/routes');
 const { createCrudeLiveRouter } = require('../crude-live/routes');
+const { createAngelLiveRouter } = require('../angel-live/routes');
 const { createEodDeskRouter } = require('../eod-desk/routes');
 
 const router = express.Router();
@@ -87,6 +88,13 @@ function crudeLiveHandler(req, res, next) {
   return crudeLiveRouter(req, res, next);
 }
 router.use('/crude-live', crudeLiveHandler);
+
+let angelLiveRouter = null;
+function angelLiveHandler(req, res, next) {
+  if (!angelLiveRouter) angelLiveRouter = createAngelLiveRouter();
+  return angelLiveRouter(req, res, next);
+}
+router.use('/angel-live', angelLiveHandler);
 
 let eodDeskRouter = null;
 function eodDeskHandler(req, res, next) {

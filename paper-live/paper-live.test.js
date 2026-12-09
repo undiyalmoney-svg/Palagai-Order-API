@@ -5,24 +5,26 @@ const assert = require('node:assert/strict');
 const store = require('./store');
 const orders = require('./orders');
 
-test('live is armed only when Live is on and a book is ticked', () => {
+test('Kite overlay never arms — Crude Mini live is Angel One', () => {
   const off = store.empty('2026-11-12');
   assert.equal(store.liveArmed(off), false);
   off.live = true;
   assert.equal(store.liveArmed(off), false);
+  off.books.hdfcbank = true;
+  assert.equal(store.liveArmed(off), false);
   off.books.crude = true;
   assert.equal(store.liveArmed(off), false);
   off.books.bank = true;
-  assert.equal(store.liveArmed(off), true);
+  assert.equal(store.liveArmed(off), false);
 });
 
-test('dropletPlacing is advertised as soon as Live is armed so the tab does not double-place', () => {
+test('dropletPlacing stays off because Kite live overlay is empty', () => {
   const off = store.empty('2026-11-12');
   assert.equal(store.publicView(off).dropletPlacing, false);
   off.live = true;
   off.books.nifty = true;
   const view = store.publicView(off);
-  assert.equal(view.dropletPlacing, true);
+  assert.equal(view.dropletPlacing, false);
   assert.equal(view.dropletWatching, false);
   off.running = true;
   assert.equal(store.publicView(off).dropletWatching, true);
@@ -132,8 +134,9 @@ test('paper tick bundle exports runPaperTick', () => {
     tcs: false,
   };
   assert.equal(paper.paperLiveArmedFor(true, books, 'bank'), true);
-  assert.equal(paper.paperLiveArmedFor(true, books, 'crude'), false);
+  assert.equal(paper.paperLiveArmedFor(true, books, 'crude'), true);
   assert.equal(paper.paperLiveArmedFor(true, books, 'hdfcbank'), false);
+  assert.equal(store.liveArmed({ live: true, books }), false);
 });
 
 test('a new IST day keeps Live radio and book checks', () => {
@@ -153,7 +156,7 @@ test('a new IST day keeps Live radio and book checks', () => {
   };
   assert.equal(rolled.live, true);
   assert.equal(rolled.books.bank, true);
-  assert.equal(store.liveArmed(rolled), true);
+  assert.equal(store.liveArmed(rolled), false);
 });
 
 test('evolve ships bid-through so the judge can apply the next patch', () => {

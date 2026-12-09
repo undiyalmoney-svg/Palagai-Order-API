@@ -1,0 +1,287 @@
+/**
+ * Crude Mini 1 lot CE/PE on Angel One. No Kite.
+ * Scan CRUDEOILM FUT 5m with the daily-min DNA, buy cheap CE (long) or PE (short).
+ */
+'use strict';
+
+const angelStore = require('../angel/store');
+const client = require('../angel/client');
+const scrip = require('../angel/scrip');
+const scan = require('../crude-live/scan');
+const { DNA } = require('../crude-live/dna');
+const { sessionDate } = require('../research/time');
+const store = require('./store');
+const orders = require('./orders');
+
+const TICK_MS = 8_000;
+const SL_PTS = 20;
+const TP_PTS = 25;
+let timer = null;
+let busy = false;
+let api = client;
+
+function setClient(next) {
+  api = next || client;
+}
+
+function connectedAccount(id) {
+  const state = angelStore.load();
+  const acc = state.accounts[id === 'wife' ? 'wife' : 'mine'];
+  if (acc?.jwtToken && acc?.apiKey) return acc;
+  const other = Object.values(state.accounts).find((a) => a?.jwtToken && a?.apiKey);
+  return other || null;
+}
+
+let lookupAccount = connectedAccount;
+
+function setAccountLookup(fn) {
+  lookupAccount = fn || connectedAccount;
+}
+
+function barsFromAngel(rows) {
+  return (rows || [])
+    .map((row) => {
+      const ts = Array.isArray(row) ? row[0] : row.timestamp;
+      const o = Number(Array.isArray(row) ? row[1] : row.open);
+      const h = Number(Array.isArray(row) ? row[2] : row.high);
+      const l = Number(Array.isArray(row) ? row[3] : row.low);
+      const c = Number(Array.isArray(row) ? row[4] : row.close);
+      if (!(o > 0 && c > 0)) return null;
+      const raw = typeof ts === 'number' ? new Date(ts > 1e12 ? ts : ts * 1000) : new Date(String(ts).replace(' ', 'T'));
+      if (Number.isNaN(raw.getTime())) return null;
+      const day = sessionDate(raw);
+      const clock = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Kolkata',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).format(raw);
+      return { t: clock, day, o, h, l, c, v: 1 };
+    })
+    .filter(Boolean);
+}
+
+function istStamp(d) {
+  const fmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  const p = Object.fromEntries(fmt.formatToParts(d).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+}
+
+function istRange(now = new Date()) {
+  return {
+    fromdate: istStamp(new Date(now.getTime() - 5 * 86400000)),
+    todate: istStamp(now),
+  };
+}
+
+async function loadTape(account, now) {
+  const found = await api.searchScrip(account, 'MCX', 'CRUDEOILM');
+  const fut = scrip.pickCrudeFut(found, now);
+  if (!fut) throw new Error('No live CRUDEOILM future on Angel One.');
+  const range = istRange(now);
+  const candles = await api.getCandleData(account, {
+    exchange: 'MCX',
+    symboltoken: fut.symboltoken,
+    interval: 'FIVE_MINUTE',
+    fromdate: range.fromdate,
+    todate: range.todate,
+  });
+  const spot = (await api.getLtp(account, 'MCX', fut.symboltoken)) || null;
+  return { found, fut, bars: barsFromAngel(candles), spot };
+}
+
+async function placeEntry(account, state, picked, tape, now) {
+  const spot = tape.spot || picked.fillPx;
+  const option = scrip.pickCheapOption(tape.found, picked.side, spot, now);
+  if (!option) {
+    state.lastError = 'No live Crude Mini CE/PE on Angel One.';
+    return state;
+  }
+  const prem = (await api.getLtp(account, 'MCX', option.symboltoken)) || 150;
+  const fields = orders.entryFields(option);
+  const placed = await api.placeOrder(account, fields);
+  const orderId = orders.orderIdOf(placed);
+  if (!orderId) {
+    state.lastError = 'Angel One did not return an order id.';
+    return state;
+  }
+  const fill = {
+    instrument: option.tradingSymbol,
+    symboltoken: option.symboltoken,
+    exchange: 'MCX',
+    side: picked.side,
+    qty: 1,
+    entry: prem,
+    stop: Math.max(1, prem - SL_PTS),
+    target: prem + TP_PTS,
+    signalT: picked.signalT,
+    confirmT: picked.confirmT,
+    orderId,
+    broker: 'angel',
+  };
+  try {
+    const sl = orders.slFields(option, fill.stop);
+    const slPlaced = await api.placeOrder(account, sl);
+    fill.slOrderId = orders.orderIdOf(slPlaced);
+  } catch (err) {
+    state.lastError = err.message || 'Angel SL failed';
+  }
+  state.fills = [fill];
+  state.fut = tape.fut;
+  state.option = option;
+  state.pending = null;
+  state.tradesToday = (state.tradesToday || 0) + 1;
+  state.lastMessage = `Angel One LIVE BUY ${fill.instrument} ×1 @ ₹${Math.round(prem)} · SL ${fill.stop} · TP ${fill.target}. No Kite.`;
+  return state;
+}
+
+async function tickExits(account, state, now) {
+  const fill = (state.fills || [])[0];
+  if (!fill) return state;
+  const positions = await api.getPositions(account).catch(() => []);
+  const qty = orders.signedQty(positions, fill.instrument);
+  const last = (await api.getLtp(account, 'MCX', fill.symboltoken)) || fill.entry;
+  const smellBar = scan.firstBarAfter([], sessionDate(now), fill.confirmT);
+  const decision = scan.decideExit({
+    fill: { ...fill, side: 'L' },
+    lastPx: last,
+    now,
+    smellBar,
+  });
+  if (!qty && decision.action !== 'flatten' && last < fill.target && last > fill.stop) {
+    return state;
+  }
+  if (decision.action === 'flatten' || last >= fill.target || last <= fill.stop) {
+    try {
+      if (qty) {
+        if (fill.slOrderId) await api.cancelOrder(account, fill.slOrderId, 'STOPLOSS').catch(() => null);
+        await api.placeOrder(account, orders.exitFields({ tradingSymbol: fill.instrument, symboltoken: fill.symboltoken }));
+      }
+      const pts = last - fill.entry;
+      state.dayNetPts = Math.round((state.dayNetPts + pts) * 100) / 100;
+      state.weekNetPts = Math.round((state.weekNetPts + pts) * 100) / 100;
+      state.fills = [];
+      state.lastMessage = `Angel One flattened ${fill.instrument} (${decision.reason || 'TP/SL'}).`;
+    } catch (err) {
+      state.lastError = err.message || 'Angel exit failed';
+    }
+  }
+  return state;
+}
+
+async function tick(now = new Date()) {
+  if (busy) return;
+  let state = store.load(now);
+  if (!state.enabled && !(state.fills || []).length) return;
+  busy = true;
+  try {
+    const account = lookupAccount(state.accountId);
+    state.sessionOk = !!account;
+    if (!account) {
+      state.lastError = 'Angel One session missing. Open Angel Connection and enter TOTP.';
+      state.lastTick = new Date(now).toISOString();
+      store.save(state);
+      return;
+    }
+    if ((state.fills || []).length) {
+      state = await tickExits(account, state, now);
+      state.lastTick = new Date(now).toISOString();
+      store.save(state);
+      if ((state.fills || []).length || !state.enabled) return;
+    }
+    const tape = await loadTape(account, now);
+    state.fut = tape.fut;
+    let found = scan.nextAction({
+      bars: tape.bars,
+      now,
+      pending: state.pending,
+      tradesToday: state.tradesToday,
+      dayNetPts: state.dayNetPts,
+      weekNetPts: state.weekNetPts,
+      fill: (state.fills || [])[0] || null,
+    });
+    if (found.action === 'reject-confirm') {
+      state.pending = null;
+      found = scan.nextAction({
+        bars: tape.bars,
+        now,
+        pending: null,
+        tradesToday: state.tradesToday,
+        dayNetPts: state.dayNetPts,
+        weekNetPts: state.weekNetPts,
+        fill: null,
+      });
+    }
+    if (found.action === 'pending' || found.action === 'wait-confirm') {
+      state.pending = found.pending;
+      state.lastError = null;
+      state.lastMessage = found.message;
+    } else if (found.action === 'enter') {
+      state.pending = null;
+      state = await placeEntry(account, state, found, tape, now);
+    } else {
+      state.lastMessage = found.message || state.lastMessage;
+    }
+    state.lastTick = new Date(now).toISOString();
+    store.save(state);
+  } catch (err) {
+    const next = store.load(now);
+    next.lastError = err.message || String(err);
+    next.lastTick = new Date(now).toISOString();
+    store.save(next);
+    console.error('[angel-live]', err.message || err);
+  } finally {
+    busy = false;
+  }
+}
+
+function start() {
+  if (timer) return;
+  timer = setInterval(() => void tick(), TICK_MS);
+  const state = store.load();
+  if (state.enabled || (state.fills || []).length) void tick();
+  console.log('[angel-live] idle until Live Angel One; then every', TICK_MS, 'ms. No Kite.');
+}
+
+function kick() {
+  void tick();
+}
+
+async function stopLive() {
+  let state = store.load();
+  const account = lookupAccount(state.accountId);
+  if (account && (state.fills || []).length) {
+    try {
+      state = await tickExits(account, { ...state, fills: state.fills }, new Date());
+    } catch (err) {
+      state.lastError = err.message;
+    }
+  }
+  state.enabled = false;
+  state.liveOrders = false;
+  state.pending = null;
+  state.lastMessage = 'Live Angel One stopped. No Kite.';
+  store.save(state);
+  return store.publicView(state);
+}
+
+module.exports = {
+  start,
+  tick,
+  kick,
+  stopLive,
+  setClient,
+  setAccountLookup,
+  barsFromAngel,
+  SL_PTS,
+  TP_PTS,
+  DNA,
+};

@@ -1269,8 +1269,6 @@ function paperFillGrade(f) {
   if (why === "sl" || rs <= -LIVE_PAPER_STOP_RS) return "F";
   return "D";
 }
-var LIVE_PAPER_CRUDE_TARGET_RS = 370;
-var LIVE_PAPER_CRUDE_STOP_RS = 370;
 var EXIT = {
   backup: {},
   stopPct: 0.4,
@@ -1288,7 +1286,7 @@ var ARISE_METHOD = {
   bank: "mom 0.8\xD7 skip range",
   nifty: "mom 0.8\xD7 skip range",
   sensex: "mom 0.8\xD7 skip range",
-  crude: "watch \u2014 60m mom bled 18\u201319 Nov",
+  crude: "PDHL / OR fade / trap \xB7 1 lot CE/PE until 23:10",
   hdfcbank: "mom 0.8\xD7 skip range+quiet \xB7 qty so 1% day = \u20B9370",
   reliance: "mom 0.8\xD7 skip range+quiet \xB7 qty so 1% day = \u20B9370",
   icicibank: "mom 0.8\xD7 skip range+quiet \xB7 qty so 1% day = \u20B9370",
@@ -1298,9 +1296,10 @@ var ARISE_METHOD = {
 var LIVE_TAKE_METHOD = {
   bank: ARISE_METHOD.bank,
   nifty: ARISE_METHOD.nifty,
-  sensex: ARISE_METHOD.sensex
+  sensex: ARISE_METHOD.sensex,
+  crude: ARISE_METHOD.crude
 };
-var LIVE_TAKE_LINE = "mom 0.8\xD7 skip range on Bank Nifty, Nifty 50, Sensex only (one fill, sit at \u20B9370, skip range mornings). Crude Mini is watch. Cash skips range and quiet";
+var LIVE_TAKE_LINE = "mom 0.8\xD7 skip range on Bank Nifty, Nifty 50, Sensex (one fill, sit at \u20B9370, skip range mornings). Crude Mini takes 1 lot cheap CE/PE on PDHL / OR fade / trap until 23:10 IST (not 60m mom). Cash skips range and quiet";
 var INDEX_CLOCK = {
   orS: 9 * 60 + 15,
   orE: 9 * 60 + 30,
@@ -1327,23 +1326,45 @@ var PAPER_DESKS = [
   {
     id: "momentum",
     label: "Daily \u20B9370",
-    rule: `Paper always records. Index tickets from 09:45 IST after the 09:15\u201309:30 opening range. Crude Mini is watch (no 60m mom). Cash stocks from 09:45 IST, share count so a 1% day is \u20B9370, skip range and quiet mornings. Live Kite on the Arise tab is ${LIVE_TAKE_LINE} only. Target nets \u20B9370 after charges, fill at the live bid. When target hits, Live cancels the resting SL and sells MARKET. Hunt stays paper-only. 8 of 10 green days is the aim, not a claim. Not a guaranteed profit.`
+    rule: `Paper always records. Index tickets from 09:45 IST after the 09:15\u201309:30 opening range. Crude Mini 1 lot CE/PE from 10:30 IST, flatten 23:10, PDHL / OR fade / trap \u2014 not 60m mom. Cash stocks from 09:45 IST, share count so a 1% day is \u20B9370, skip range and quiet mornings. Live Kite on the Arise tab is ${LIVE_TAKE_LINE} only. Target nets \u20B9370 after charges on the index books; Crude Mini sits at the option TP. Fill at the live bid. When target hits, Live cancels the resting SL and sells MARKET. Hunt stays paper-only. 8 of 10 green days is the aim, not a claim. Not a guaranteed profit.`
   }
 ];
 function deskPatch(under) {
   if (under === "crude") {
+    const plan = OPTION_14K_BOOKS.crude;
     return {
-      ...GREEN_DAY,
-      strategy: "watch",
-      orS: 9 * 60,
-      orE: 9 * 60 + 15,
-      entryS: 9 * 60 + 15,
-      barMinutes: 1,
+      strategy: "rules",
+      primary: plan.primary,
+      backup: plan.backup,
+      mix: false,
+      atm: false,
+      buyOption: true,
+      expiryAfterTomorrow: true,
+      orS: plan.orS,
+      orE: plan.orE,
+      entryS: plan.entryS,
+      flat: plan.flat,
+      quietW: plan.quietW,
+      pdMax: plan.pdMax,
+      orMin: plan.orMin,
+      orMax: plan.orMax,
+      trapP: plan.trapP,
+      vwapMin: plan.vwapMin,
+      sl: plan.slPrem,
+      tp: plan.tpPrem,
+      scratch: plan.scratchPrem,
+      stopRs: plan.oneStopRs,
+      targetRs: plan.tpPrem * plan.rsPt,
+      maxTradesPerDay: 2,
+      minDayNetRs: 150,
+      maxStopRs: plan.oneStopRs,
+      barMinutes: 5,
       minGapMin: 10,
-      holdBars: 60,
-      stopRs: LIVE_PAPER_CRUDE_STOP_RS,
-      targetRs: LIVE_PAPER_CRUDE_TARGET_RS,
-      label: "Crude Mini \xB7 watch (no 60m mom)"
+      holdBars: 12,
+      dayStops: true,
+      noConfirm: false,
+      label: "Crude Mini \xB7 PDHL / OR fade / trap \xB7 1 lot",
+      product: "cheap CE/PE \xD71 until 23:10"
     };
   }
   if (under === "bank") {
@@ -1367,7 +1388,7 @@ function deskPatch(under) {
   return { ...INDEX_CLOCK, ...GREEN_DAY };
 }
 var PAPER_MOMENTUM = { ...EXIT, ...deskPatch("nifty") };
-var PAPER_TEST_HONEST = `Index-proxy pick, not a lock. ATM CE (up) or PE (down), 1 lot at the live ask, exact charges. Index tickets from 09:45 IST after the 09:15\u201309:30 opening range. Crude Mini is watch. Cash stocks from 09:45 IST, qty so a 1% day is \u20B9370, skip range and quiet. Live Kite on the Arise tab is ${LIVE_TAKE_LINE} only \u2014 locked for more green/flat days, sample only, 8/10 not proven. Daily bank \u20B9370 net after charges / stop \u20B9370. When the paper target hits, Live cancels the resting SL and sells MARKET. Hunt on all four names stays paper tickets \u2014 Live Kite never sees the hunt. Paper always records, Live on or off. Live Kite on a ticked book adds a 1 lot MARKET buy and a resting SL \u2014 a Kite reject does not drop the paper fill. A refresh does not arm Live. Nothing here is a guaranteed \u20B9370. Not a guaranteed profit.`;
+var PAPER_TEST_HONEST = `Index-proxy pick, not a lock. ATM CE (up) or PE (down), 1 lot at the live ask, exact charges. Index tickets from 09:45 IST after the 09:15\u201309:30 opening range. Crude Mini 1 lot cheap CE/PE from 10:30 IST until 23:10, PDHL / OR fade / trap \u2014 not 60m mom. Cash stocks from 09:45 IST, qty so a 1% day is \u20B9370, skip range and quiet. Live Kite on the Arise tab is ${LIVE_TAKE_LINE} only \u2014 locked for more green/flat days, sample only, 8/10 not proven. Daily bank \u20B9370 net after charges / stop \u20B9370 on the index books. When the paper target hits, Live cancels the resting SL and sells MARKET. Hunt on all four names stays paper tickets \u2014 Live Kite never sees the hunt. Paper always records, Live on or off. Live Kite on a ticked book adds a 1 lot MARKET buy and a resting SL \u2014 a Kite reject does not drop the paper fill. A refresh does not arm Live. Nothing here is a guaranteed \u20B9370. Not a guaranteed profit.`;
 var LIVE_PAPER_BOOKS = [
   ...OPTION_14K_LIST.map((plan) => ({
     ...option14kToPaperCfg(plan),
@@ -1376,7 +1397,7 @@ var LIVE_PAPER_BOOKS = [
     id: `${plan.id}-momentum`,
     under: plan.id,
     desk: "momentum",
-    product: `ATM CE/PE \xD7${plan.lot}`
+    product: plan.id === "crude" ? "cheap CE/PE \xD71 until 23:10" : `ATM CE/PE \xD7${plan.lot}`
   })),
   ...ARISE_STOCKS.map((stock) => ({
     ...option14kToPaperCfg(OPTION_14K_BOOKS.nifty),
@@ -2217,7 +2238,7 @@ function nightLog(session) {
 }
 
 // ../palagai/src/app/core/paper-desk/paper-live-order.util.ts
-var PAPER_LIVE_TAKE_UNDERS = ["nifty", "bank", "sensex"];
+var PAPER_LIVE_TAKE_UNDERS = ["nifty", "bank", "sensex", "crude"];
 function paperLiveArmed(live, books) {
   return !!live && PAPER_LIVE_TAKE_UNDERS.some((u) => !!books[u]);
 }

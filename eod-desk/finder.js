@@ -228,6 +228,7 @@ async function findDaily(opts = {}) {
     angel,
     desk: deskHeadline(books),
     books,
+    tape: barsByBook,
   };
 }
 

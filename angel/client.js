@@ -92,4 +92,86 @@ async function getRms(account) {
   return unwrap(res) || {};
 }
 
-module.exports = { login, getProfile, getRms, totpCode, DROPLET_IP };
+async function searchScrip(account, exchange, searchscrip) {
+  const res = await call(() =>
+    axios.post(
+      `${BASE}/rest/secure/angelbroking/order/v1/searchScrip`,
+      { exchange, searchscrip },
+      { headers: headers(account.apiKey, account.jwtToken), timeout: 15_000 },
+    ),
+  );
+  const data = unwrap(res);
+  return Array.isArray(data) ? data : [];
+}
+
+async function getCandleData(account, params) {
+  const res = await call(() =>
+    axios.post(`${BASE}/rest/secure/angelbroking/historical/v1/getCandleData`, params, {
+      headers: headers(account.apiKey, account.jwtToken),
+      timeout: 20_000,
+    }),
+  );
+  const data = unwrap(res);
+  return Array.isArray(data) ? data : [];
+}
+
+async function getLtp(account, exchange, symboltoken) {
+  const res = await call(() =>
+    axios.post(
+      `${BASE}/rest/secure/angelbroking/market/v1/quote/`,
+      { mode: 'LTP', exchangeTokens: { [exchange]: [String(symboltoken)] } },
+      { headers: headers(account.apiKey, account.jwtToken), timeout: 15_000 },
+    ),
+  );
+  const data = unwrap(res) || {};
+  const fetched = data.fetched || data.tradeQuote || [];
+  const row = Array.isArray(fetched) ? fetched[0] : fetched;
+  const ltp = Number(row?.ltp || row?.last_traded_price || row?.lastPrice);
+  return ltp > 0 ? ltp : null;
+}
+
+async function placeOrder(account, fields) {
+  const res = await call(() =>
+    axios.post(`${BASE}/rest/secure/angelbroking/order/v1/placeOrder`, fields, {
+      headers: headers(account.apiKey, account.jwtToken),
+      timeout: 15_000,
+    }),
+  );
+  return unwrap(res) || {};
+}
+
+async function cancelOrder(account, orderid, variety = 'STOPLOSS') {
+  const res = await call(() =>
+    axios.post(
+      `${BASE}/rest/secure/angelbroking/order/v1/cancelOrder`,
+      { variety, orderid, uniqueorderid: orderid },
+      { headers: headers(account.apiKey, account.jwtToken), timeout: 15_000 },
+    ),
+  );
+  return unwrap(res) || {};
+}
+
+async function getPositions(account) {
+  const res = await call(() =>
+    axios.get(`${BASE}/rest/secure/angelbroking/portfolio/v1/getPosition`, {
+      headers: headers(account.apiKey, account.jwtToken),
+      timeout: 15_000,
+    }),
+  );
+  const data = unwrap(res);
+  return Array.isArray(data) ? data : [];
+}
+
+module.exports = {
+  login,
+  getProfile,
+  getRms,
+  searchScrip,
+  getCandleData,
+  getLtp,
+  placeOrder,
+  cancelOrder,
+  getPositions,
+  totpCode,
+  DROPLET_IP,
+};
