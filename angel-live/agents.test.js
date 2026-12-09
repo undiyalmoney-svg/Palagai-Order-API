@@ -35,14 +35,55 @@ test('a losing trap after 18:00 turns trap and late entries off', () => {
   assert.equal(learned.skipTrap, true);
   assert.equal(learned.skipAfter, '18:00');
   assert.equal(learned.losses.trap, 1);
-  const win = agents.learnFromFill(learned, { rule: 'trap', signalT: '11:10' }, 8);
+  const stillRed = agents.learnFromFill({ ...learned, sitToday: false }, { rule: 'trap', signalT: '11:10' }, 8);
+  assert.equal(stillRed.book.trap.netPts, -4);
+  assert.equal(stillRed.skipTrap, true);
+  const win = agents.learnFromFill({ ...stillRed, sitToday: false }, { rule: 'trap', signalT: '11:15' }, 20);
+  assert.equal(win.book.trap.netPts, 16);
   assert.equal(win.skipTrap, false);
-  assert.equal(win.wins.trap, 1);
+  assert.equal(win.wins.trap, 2);
 });
 
-test('if every rule is skipped, the next day tries again', () => {
-  const dead = { ...agents.emptyLearn(), skipPdhl: true, skipOrFade: true, skipTrap: true };
+test('if every rule is skipped, the next day retries the least-damaging one', () => {
+  const dead = agents.normalizeLearn({
+    skipPdhl: true,
+    skipOrFade: true,
+    skipTrap: true,
+    book: {
+      pdhl: { wins: 0, losses: 2, netPts: -40 },
+      orb: { wins: 0, losses: 1, netPts: -10 },
+      trap: { wins: 0, losses: 3, netPts: -60 },
+    },
+  });
   const rolled = agents.rollLearn(dead, '2026-12-08', '2026-12-09');
-  assert.equal(rolled.skipTrap, false);
-  assert.equal(rolled.skipPdhl, false);
+  assert.equal(rolled.sitToday, false);
+  assert.equal(rolled.skipOrFade, false);
+  assert.equal(rolled.skipPdhl, true);
+  assert.equal(rolled.skipTrap, true);
+});
+
+test('a loss sits the rest of the day and prefers a winning rule', () => {
+  const lost = agents.learnFromFill(agents.emptyLearn(), { rule: 'trap', signalT: '11:10' }, -12);
+  assert.equal(lost.sitToday, true);
+  assert.equal(lost.skipTrap, true);
+  assert.match(lost.lastChange, /Sit rest of day/);
+  const veto = agents.debate({
+    found: { action: 'enter', side: 'L', rule: 'pdhl', signalT: '11:20' },
+    learn: lost,
+    barMin: 11 * 60 + 20,
+    cashOk: true,
+    dayNetPts: -12,
+    tradesToday: 1,
+  });
+  assert.equal(veto.skeptic.veto, true);
+  assert.match(veto.skeptic.why[0], /protect cash/);
+  assert.equal(veto.judge.enter, false);
+
+  let book = agents.emptyLearn();
+  book = agents.learnFromFill(book, { rule: 'pdhl', signalT: '10:10' }, 8);
+  book = agents.learnFromFill(book, { rule: 'orb', signalT: '11:10' }, -5);
+  assert.equal(agents.bestRule(book), 'pdhl');
+  assert.deepEqual(book.order[0], 'pdhl');
+  assert.match(agents.improveLine(book), /Prefer PDHL/);
+  assert.match(agents.improveLine(book), /Skip OR fade/);
 });

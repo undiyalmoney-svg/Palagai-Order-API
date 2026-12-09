@@ -39,7 +39,7 @@ const DNA = {
   tickSize: 1,
 };
 
-const ENGINE_VERSION = '1.3.172-agents';
+const ENGINE_VERSION = '1.3.173-improve';
 
 function toMin(hhmm) {
   const [h, m] = String(hhmm || '').split(':').map(Number);
@@ -111,17 +111,20 @@ function trapDir(close, open, high, low, swingHigh, swingLow, pierce = DNA.trapP
 }
 
 function entryRule(close, open, high, low, pdh, pdl, orHigh, orLow, swingHigh, swingLow, barMin, learn = {}) {
-  if (!learn.skipPdhl) {
-    const pdhl = skipWildPrevDay(pdh, pdl) ? 0 : pdhlDir(close, open, pdh, pdl);
-    if (pdhl) return { dir: pdhl, rule: 'pdhl' };
-  }
-  if (!learn.skipOrFade) {
-    const orb = orbFadeDir(close, open, high, low, orHigh, orLow, barMin);
-    if (orb) return { dir: orb, rule: 'orb' };
-  }
-  if (!learn.skipTrap) {
-    const trap = trapDir(close, open, high, low, swingHigh, swingLow);
-    if (trap) return { dir: trap, rule: 'trap' };
+  const order = Array.isArray(learn.order) && learn.order.length ? learn.order : ['pdhl', 'orb', 'trap'];
+  for (const rule of order) {
+    if (rule === 'pdhl' && !learn.skipPdhl) {
+      const pdhl = skipWildPrevDay(pdh, pdl) ? 0 : pdhlDir(close, open, pdh, pdl);
+      if (pdhl) return { dir: pdhl, rule: 'pdhl' };
+    }
+    if (rule === 'orb' && !learn.skipOrFade) {
+      const orb = orbFadeDir(close, open, high, low, orHigh, orLow, barMin);
+      if (orb) return { dir: orb, rule: 'orb' };
+    }
+    if (rule === 'trap' && !learn.skipTrap) {
+      const trap = trapDir(close, open, high, low, swingHigh, swingLow);
+      if (trap) return { dir: trap, rule: 'trap' };
+    }
   }
   return { dir: 0, rule: null };
 }

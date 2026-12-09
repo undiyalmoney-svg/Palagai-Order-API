@@ -109,12 +109,7 @@ function publicView(state) {
     cashOk: s.cashRs == null || s.cashRs === '' ? null : orders.cashCovers(s.cashRs),
     guaranteed: false,
     debate: s.debate || null,
-    learn: {
-      skipPdhl: s.learn?.skipPdhl === true,
-      skipOrFade: s.learn?.skipOrFade === true,
-      skipTrap: s.learn?.skipTrap === true,
-      skipAfter: s.learn?.skipAfter || null,
-    },
+    learn: agents.publicLearn(s.learn),
   };
 }
 

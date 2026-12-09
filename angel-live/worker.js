@@ -193,7 +193,7 @@ async function tickExits(account, state, now) {
       state.weekNetPts = Math.round((state.weekNetPts + pts) * 100) / 100;
       state.learn = agents.learnFromFill(state.learn, fill, pts);
       state.fills = [];
-      state.lastMessage = `Angel One flattened ${fill.instrument} (${decision.reason || 'TP/SL'}).`;
+      state.lastMessage = `${agents.improveLine(state.learn)} Flattened ${fill.instrument} (${decision.reason || 'TP/SL'}).`;
     } catch (err) {
       state.lastError = err.message || 'Angel exit failed';
     }
@@ -250,7 +250,11 @@ async function tick(now = new Date()) {
       tradesToday: state.tradesToday,
     });
     state.debate = debate;
-    if (found.action === 'pending' || found.action === 'wait-confirm') {
+    if ((found.action === 'pending' || found.action === 'wait-confirm') && debate.skeptic.veto) {
+      state.pending = null;
+      state.lastError = null;
+      state.lastMessage = `Skeptic: ${debate.judge.why}`;
+    } else if (found.action === 'pending' || found.action === 'wait-confirm') {
       state.pending = found.pending;
       state.lastError = null;
       state.lastMessage = `${debate.scout.why} Judge: ${debate.judge.why}`;
