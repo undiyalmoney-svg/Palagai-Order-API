@@ -8,7 +8,8 @@ const path = require('path');
 
 const FILE = path.join(__dirname, '..', 'data', 'paper-live', 'state.json');
 const UNDERS = ['nifty', 'bank', 'sensex', 'crude', 'hdfcbank', 'reliance', 'icicibank', 'infy', 'tcs'];
-const LIVE_TAKE = ['nifty', 'bank', 'sensex', 'crude'];
+/** Kite overlay is off. Crude Mini live fills go through Angel One. */
+const LIVE_TAKE = [];
 
 function emptyBooks() {
   return Object.fromEntries(UNDERS.map((u) => [u, false]));
