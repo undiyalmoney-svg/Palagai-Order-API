@@ -6,10 +6,18 @@ const { ENGINE_VERSION } = require('./simulate');
 const { BOOKS, CAPITALS } = require('./books');
 const { STRATEGIES } = require('./strategies');
 const { findDaily } = require('./finder');
+const { stepEarn, publicEarn } = require('./earn');
+
+function withoutTape(report) {
+  if (!report || typeof report !== 'object') return report;
+  const { tape, ...rest } = report;
+  return rest;
+}
 
 function createEodDeskRouter(opts = {}) {
   const { requireSiteUser } = opts.auth || siteAuth;
   const runFind = opts.findDaily || findDaily;
+  const runEarn = opts.stepEarn || stepEarn;
   const router = express.Router();
   let last = null;
 
@@ -22,10 +30,12 @@ function createEodDeskRouter(opts = {}) {
       capitals: CAPITALS,
       strategies: STRATEGIES.map((s) => s.id),
       liveOrders: false,
+      earn: true,
     });
   });
 
   router.get('/', requireSiteUser, (_req, res) => {
+    const earn = publicEarn();
     if (!last) {
       res.json({
         status: 'ok',
@@ -35,17 +45,21 @@ function createEodDeskRouter(opts = {}) {
         capitals: CAPITALS,
         books: BOOKS.map((b) => ({ id: b.id, name: b.name })),
         strategies: STRATEGIES.map((s) => ({ id: s.id, name: s.name, blurb: s.blurb })),
+        earn,
       });
       return;
     }
-    res.json({ status: 'ok', ready: true, ...last });
+    res.json({ status: 'ok', ready: true, ...withoutTape(last), earn });
   });
 
   router.post('/run', requireSiteUser, async (req, res, next) => {
     try {
       const report = await runFind();
-      last = report;
-      res.json({ status: 'ok', ready: true, ...report });
+      const tape = report.tape || {};
+      const clean = withoutTape(report);
+      const earn = runEarn(clean, tape);
+      last = clean;
+      res.json({ status: 'ok', ready: true, ...clean, earn });
     } catch (err) {
       next(err);
     }

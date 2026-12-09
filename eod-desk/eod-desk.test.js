@@ -6,7 +6,11 @@ const express = require('express');
 const http = require('node:http');
 const { BOOKS, CAPITALS, bookById } = require('./books');
 const { STRATEGIES, strategyById } = require('./strategies');
-const { workingCapital, sizeTrade, simulate, nextPlan } = require('./simulate');
+const os = require('node:os');
+const path = require('node:path');
+const fs = require('node:fs');
+const { workingCapital, sizeTrade, simulate, nextPlan, stakeCapital, compoundWalk, maxOptionLots } = require('./simulate');
+const { stepEarn } = require('./earn');
 const { syntheticBars } = require('./bars');
 const { findDaily, dualOk, scoreOne } = require('./finder');
 const { createEodDeskRouter } = require('./routes');
@@ -127,6 +131,17 @@ test('GET /eod-desk/health is public and POST /run needs the finder', async () =
     createEodDeskRouter({
       auth: { requireSiteUser: (_req, _res, next) => next() },
       findDaily: async () => report,
+      stepEarn: () => ({
+        liveOrders: false,
+        startedRs: 10_000,
+        equityRs: 10_000,
+        netRs: 0,
+        todayRs: 0,
+        seeded: true,
+        pending: null,
+        fills: [],
+        lastMessage: 'Palagai book started at ₹10000.',
+      }),
     }),
   );
   const server = http.createServer(app);
@@ -135,14 +150,149 @@ test('GET /eod-desk/health is public and POST /run needs the finder', async () =
   const health = await fetch(`http://127.0.0.1:${port}/eod-desk/health`).then((r) => r.json());
   assert.equal(health.status, 'ok');
   assert.equal(health.liveOrders, false);
+  assert.equal(health.earn, true);
   assert.ok(health.strategies.includes('close_mom'));
   const empty = await fetch(`http://127.0.0.1:${port}/eod-desk`).then((r) => r.json());
   assert.equal(empty.ready, false);
   const run = await fetch(`http://127.0.0.1:${port}/eod-desk/run`, { method: 'POST' }).then((r) => r.json());
   assert.equal(run.ready, true);
   assert.equal(run.desk.strategyId, 'close_mom');
+  assert.equal(run.earn.startedRs, 10_000);
   const cached = await fetch(`http://127.0.0.1:${port}/eod-desk`).then((r) => r.json());
   assert.equal(cached.desk.strategyId, 'close_mom');
   await new Promise((r) => server.close(r));
   assert.ok(STRATEGIES.length >= 5);
+});
+
+test('Crude Mini options never size more than 1 lot', () => {
+  const crude = bookById('crudeoilmini');
+  const sized = sizeTrade(crude, 10_000, 72);
+  assert.equal(sized.qty, 1);
+  assert.equal(maxOptionLots(crude), 1);
+});
+
+test('index options cap at 5 lots even with a large book', () => {
+  const nifty = bookById('nifty');
+  const sized = sizeTrade(nifty, 1_000_000, 24_800);
+  assert.equal(sized.qty, 5);
+});
+
+test('stake uses Angel cash when that is all Palagai has', () => {
+  assert.equal(stakeCapital(0, 25_258), 25_258);
+  assert.equal(stakeCapital(18_000, 25_258), 18_000);
+  assert.equal(stakeCapital(40_000, 25_258), 25_258);
+  assert.equal(stakeCapital(0, null), 10_000);
+});
+
+test('compoundWalk grows equity on a persistent uptrend', () => {
+  const bars = weekdayBars(40, 24_500, 0.008);
+  const walked = compoundWalk(bars, strategyById('close_mom'), bookById('nifty'), 10_000);
+  assert.ok(walked.trades > 5);
+  assert.ok(walked.equity > walked.startCapital);
+});
+
+test('stepEarn starts at Angel cash and sizes the next ticket from that book', async () => {
+  const file = path.join(os.tmpdir(), `palagai-earn-${Date.now()}.json`);
+  process.env.EOD_EARN_FILE = file;
+  try {
+    fs.rmSync(file, { force: true });
+    const niftyBars = weekdayBars(36, 24_600, 0.007);
+    const bankBars = weekdayBars(36, 52_000, 0.007);
+    const sensexBars = weekdayBars(36, 81_000, 0.007);
+    const stockBars = weekdayBars(36, 920, 0.009);
+    const tape = {
+      nifty: { bars: niftyBars, source: 'test', symbol: '^NSEI' },
+      banknifty: { bars: bankBars, source: 'test', symbol: '^NSEBANK' },
+      sensex: { bars: sensexBars, source: 'test', symbol: '^BSESN' },
+      crudeoilmini: { bars: weekdayBars(36, 70, 0.006), source: 'test', symbol: 'CL=F' },
+      stocks: {
+        source: 'test',
+        names: [{ name: 'RELIANCE', symbol: 'RELIANCE.NS', bars: stockBars, source: 'test' }],
+      },
+    };
+    const report = await findDaily({
+      loadBars: async () => tape,
+      loadAngel: async () => ({
+        accounts: [{ id: 'mine', label: 'My Angel One', connected: true, availableRs: 25_258, netRs: 25_662 }],
+        usableCashRs: 25_258,
+        note: 'capped',
+      }),
+    });
+    const { tape: _tape, ...clean } = report;
+    void _tape;
+    const earn = stepEarn(clean, tape, new Date('2026-12-09T12:00:00+05:30'));
+    assert.equal(earn.liveOrders, false);
+    assert.equal(earn.startedRs, 25_258);
+    assert.equal(earn.equityRs, 25_258);
+    assert.ok(earn.pending);
+    assert.ok(earn.pending.qty >= 1);
+    assert.ok(earn.pending.qty <= 5);
+    assert.match(earn.lastMessage, /Next session/);
+  } finally {
+    fs.rmSync(file, { force: true });
+    delete process.env.EOD_EARN_FILE;
+  }
+});
+
+test('stepEarn realizes the pending ticket on the next bar and compounds the book', async () => {
+  const file = path.join(os.tmpdir(), `palagai-earn-fill-${Date.now()}.json`);
+  process.env.EOD_EARN_FILE = file;
+  try {
+    const signalDay = '2026-12-08';
+    const tradeDay = '2026-12-09';
+    const bars = [
+      { d: '2026-12-07', o: 24_500, h: 24_700, l: 24_400, c: 24_600 },
+      { d: signalDay, o: 24_600, h: 24_900, l: 24_550, c: 24_850 },
+    ];
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(
+      file,
+      JSON.stringify({
+        liveOrders: false,
+        startedRs: 10_000,
+        equityRs: 10_000,
+        seeded: true,
+        pending: {
+          signalDay,
+          bookId: 'nifty',
+          bookName: 'NIFTY 50',
+          symbol: '^NSEI',
+          strategyId: 'close_mom',
+          strategyName: 'Close momentum',
+          dir: 1,
+          qty: 1,
+          instrument: 'BUY CE',
+          notional: 6_448,
+          workingCapital: 10_000,
+        },
+        fills: [],
+        lastMessage: 'waiting',
+      }),
+    );
+    const later = bars.concat([{ d: tradeDay, o: 24_900, h: 25_200, l: 24_880, c: 25_150 }]);
+    const tape = {
+      nifty: { bars: later, source: 'test', symbol: '^NSEI' },
+      banknifty: { bars: later, source: 'test', symbol: '^NSEBANK' },
+      sensex: { bars: later, source: 'test', symbol: '^BSESN' },
+      crudeoilmini: { bars: later, source: 'test', symbol: 'CL=F' },
+      stocks: { source: 'test', names: [] },
+    };
+    const earn = stepEarn(
+      {
+        liveOrders: false,
+        angel: { usableCashRs: 10_000 },
+        books: [],
+      },
+      tape,
+      new Date('2026-12-09T16:00:00+05:30'),
+    );
+    assert.equal(earn.pending, null);
+    assert.ok(earn.fills.length >= 1);
+    assert.equal(earn.fills[0].tradeDay, tradeDay);
+    assert.ok(earn.equityRs !== 10_000);
+    assert.match(earn.lastMessage, /Filled/);
+  } finally {
+    fs.rmSync(file, { force: true });
+    delete process.env.EOD_EARN_FILE;
+  }
 });

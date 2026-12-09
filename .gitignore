@@ -48,3 +48,6 @@ data/sniper/
 
 # Angel One connection secrets (runtime)
 data/angel/
+
+# Palagai compounding earnings book (runtime)
+data/eod-desk/

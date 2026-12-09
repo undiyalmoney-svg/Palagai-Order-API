@@ -144,6 +144,7 @@ async function boot() {
         }
       },
     });
+    require('./eod-desk/worker').start();
     applyMarketDeskAuth({
       getAuthorization: async (userId) => {
         if (!userId) return null;
