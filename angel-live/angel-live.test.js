@@ -340,4 +340,55 @@ test('scratch at −10 sells the option and records lastExit', async () => {
   assert.equal(view.exitPlan.scratchPts, 10);
   assert.equal(view.exitPlan.flatten, '23:10');
   assert.equal(view.lastExit.reason, 'SCRATCH');
+  assert.equal(state.debate.phase, 'entry');
+});
+
+test('in-trade tick writes an exit debate and holds when Judge does not flatten', async () => {
+  const now = new Date('2026-12-10T15:20:00+05:30');
+  const placed = [];
+  worker.setAccountLookup(() => ({ apiKey: 'k', jwtToken: 'j', clientcode: 'A1' }));
+  worker.setClient({
+    searchScrip: async () => SCRIPS,
+    getCandleData: async () => [
+      ['2026-12-10T14:50:00+05:30', 5300, 5310, 5290, 5305, 1],
+      ['2026-12-10T14:55:00+05:30', 5305, 5315, 5300, 5310, 1],
+      ['2026-12-10T15:00:00+05:30', 5310, 5312, 5308, 5311, 1],
+    ],
+    getRms: async () => ({ availablecash: 13948 }),
+    getLtp: async () => 148,
+    placeOrder: async (_a, fields) => {
+      placed.push(fields);
+      return { uniqueorderid: `u-${placed.length}`, orderid: `o-${placed.length}` };
+    },
+    cancelOrder: async () => ({}),
+    getPositions: async () => [{ tradingsymbol: 'CRUDEOILM26DEC5400CE', netqty: 10 }],
+  });
+  store.save({
+    ...store.empty('2026-12-10'),
+    enabled: true,
+    accountId: 'mine',
+    fills: [
+      {
+        instrument: 'CRUDEOILM26DEC5400CE',
+        symboltoken: '103',
+        side: 'L',
+        qty: 1,
+        entry: 150,
+        stop: 130,
+        target: 175,
+        signalT: '14:50',
+        confirmT: '14:55',
+        rule: 'orb',
+        slOrderId: 'sl-1',
+      },
+    ],
+  });
+  await worker.tick(now);
+  assert.equal(placed.length, 0);
+  const state = store.load(now);
+  assert.equal(state.fills.length, 1);
+  assert.equal(state.debate.phase, 'exit');
+  assert.equal(state.debate.judge.flatten, false);
+  assert.match(state.debate.scout.why, /Hold 1 lot/);
+  assert.match(state.lastMessage, /Judge:/);
 });

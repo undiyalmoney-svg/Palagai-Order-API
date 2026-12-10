@@ -194,10 +194,21 @@ async function tickExits(account, state, now) {
     now,
     smellBar,
   });
-  if (!qty && decision.action !== 'flatten' && last < fill.target && last > fill.stop) {
+  const debate = agents.debateExit({
+    fill,
+    lastPx: last,
+    decision,
+    now,
+    learn: state.learn,
+  });
+  state.debate = debate;
+  const hardFloor = last <= fill.stop || last >= fill.target || decision.reason === 'EOD' || decision.reason === 'SL';
+  const flatten = debate.judge.flatten === true || hardFloor;
+  if (!flatten) {
+    state.lastMessage = `${debate.scout.why} Skeptic: ${(debate.skeptic.why || []).join(' ')} Judge: ${debate.judge.why}`;
     return state;
   }
-  if (decision.action === 'flatten' || last >= fill.target || last <= fill.stop) {
+  if (flatten) {
     try {
       if (qty) {
         if (fill.slOrderId) await api.cancelOrder(account, fill.slOrderId, 'STOPLOSS').catch(() => null);

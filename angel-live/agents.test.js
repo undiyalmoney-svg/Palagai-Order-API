@@ -87,3 +87,57 @@ test('a loss sits the rest of the day and prefers a winning rule', () => {
   assert.match(agents.improveLine(book), /Prefer PDHL/);
   assert.match(agents.improveLine(book), /Skip OR fade/);
 });
+
+test('Scout, Skeptic, and Judge debate flatten; smell can wait, scratch and SL cannot', () => {
+  const fill = { entry: 150, stop: 130, target: 175, rule: 'orb' };
+  const hold = agents.debateExit({
+    fill,
+    lastPx: 148,
+    decision: { action: 'hold' },
+    learn: agents.emptyLearn(),
+  });
+  assert.equal(hold.phase, 'exit');
+  assert.equal(hold.scout.flatten, false);
+  assert.equal(hold.judge.flatten, false);
+  assert.match(hold.scout.why, /Hold 1 lot/);
+  assert.match(hold.judge.why, /Hold/);
+
+  const smell = agents.debateExit({
+    fill,
+    lastPx: 148,
+    decision: { action: 'flatten', reason: 'SMELL' },
+    learn: agents.emptyLearn(),
+  });
+  assert.equal(smell.scout.flatten, true);
+  assert.equal(smell.skeptic.veto, true);
+  assert.equal(smell.judge.flatten, false);
+  assert.match(smell.skeptic.why[0], /noise/);
+
+  const scratch = agents.debateExit({
+    fill,
+    lastPx: 140,
+    decision: { action: 'flatten', reason: 'SCRATCH' },
+    learn: agents.emptyLearn(),
+  });
+  assert.equal(scratch.skeptic.veto, false);
+  assert.equal(scratch.judge.flatten, true);
+  assert.match(scratch.judge.why, /SCRATCH/);
+
+  const sl = agents.debateExit({
+    fill,
+    lastPx: 128,
+    decision: { action: 'flatten', reason: 'SL' },
+    learn: agents.emptyLearn(),
+  });
+  assert.equal(sl.judge.flatten, true);
+  assert.match(sl.judge.why, /SL hit/);
+
+  const eod = agents.debateExit({
+    fill,
+    lastPx: 148,
+    decision: { action: 'flatten', reason: 'EOD' },
+    learn: agents.emptyLearn(),
+  });
+  assert.equal(eod.judge.flatten, true);
+  assert.match(eod.scout.why, /23:10/);
+});

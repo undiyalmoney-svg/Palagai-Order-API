@@ -204,7 +204,77 @@ function debate(args) {
   const sc = scout(args.found);
   const sk = skeptic({ ...args, scout: sc });
   const jd = judge({ ...args, scout: sc, skeptic: sk });
-  return { scout: sc, skeptic: sk, judge: jd, improve: improveLine(args.learn) };
+  return { phase: 'entry', scout: sc, skeptic: sk, judge: jd, improve: improveLine(args.learn) };
+}
+
+function ptsOf(fill, lastPx) {
+  const entry = Number(fill?.entry);
+  const last = Number(lastPx);
+  if (!(entry > 0) || !(last > 0)) return 0;
+  return Math.round((last - entry) * 100) / 100;
+}
+
+function scoutExit({ fill, lastPx, decision }) {
+  const pts = ptsOf(fill, lastPx);
+  const signed = pts > 0 ? `+${pts}` : `${pts}`;
+  const reason = decision?.reason || 'HOLD';
+  if (decision?.action === 'flatten') {
+    const why =
+      reason === 'EOD'
+        ? 'Flatten 23:10. No overnight.'
+        : reason === 'SL'
+          ? `SL hit (${signed}). Sell 1 lot.`
+          : reason === 'TARGET'
+            ? `TP ${signed}. Take it.`
+            : reason === 'SCRATCH'
+              ? `Adverse ${signed}. Scratch to protect cash.`
+              : reason === 'SMELL'
+                ? 'First bar against us. Cut.'
+                : `Flatten (${reason}).`;
+    return { dir: -1, rule: reason, why, flatten: true };
+  }
+  const last = Number(lastPx);
+  const target = Number(fill?.target);
+  const stop = Number(fill?.stop);
+  const toTp = Number.isFinite(target) && Number.isFinite(last) ? Math.round(target - last) : DNA.targetPts;
+  const toSl = Number.isFinite(stop) && Number.isFinite(last) ? Math.round(last - stop) : DNA.stopPts;
+  return {
+    dir: 0,
+    rule: 'HOLD',
+    why: `Hold 1 lot. ${signed} · ${toTp} to TP · ${toSl} to SL.`,
+    flatten: false,
+  };
+}
+
+function skepticExit({ scout: sc, fill, lastPx }) {
+  const pts = ptsOf(fill, lastPx);
+  const why = [];
+  if (sc?.rule === 'EOD' || sc?.rule === 'SL') {
+    return { veto: false, why: ['Hard floor. Do not hold overnight or past SL.'] };
+  }
+  if (sc?.rule === 'SMELL') why.push('First bar can be noise. Wait for scratch or SL.');
+  if (sc?.rule === 'SCRATCH' && pts > -DNA.scratchPts) why.push('Not −10 yet. Hold.');
+  if (sc?.rule === 'TARGET' && pts < DNA.targetPts) why.push('Not +25 yet. Hold.');
+  if (sc?.rule === 'HOLD' && pts > 0 && pts < DNA.targetPts) {
+    why.push(`Green +${pts} but TP is +25. Don't early-take.`);
+  }
+  if (sc?.flatten && why.length) return { veto: true, why };
+  return { veto: false, why: why.length ? why : [sc?.flatten ? 'No veto. Flatten.' : 'No veto. Hold.'] };
+}
+
+function judgeExit({ scout: sc, skeptic: sk }) {
+  const hard = sc?.rule === 'EOD' || sc?.rule === 'SL';
+  if (hard) return { enter: false, flatten: true, why: sc.why };
+  if (sc?.flatten && sk?.veto) return { enter: false, flatten: false, why: sk.why[0] || 'Skeptic hold.' };
+  if (sc?.flatten) return { enter: false, flatten: true, why: `Confirm flatten (${sc.rule}).` };
+  return { enter: false, flatten: false, why: 'Hold. SL / scratch / TP / 23:10 still live.' };
+}
+
+function debateExit(args) {
+  const sc = scoutExit(args);
+  const sk = skepticExit({ ...args, scout: sc });
+  const jd = judgeExit({ ...args, scout: sc, skeptic: sk });
+  return { phase: 'exit', scout: sc, skeptic: sk, judge: jd, improve: improveLine(args.learn) };
 }
 
 function rollLearn(learn, prevDate, today) {
@@ -280,6 +350,10 @@ module.exports = {
   skeptic,
   judge,
   debate,
+  scoutExit,
+  skepticExit,
+  judgeExit,
+  debateExit,
   learnFromFill,
   improveLine,
   publicLearn,
