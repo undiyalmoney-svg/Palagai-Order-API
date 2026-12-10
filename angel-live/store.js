@@ -85,7 +85,10 @@ function load(now = new Date()) {
       fills: Array.isArray(raw.fills) ? raw.fills : [],
       learn: agents.normalizeLearn(raw.learn),
       debate: raw.debate && typeof raw.debate === 'object' ? raw.debate : null,
-      lastExit: raw.lastExit && typeof raw.lastExit === 'object' ? raw.lastExit : null,
+      lastExit: lastExitOf({
+        lastExit: raw.lastExit && typeof raw.lastExit === 'object' ? raw.lastExit : null,
+        learn: agents.normalizeLearn(raw.learn),
+      }),
     };
   } catch {
     return empty(today);
@@ -135,4 +138,4 @@ function publicView(state) {
   };
 }
 
-module.exports = { FILE, filePath, empty, load, save, publicView, todayIst };
+module.exports = { FILE, filePath, empty, load, save, publicView, todayIst, lastExitOf };

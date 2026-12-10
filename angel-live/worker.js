@@ -277,7 +277,9 @@ async function tick(now = new Date()) {
       state.pending = null;
       found = scan.nextAction({ ...scanArgs, pending: null, fill: null });
     }
-    const debate = agents.debate({
+    const lastExit = store.lastExitOf(state);
+    if (lastExit) state.lastExit = lastExit;
+    let debate = agents.debate({
       found,
       learn: state.learn,
       barMin: minutesOfDay(now),
@@ -285,7 +287,15 @@ async function tick(now = new Date()) {
       dayNetPts: state.dayNetPts,
       tradesToday: state.tradesToday,
     });
+    const sitting = !!(state.learn?.sitToday && lastExit && !(state.fills || []).length);
+    if (sitting) debate = agents.debateAfterExit({ learn: state.learn, lastExit });
     state.debate = debate;
+    if (sitting) {
+      state.lastMessage = `${debate.scout.why} ${debate.judge.why}`;
+      state.lastTick = new Date(now).toISOString();
+      store.save(state);
+      return;
+    }
     if ((found.action === 'pending' || found.action === 'wait-confirm') && debate.skeptic.veto) {
       state.pending = null;
       state.lastError = null;

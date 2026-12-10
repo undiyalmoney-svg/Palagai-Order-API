@@ -141,3 +141,18 @@ test('Scout, Skeptic, and Judge debate flatten; smell can wait, scratch and SL c
   assert.equal(eod.judge.flatten, true);
   assert.match(eod.scout.why, /23:10/);
 });
+
+test('after a scratch the three agents stay on flatten, not a fake new entry', () => {
+  const learned = agents.learnFromFill(agents.emptyLearn(), { rule: 'orb', signalT: '14:50' }, -10);
+  const after = agents.debateAfterExit({
+    learn: learned,
+    lastExit: { reason: 'SCRATCH', pts: -10, rule: 'orb', signalT: '14:50' },
+  });
+  assert.equal(after.phase, 'exit');
+  assert.equal(after.judge.flatten, true);
+  assert.equal(after.judge.enter, false);
+  assert.match(after.scout.why, /SCRATCH -10/);
+  assert.match(after.scout.why, /1 lot is out/);
+  assert.match(after.skeptic.why[0], /protect cash/);
+  assert.match(after.judge.why, /Flatten done/);
+});

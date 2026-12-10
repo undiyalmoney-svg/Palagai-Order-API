@@ -277,6 +277,33 @@ function debateExit(args) {
   return { phase: 'exit', scout: sc, skeptic: sk, judge: jd, improve: improveLine(args.learn) };
 }
 
+function debateAfterExit({ learn, lastExit }) {
+  const pts = Number(lastExit?.pts);
+  const signed = Number.isFinite(pts) ? (pts > 0 ? `+${pts}` : `${pts}`) : '';
+  const reason = String(lastExit?.reason || 'FLAT');
+  const when = lastExit?.signalT ? ` at ${lastExit.signalT}` : '';
+  const L = normalizeLearn(learn);
+  return {
+    phase: 'exit',
+    scout: {
+      dir: -1,
+      rule: reason,
+      flatten: true,
+      why: `${ruleLabel(lastExit?.rule)} ${reason} ${signed}${when}. 1 lot is out.`,
+    },
+    skeptic: {
+      veto: true,
+      why: [L.sitToday ? 'Lost already today — protect cash. No re-entry.' : 'Flat. No new fill.'],
+    },
+    judge: {
+      enter: false,
+      flatten: true,
+      why: `Flatten done (${reason}). Stay flat.`,
+    },
+    improve: improveLine(L),
+  };
+}
+
 function rollLearn(learn, prevDate, today) {
   const next = normalizeLearn(learn);
   if (!prevDate || prevDate === today) return next;
@@ -354,6 +381,7 @@ module.exports = {
   skepticExit,
   judgeExit,
   debateExit,
+  debateAfterExit,
   learnFromFill,
   improveLine,
   publicLearn,

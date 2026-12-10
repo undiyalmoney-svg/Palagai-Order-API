@@ -340,7 +340,9 @@ test('scratch at −10 sells the option and records lastExit', async () => {
   assert.equal(view.exitPlan.scratchPts, 10);
   assert.equal(view.exitPlan.flatten, '23:10');
   assert.equal(view.lastExit.reason, 'SCRATCH');
-  assert.equal(state.debate.phase, 'entry');
+  assert.equal(state.debate.phase, 'exit');
+  assert.match(state.debate.judge.why, /Flatten done/);
+  assert.match(state.debate.scout.why, /1 lot is out/);
 });
 
 test('in-trade tick writes an exit debate and holds when Judge does not flatten', async () => {
