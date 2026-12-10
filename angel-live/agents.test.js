@@ -62,12 +62,12 @@ test('if every rule is skipped, the next day retries the least-damaging one', ()
   assert.equal(rolled.skipTrap, true);
 });
 
-test('a loss sits the rest of the day and prefers a winning rule', () => {
+test('a loss skips that rule and still hunts the others', () => {
   const lost = agents.learnFromFill(agents.emptyLearn(), { rule: 'trap', signalT: '11:10' }, -12);
-  assert.equal(lost.sitToday, true);
+  assert.equal(lost.sitToday, false);
   assert.equal(lost.skipTrap, true);
-  assert.match(lost.lastChange, /Sit rest of day/);
-  const veto = agents.debate({
+  assert.match(lost.lastChange, /Skip it/);
+  const hunt = agents.debate({
     found: { action: 'enter', side: 'L', rule: 'pdhl', signalT: '11:20' },
     learn: lost,
     barMin: 11 * 60 + 20,
@@ -75,9 +75,18 @@ test('a loss sits the rest of the day and prefers a winning rule', () => {
     dayNetPts: -12,
     tradesToday: 1,
   });
-  assert.equal(veto.skeptic.veto, true);
-  assert.match(veto.skeptic.why[0], /protect cash/);
-  assert.equal(veto.judge.enter, false);
+  assert.equal(hunt.skeptic.veto, false);
+  assert.equal(hunt.judge.enter, true);
+  const skipSame = agents.debate({
+    found: { action: 'enter', side: 'S', rule: 'trap', signalT: '18:40' },
+    learn: lost,
+    barMin: 18 * 60 + 40,
+    cashOk: true,
+    dayNetPts: -12,
+    tradesToday: 1,
+  });
+  assert.equal(skipSame.skeptic.veto, true);
+  assert.match(skipSame.skeptic.why[0], /Trap lost|net red/);
 
   let book = agents.emptyLearn();
   book = agents.learnFromFill(book, { rule: 'pdhl', signalT: '10:10' }, 8);
@@ -153,6 +162,6 @@ test('after a scratch the three agents stay on flatten, not a fake new entry', (
   assert.equal(after.judge.enter, false);
   assert.match(after.scout.why, /SCRATCH -10/);
   assert.match(after.scout.why, /1 lot is out/);
-  assert.match(after.skeptic.why[0], /protect cash/);
+  assert.match(after.skeptic.why[0], /No new fill|protect cash/);
   assert.match(after.judge.why, /Flatten done/);
 });

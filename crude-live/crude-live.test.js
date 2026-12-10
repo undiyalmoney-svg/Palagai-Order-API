@@ -65,8 +65,8 @@ test('DNA is daily-min: TP 25, scratch 10, day lock 20, no week sit', () => {
   assert.equal(DNA.smellFirstBar, true);
   assert.equal(DNA.targetPts, 25);
   assert.equal(DNA.dayLockPts, 20);
-  assert.equal(DNA.firstWin, true);
-  assert.equal(DNA.maxTrades, 2);
+  assert.equal(DNA.firstWin, false);
+  assert.equal(DNA.maxTrades, 6);
   assert.equal(DNA.confirm, true);
   assert.equal(DNA.weekLockPts, 0);
   assert.equal(DNA.qty, 1);

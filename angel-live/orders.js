@@ -96,6 +96,31 @@ function signedQty(positions, symbol) {
   return 0;
 }
 
+function openCrudeOptions(positions) {
+  const out = [];
+  for (const pos of positions || []) {
+    const symbol = String(pos.tradingsymbol || pos.tradingSymbol || '');
+    if (!/CRUDEOILM/i.test(symbol) || !/(CE|PE)$/i.test(symbol)) continue;
+    const qty = Number(pos.netqty || pos.netQty || pos.quantity);
+    if (!qty) continue;
+    const entry = Number(pos.avgnetprice || pos.buyavgprice || pos.avgPrice);
+    if (!(entry > 0)) continue;
+    out.push({
+      instrument: symbol,
+      symboltoken: String(pos.symboltoken || ''),
+      exchange: 'MCX',
+      side: qty > 0 ? 'L' : 'S',
+      qty: 1,
+      entry,
+      stop: Math.max(1, entry - 20),
+      target: entry + 25,
+      broker: 'angel',
+      adopted: true,
+    });
+  }
+  return out;
+}
+
 module.exports = {
   qtyOf,
   entryFields,
@@ -103,6 +128,7 @@ module.exports = {
   exitFields,
   orderIdOf,
   signedQty,
+  openCrudeOptions,
   OPTION_LOT,
   CHARGE_RS,
   TYPICAL_PREM,

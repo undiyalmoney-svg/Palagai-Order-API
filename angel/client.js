@@ -166,6 +166,12 @@ async function cancelOrder(account, orderid, variety = 'STOPLOSS') {
   return unwrap(res) || {};
 }
 
+function asRows(data) {
+  if (Array.isArray(data)) return data;
+  if (data && typeof data === 'object') return [data];
+  return [];
+}
+
 async function getPositions(account) {
   const res = await call(() =>
     axios.get(`${BASE}/rest/secure/angelbroking/portfolio/v1/getPosition`, {
@@ -173,8 +179,7 @@ async function getPositions(account) {
       timeout: 15_000,
     }),
   );
-  const data = unwrap(res);
-  return Array.isArray(data) ? data : [];
+  return asRows(unwrap(res));
 }
 
 module.exports = {
@@ -189,5 +194,6 @@ module.exports = {
   getPositions,
   totpCode,
   isSessionDead,
+  asRows,
   DROPLET_IP,
 };

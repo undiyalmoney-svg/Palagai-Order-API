@@ -177,7 +177,8 @@ async function placeEntry(account, state, picked, tape, now) {
 async function tickExits(account, state, now) {
   const fill = (state.fills || [])[0];
   if (!fill) return state;
-  const positions = await api.getPositions(account).catch(() => []);
+  const positions =
+    typeof api.getPositions === 'function' ? await api.getPositions(account).catch(() => []) : [];
   const qty = orders.signedQty(positions, fill.instrument);
   const last = (await api.getLtp(account, 'MCX', fill.symboltoken)) || fill.entry;
   let smellBar = null;
@@ -210,10 +211,12 @@ async function tickExits(account, state, now) {
   }
   if (flatten) {
     try {
-      if (qty) {
-        if (fill.slOrderId) await api.cancelOrder(account, fill.slOrderId, 'STOPLOSS').catch(() => null);
-        await api.placeOrder(account, orders.exitFields({ tradingSymbol: fill.instrument, symboltoken: fill.symboltoken }));
+      if (!qty) {
+        state.lastError = 'Angel still holds the 1 lot. Exit not sent.';
+        return state;
       }
+      if (fill.slOrderId) await api.cancelOrder(account, fill.slOrderId, 'STOPLOSS').catch(() => null);
+      await api.placeOrder(account, orders.exitFields({ tradingSymbol: fill.instrument, symboltoken: fill.symboltoken }));
       const pts = last - fill.entry;
       state.dayNetPts = Math.round((state.dayNetPts + pts) * 100) / 100;
       state.weekNetPts = Math.round((state.weekNetPts + pts) * 100) / 100;
@@ -251,6 +254,11 @@ async function tick(now = new Date()) {
       store.save(state);
       return;
     }
+    if (!(state.fills || []).length && typeof api.getPositions === 'function') {
+      const positions = await api.getPositions(account).catch(() => []);
+      const open = orders.openCrudeOptions(positions);
+      if (open[0]) state.fills = [open[0]];
+    }
     if ((state.fills || []).length) {
       state = await tickExits(account, state, now);
       state.lastTick = new Date(now).toISOString();
@@ -287,15 +295,7 @@ async function tick(now = new Date()) {
       dayNetPts: state.dayNetPts,
       tradesToday: state.tradesToday,
     });
-    const sitting = !!(state.learn?.sitToday && lastExit && !(state.fills || []).length);
-    if (sitting) debate = agents.debateAfterExit({ learn: state.learn, lastExit });
     state.debate = debate;
-    if (sitting) {
-      state.lastMessage = `${debate.scout.why} ${debate.judge.why}`;
-      state.lastTick = new Date(now).toISOString();
-      store.save(state);
-      return;
-    }
     if ((found.action === 'pending' || found.action === 'wait-confirm') && debate.skeptic.veto) {
       state.pending = null;
       state.lastError = null;

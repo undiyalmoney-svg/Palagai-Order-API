@@ -94,7 +94,7 @@ function normalizeLearn(raw) {
     skipOrFade: raw.skipOrFade === true,
     skipTrap: raw.skipTrap === true,
     skipAfter: typeof raw.skipAfter === 'string' && /^\d{2}:\d{2}$/.test(raw.skipAfter) ? raw.skipAfter : null,
-    sitToday: raw.sitToday === true,
+    sitToday: false,
     lastChange: typeof raw.lastChange === 'string' && raw.lastChange.trim() ? raw.lastChange.trim() : null,
     losses: { ...base.losses, ...(raw.losses || {}) },
     wins: { ...base.wins, ...(raw.wins || {}) },
@@ -123,7 +123,6 @@ function ruleLabel(rule) {
 function improveLine(learn) {
   const L = normalizeLearn(learn);
   const bits = [];
-  if (L.sitToday) bits.push('Lost already — sit the rest of today to protect cash.');
   const best = bestRule(L);
   if (best) bits.push(`Prefer ${ruleLabel(best)} (net +${Math.round(L.book[best].netPts)}).`);
   const skipped = [];
@@ -164,7 +163,6 @@ function netOf(learn, rule) {
 function avoidReasons({ scout: sc, learn, barMin, cashOk, dayNetPts, tradesToday }) {
   const why = [];
   const L = normalizeLearn(learn);
-  if (L.sitToday) why.push('Lost already today — protect cash.');
   if (sc?.rule && netOf(L, sc.rule) < 0) why.push(`${ruleLabel(sc.rule)} is net red — skip.`);
   if (sc?.rule === 'pdhl' && L.skipPdhl) why.push('PDHL lost — skip.');
   if (sc?.rule === 'orb' && L.skipOrFade) why.push('OR fade lost — skip.');
@@ -174,7 +172,7 @@ function avoidReasons({ scout: sc, learn, barMin, cashOk, dayNetPts, tradesToday
   }
   if (Number.isFinite(barMin) && barMin >= toMin('22:30')) why.push('Too close to 23:10 flatten.');
   if (cashOk === false) why.push('Cash cannot cover 1 lot CE/PE.');
-  if (tradesToday >= DNA.maxTrades) why.push('Max 2 fills today.');
+  if (tradesToday >= DNA.maxTrades) why.push(`Max ${DNA.maxTrades} fills today.`);
   if (DNA.firstWin && dayNetPts > 0) why.push('Day already green. Sit.');
   if (dayNetPts <= -DNA.dayLossPts) why.push('Day loss cap.');
   return why;
@@ -330,14 +328,14 @@ function learnFromFill(learn, fill, pts) {
     { rule, pts: n, signalT: fill?.signalT || null },
   ].slice(-20);
   if (n < 0) {
-    next.sitToday = true;
-    next.lastChange = `Loss ${n}. Sit rest of day.`;
+    next.sitToday = false;
+    next.lastChange = `Loss ${n}. Skip that rule, keep hunting.`;
     if (rule) {
       next.losses[rule] = (Number(next.losses[rule]) || 0) + 1;
       next.book[rule].losses += 1;
       next.book[rule].netPts = Math.round((next.book[rule].netPts + n) * 100) / 100;
       setSkip(next, rule, true);
-      next.lastChange = `${ruleLabel(rule)} lost ${n}. Skip it. Sit rest of day.`;
+      next.lastChange = `${ruleLabel(rule)} lost ${n}. Skip it. Hunt PDHL / trap / OR fade still on.`;
     }
     if (fill?.signalT && toMin(fill.signalT) >= toMin('18:00')) next.skipAfter = '18:00';
   } else if (rule) {

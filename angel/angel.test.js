@@ -34,6 +34,14 @@ test('public Angel view never returns PIN, TOTP or JWT', () => {
   assert.doesNotMatch(dump, /"apiKey"/);
 });
 
+test('a single Angel position object is still an open row', () => {
+  const row = { tradingsymbol: 'CRUDEOILM16DEC267750CE', netqty: '10', symboltoken: '586226' };
+  assert.equal(client.asRows(row).length, 1);
+  assert.equal(client.asRows(row)[0].tradingsymbol, 'CRUDEOILM16DEC267750CE');
+  assert.equal(client.asRows([row]).length, 1);
+  assert.equal(client.asRows(null).length, 0);
+});
+
 test('Invalid Token is a dead Angel session, not an empty scrip list', () => {
   assert.equal(client.isSessionDead({ message: 'Invalid Token', data: [] }), true);
   assert.equal(client.isSessionDead({ status: true, message: 'Invalid Token', data: '' }), true);

@@ -3,7 +3,7 @@
  *
  * Hunt (CRUDEOILM 5m 2026-05-21 → 2026-10-30, ₹50/RT, 1 lot ₹10/pt):
  *   PDHL + 10:00–11:00 OR fade + 6-bar trap. TP 25 · scratch 10 · first-bar smell.
- *   Day lock 20 / first win. Week lock off so every session can still hunt ₹150–200.
+ *   Day lock 20 / day loss 40. Keep hunting; skip a rule that already lost. Not one trade a day.
  *   Sample: 43/74 full-session days hit ₹150+ (58%). Not a guaranteed daily ₹150.
  */
 'use strict';
@@ -21,8 +21,8 @@ const DNA = {
   targetPts: 25,
   dayLockPts: 20,
   dayLossPts: 40,
-  maxTrades: 2,
-  firstWin: true,
+  maxTrades: 6,
+  firstWin: false,
   confirm: true,
   emaFilter: false,
   maxPrevDayRangePts: 400,
@@ -39,7 +39,7 @@ const DNA = {
   tickSize: 1,
 };
 
-const ENGINE_VERSION = '1.3.177-exit-show';
+const ENGINE_VERSION = '1.3.178-hunt';
 
 function toMin(hhmm) {
   const [h, m] = String(hhmm || '').split(':').map(Number);

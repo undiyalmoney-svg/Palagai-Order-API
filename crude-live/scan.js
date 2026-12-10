@@ -143,7 +143,7 @@ function nextAction({
     return { action: 'week-lock', message: `Week locked at +${DNA.weekLockPts} pts. Sitting out.` };
   }
   if (dayShouldStandDown(dayNetPts, tradesToday)) {
-    return { action: 'day-cap', message: 'Day lock / loss / max 2 fills — no new entry.' };
+    return { action: 'day-cap', message: `Day lock / loss / max ${DNA.maxTrades} fills — no new entry.` };
   }
   if (pastFlatten(now)) {
     return { action: 'outside', message: `Flatten window ${DNA.flatten} IST.` };

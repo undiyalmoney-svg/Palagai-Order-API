@@ -277,6 +277,7 @@ test('expired Angel JWT asks for TOTP instead of hiding as no future', async () 
       throw new Error('Invalid Token');
     },
     getRms: async () => ({ availablecash: 13700 }),
+    getPositions: async () => [],
   });
   store.save({ ...store.empty('2026-12-10'), enabled: true, accountId: 'mine' });
   await worker.tick(now);
@@ -340,9 +341,8 @@ test('scratch at −10 sells the option and records lastExit', async () => {
   assert.equal(view.exitPlan.scratchPts, 10);
   assert.equal(view.exitPlan.flatten, '23:10');
   assert.equal(view.lastExit.reason, 'SCRATCH');
-  assert.equal(state.debate.phase, 'exit');
-  assert.match(state.debate.judge.why, /Flatten done/);
-  assert.match(state.debate.scout.why, /1 lot is out/);
+  assert.equal(state.learn.sitToday, false);
+  assert.equal(state.learn.skipOrFade, true);
 });
 
 test('in-trade tick writes an exit debate and holds when Judge does not flatten', async () => {
@@ -393,4 +393,42 @@ test('in-trade tick writes an exit debate and holds when Judge does not flatten'
   assert.equal(state.debate.judge.flatten, false);
   assert.match(state.debate.scout.why, /Hold 1 lot/);
   assert.match(state.lastMessage, /Judge:/);
+});
+
+test('adopts a live Angel Crude Mini CE when fills were cleared without a sell', async () => {
+  const now = new Date('2026-12-10T18:40:00+05:30');
+  const placed = [];
+  worker.setAccountLookup(() => ({ apiKey: 'k', jwtToken: 'j', clientcode: 'A1' }));
+  worker.setClient({
+    searchScrip: async () => SCRIPS,
+    getCandleData: async () => [
+      ['2026-12-10T14:50:00+05:30', 5300, 5310, 5290, 5305, 1],
+      ['2026-12-10T18:35:00+05:30', 5310, 5315, 5308, 5312, 1],
+    ],
+    getRms: async () => ({ availablecash: 12400 }),
+    getLtp: async () => 124.7,
+    placeOrder: async (_a, fields) => {
+      placed.push(fields);
+      return { uniqueorderid: `u-${placed.length}`, orderid: `o-${placed.length}` };
+    },
+    cancelOrder: async () => ({}),
+    getPositions: async () => [
+      {
+        tradingsymbol: 'CRUDEOILM16DEC267750CE',
+        symboltoken: '586226',
+        netqty: '10',
+        avgnetprice: '121.3',
+        producttype: 'INTRADAY',
+      },
+    ],
+  });
+  store.save({ ...store.empty('2026-12-10'), enabled: true, accountId: 'mine', fills: [] });
+  await worker.tick(now);
+  assert.equal(placed.length, 0);
+  const state = store.load(now);
+  assert.equal(state.fills.length, 1);
+  assert.equal(state.fills[0].instrument, 'CRUDEOILM16DEC267750CE');
+  assert.equal(state.debate.phase, 'exit');
+  assert.equal(state.debate.judge.flatten, false);
+  assert.match(state.debate.scout.why, /Hold 1 lot/);
 });
