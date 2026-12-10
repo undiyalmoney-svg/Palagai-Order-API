@@ -157,7 +157,10 @@ function nextAction({
     return { action: 'day-cap', message: `Day lock / loss / max ${DNA.maxTrades} fills — no new entry.` };
   }
   if (pastFlatten(now)) {
-    return { action: 'outside', message: `Flatten window ${DNA.flatten} IST.` };
+    return {
+      action: 'outside',
+      message: `MCX closed ${DNA.flatten} IST. Armed for ${DNA.entryStart} IST. Day P&L stays on the Now card.`,
+    };
   }
 
   const day = sessionDate(now);

@@ -121,6 +121,8 @@ function publicView(state) {
     lastTick: s.lastTick,
     lastError: s.lastError,
     lastMessage: s.lastMessage,
+    dayRs: Math.round((Number(s.dayNetPts) || 0) * DNA.rupeesPerPoint),
+    weekRs: Math.round((Number(s.weekNetPts) || 0) * DNA.rupeesPerPoint),
     sessionOk: s.sessionOk === true,
     cashRs: Number.isFinite(Number(s.cashRs)) ? Number(s.cashRs) : null,
     buy: '1 lot CE/PE',

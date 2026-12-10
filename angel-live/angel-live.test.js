@@ -138,6 +138,16 @@ test('start refuses without confirm and without an Angel session', async () => {
   }
 });
 
+test('public view reports day and week rupees from pts', () => {
+  const view = store.publicView({
+    ...store.empty('2026-12-10'),
+    dayNetPts: -19.4,
+    weekNetPts: -41.5,
+  });
+  assert.equal(view.dayRs, -194);
+  assert.equal(view.weekRs, -415);
+});
+
 test('a confirmed long places 1 lot CE BUY plus STOPLOSS_MARKET on Angel One', async () => {
   const now = new Date('2026-12-09T10:16:00+05:30');
   const placed = [];

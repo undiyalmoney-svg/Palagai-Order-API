@@ -356,8 +356,8 @@ function start() {
   console.log('[angel-live] idle until Live Angel One; then every', TICK_MS, 'ms. No Kite.');
 }
 
-function kick() {
-  void tick();
+async function kick() {
+  await tick();
 }
 
 async function stopLive() {

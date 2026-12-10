@@ -39,44 +39,51 @@ function createAngelLiveRouter(opts = {}) {
     });
   });
 
-  router.post('/start', requireSiteUser, (req, res) => {
-    const body = req.body || {};
-    if (body.confirm !== true) {
-      res.status(400).json({
-        status: 'error',
-        liveOrders: false,
+  router.post('/start', requireSiteUser, async (req, res, next) => {
+    try {
+      const body = req.body || {};
+      if (body.confirm !== true) {
+        res.status(400).json({
+          status: 'error',
+          liveOrders: false,
+          broker: 'angel',
+          message: 'Tick the box to place real Angel One MIS on 1 lot Crude Mini. No Kite.',
+        });
+        return;
+      }
+      const accountId = body.accountId === 'wife' ? 'wife' : 'mine';
+      if (!connected(accountId) && !connected(accountId === 'wife' ? 'mine' : 'wife')) {
+        res.status(400).json({
+          status: 'error',
+          liveOrders: false,
+          broker: 'angel',
+          message: 'Connect Angel One and enter TOTP first. No Kite.',
+        });
+        return;
+      }
+      const state = store.load();
+      state.enabled = true;
+      state.liveOrders = true;
+      state.accountId = connected(accountId) ? accountId : accountId === 'wife' ? 'mine' : 'wife';
+      state.lastError = null;
+      state.lastMessage =
+        'Live Angel One armed. Scout / Skeptic / Judge on 1 lot Crude Mini CE/PE. No Kite.';
+      store.save(state);
+      await worker.kick();
+      const money = store.publicView(store.load());
+      const issue = String(money.lastError || '').trim();
+      res.status(issue ? 409 : 200).json({
+        status: issue ? 'error' : 'ok',
+        liveOrders: money.enabled === true,
         broker: 'angel',
-        message: 'Tick the box to place real Angel One MIS on 1 lot Crude Mini. No Kite.',
+        engineVersion: ENGINE_VERSION,
+        dna: DNA,
+        message: issue || money.lastMessage,
+        money,
       });
-      return;
+    } catch (err) {
+      next(err);
     }
-    const accountId = body.accountId === 'wife' ? 'wife' : 'mine';
-    if (!connected(accountId) && !connected(accountId === 'wife' ? 'mine' : 'wife')) {
-      res.status(400).json({
-        status: 'error',
-        liveOrders: false,
-        broker: 'angel',
-        message: 'Connect Angel One and enter TOTP first. No Kite.',
-      });
-      return;
-    }
-    const state = store.load();
-    state.enabled = true;
-    state.liveOrders = true;
-    state.accountId = connected(accountId) ? accountId : accountId === 'wife' ? 'mine' : 'wife';
-    state.lastError = null;
-    state.lastMessage =
-      'Live Angel One armed. Scout / Skeptic / Judge on 1 lot Crude Mini CE/PE. No Kite.';
-    store.save(state);
-    worker.kick();
-    res.json({
-      status: 'ok',
-      liveOrders: true,
-      broker: 'angel',
-      engineVersion: ENGINE_VERSION,
-      dna: DNA,
-      money: store.publicView(store.load()),
-    });
   });
 
   router.post('/stop', requireSiteUser, async (_req, res, next) => {
