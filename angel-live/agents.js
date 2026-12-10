@@ -337,7 +337,6 @@ function learnFromFill(learn, fill, pts) {
       setSkip(next, rule, true);
       next.lastChange = `${ruleLabel(rule)} lost ${n}. Skip it. Hunt PDHL / trap / OR fade still on.`;
     }
-    if (fill?.signalT && toMin(fill.signalT) >= toMin('18:00')) next.skipAfter = '18:00';
   } else if (rule) {
     next.wins[rule] = (Number(next.wins[rule]) || 0) + 1;
     next.book[rule].wins += 1;

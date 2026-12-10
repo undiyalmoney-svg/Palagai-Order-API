@@ -219,7 +219,7 @@ async function tickExits(account, state, now) {
       if (fill.slOrderId) await api.cancelOrder(account, fill.slOrderId, 'STOPLOSS').catch(() => null);
       await api.placeOrder(account, orders.exitFields({ tradingSymbol: fill.instrument, symboltoken: fill.symboltoken }));
       const pts = last - fill.entry;
-      const already = state.lastExit?.instrument === fill.instrument;
+      const already = fill.adopted === true && state.lastExit?.instrument === fill.instrument;
       if (!already) {
         state.dayNetPts = Math.round((state.dayNetPts + pts) * 100) / 100;
         state.weekNetPts = Math.round((state.weekNetPts + pts) * 100) / 100;

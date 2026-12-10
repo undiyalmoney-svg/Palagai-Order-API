@@ -30,10 +30,10 @@ test('Judge only enters when Scout has a side and Skeptic does not veto', () => 
   assert.equal(skip.judge.enter, false);
 });
 
-test('a losing trap after 18:00 turns trap and late entries off', () => {
+test('a losing trap after 18:00 skips trap only — PE hunt stays on', () => {
   const learned = agents.learnFromFill(agents.emptyLearn(), { rule: 'trap', signalT: '18:40' }, -12);
   assert.equal(learned.skipTrap, true);
-  assert.equal(learned.skipAfter, '18:00');
+  assert.equal(learned.skipAfter, null);
   assert.equal(learned.losses.trap, 1);
   const stillRed = agents.learnFromFill({ ...learned, sitToday: false }, { rule: 'trap', signalT: '11:10' }, 8);
   assert.equal(stillRed.book.trap.netPts, -4);
