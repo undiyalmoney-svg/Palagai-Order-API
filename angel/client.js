@@ -174,7 +174,7 @@ function asRows(data) {
 
 async function getPositions(account) {
   const res = await call(() =>
-    axios.get(`${BASE}/rest/secure/angelbroking/portfolio/v1/getPosition`, {
+    axios.get(`${BASE}/rest/secure/angelbroking/order/v1/getPosition`, {
       headers: headers(account.apiKey, account.jwtToken),
       timeout: 15_000,
     }),
