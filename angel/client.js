@@ -21,11 +21,26 @@ function headers(apiKey, jwt) {
   return h;
 }
 
+function isSessionDead(bodyOrErr) {
+  const bits = [
+    typeof bodyOrErr === 'string' ? bodyOrErr : '',
+    bodyOrErr?.message,
+    bodyOrErr?.errorcode,
+    bodyOrErr?.code,
+    bodyOrErr?.data,
+  ]
+    .map((x) => String(x || ''))
+    .join(' ');
+  return /invalid token|ag8001|ag8003|session expired|enter totp/i.test(bits);
+}
+
 function unwrap(res) {
   const body = res?.data || {};
-  if (body.status === false) {
-    const err = new Error(body.message || body.errorcode || 'Angel request failed');
-    err.code = body.errorcode || 'ANGEL';
+  if (body.status === false || isSessionDead(body)) {
+    const err = new Error(
+      isSessionDead(body) ? 'Angel One session expired. Enter TOTP.' : body.message || body.errorcode || 'Angel request failed',
+    );
+    err.code = body.errorcode || (isSessionDead(body) ? 'AG8001' : 'ANGEL');
     throw err;
   }
   return body.data;
@@ -173,5 +188,6 @@ module.exports = {
   cancelOrder,
   getPositions,
   totpCode,
+  isSessionDead,
   DROPLET_IP,
 };

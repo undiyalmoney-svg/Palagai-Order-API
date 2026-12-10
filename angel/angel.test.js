@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { totp } = require('./totp');
 const store = require('./store');
+const client = require('./client');
 
 test('TOTP is six digits from a base32 secret', () => {
   const code = totp('JBSWY3DPEHPK3PXP', 1_700_000_000_000);
@@ -31,6 +32,13 @@ test('public Angel view never returns PIN, TOTP or JWT', () => {
   assert.doesNotMatch(dump, /SECRET/);
   assert.doesNotMatch(dump, /jwt-token/);
   assert.doesNotMatch(dump, /"apiKey"/);
+});
+
+test('Invalid Token is a dead Angel session, not an empty scrip list', () => {
+  assert.equal(client.isSessionDead({ message: 'Invalid Token', data: [] }), true);
+  assert.equal(client.isSessionDead({ status: true, message: 'Invalid Token', data: '' }), true);
+  assert.equal(client.isSessionDead(new Error('Angel One session expired. Enter TOTP.')), true);
+  assert.equal(client.isSessionDead({ message: 'Success' }), false);
 });
 
 test('saved credentials mean TOTP-only on later logins', () => {

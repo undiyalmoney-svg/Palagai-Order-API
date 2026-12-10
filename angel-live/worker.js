@@ -39,6 +39,14 @@ function setAccountLookup(fn) {
   lookupAccount = fn || connectedAccount;
 }
 
+function totpDebate() {
+  return {
+    scout: { dir: 0, rule: null, why: 'Cannot scan Crude Mini — Angel session expired.' },
+    skeptic: { veto: true, why: ['No live session. Stay flat.'] },
+    judge: { enter: false, why: 'Enter TOTP on Angel Connection. No confirm.' },
+  };
+}
+
 function barsFromAngel(rows) {
   return (rows || [])
     .map((row) => {
@@ -211,6 +219,8 @@ async function tick(now = new Date()) {
     state.sessionOk = !!account;
     if (!account) {
       state.lastError = 'Angel One session missing. Open Angel Connection and enter TOTP.';
+      state.lastMessage = state.lastError;
+      state.debate = totpDebate();
       state.lastTick = new Date(now).toISOString();
       store.save(state);
       return;
@@ -277,7 +287,13 @@ async function tick(now = new Date()) {
     store.save(state);
   } catch (err) {
     const next = store.load(now);
-    next.lastError = err.message || String(err);
+    const dead = client.isSessionDead(err);
+    next.lastError = dead ? 'Angel One session expired. Enter TOTP.' : err.message || String(err);
+    next.lastMessage = dead ? 'Angel One session expired. Enter TOTP on Angel Connection.' : next.lastMessage;
+    if (dead) {
+      next.sessionOk = false;
+      next.debate = totpDebate();
+    }
     next.lastTick = new Date(now).toISOString();
     store.save(next);
     console.error('[angel-live]', err.message || err);

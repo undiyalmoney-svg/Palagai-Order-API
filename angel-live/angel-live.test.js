@@ -268,3 +268,22 @@ test('skips the live buy when cash cannot cover 1 lot CE/PE', async () => {
   assert.match(state.lastError, /Cash ₹400/);
   assert.match(state.lastError, /Not buying the future/);
 });
+
+test('expired Angel JWT asks for TOTP instead of hiding as no future', async () => {
+  const now = new Date('2026-12-10T13:10:00+05:30');
+  worker.setAccountLookup(() => ({ apiKey: 'k', jwtToken: 'dead', clientcode: 'A1' }));
+  worker.setClient({
+    searchScrip: async () => {
+      throw new Error('Invalid Token');
+    },
+    getRms: async () => ({ availablecash: 13700 }),
+  });
+  store.save({ ...store.empty('2026-12-10'), enabled: true, accountId: 'mine' });
+  await worker.tick(now);
+  const state = store.load(now);
+  assert.match(state.lastError, /TOTP/);
+  assert.equal(state.sessionOk, false);
+  assert.match(state.debate.judge.why, /TOTP/);
+  assert.match(state.debate.scout.why, /session expired/);
+  assert.doesNotMatch(state.lastError || '', /future/);
+});
