@@ -1,6 +1,6 @@
 /**
  * Three live agents on Crude Mini. Scout proposes, Skeptic vetoes, Judge confirms.
- * Live fills rank the rules. A loss sits the rest of the day to protect cash.
+ * Live fills rank the rules. A scratch does not sit the rest of the day.
  * Still 1 lot CE/PE, never the future.
  */
 'use strict';
@@ -102,9 +102,6 @@ function normalizeLearn(raw) {
     history: Array.isArray(raw.history) ? raw.history.slice(-20) : [],
     order: [...RULES],
   };
-  if (Number(next.book.pdhl.netPts) < 0) next.skipPdhl = true;
-  if (Number(next.book.orb.netPts) < 0) next.skipOrFade = true;
-  if (Number(next.book.trap.netPts) < 0) next.skipTrap = true;
   next.order = ruleOrder(next);
   return next;
 }
@@ -152,7 +149,7 @@ function scout(found) {
       why: `Take ${sideWord(dir)} on ${ruleLabel(rule)}${t ? ` at ${t}` : ''}.`,
     };
   }
-  return { dir: 0, rule: null, why: found?.message || 'No PDHL / OR fade / trap on this close.' };
+  return { dir: 0, rule: null, why: found?.message || 'Checked this 5m close. Hunt CE (long) / PE (short) on the next setup.' };
 }
 
 function netOf(learn, rule) {
@@ -163,14 +160,13 @@ function netOf(learn, rule) {
 function avoidReasons({ scout: sc, learn, barMin, cashOk, dayNetPts, tradesToday }) {
   const why = [];
   const L = normalizeLearn(learn);
-  if (sc?.rule && netOf(L, sc.rule) < 0) why.push(`${ruleLabel(sc.rule)} is net red — skip.`);
   if (sc?.rule === 'pdhl' && L.skipPdhl) why.push('PDHL lost — skip.');
   if (sc?.rule === 'orb' && L.skipOrFade) why.push('OR fade lost — skip.');
   if (sc?.rule === 'trap' && L.skipTrap) why.push('Trap lost — skip.');
   if (L.skipAfter && Number.isFinite(barMin) && barMin >= toMin(L.skipAfter)) {
     why.push(`Lost after ${L.skipAfter} — skip late entries.`);
   }
-  if (Number.isFinite(barMin) && barMin >= toMin('22:30')) why.push('Too close to 23:10 flatten.');
+  if (Number.isFinite(barMin) && barMin >= toMin('22:55')) why.push('Too close to 23:10 flatten.');
   if (cashOk === false) why.push('Cash cannot cover 1 lot CE/PE.');
   if (tradesToday >= DNA.maxTrades) why.push(`Max ${DNA.maxTrades} fills today.`);
   if (DNA.firstWin && dayNetPts > 0) why.push('Day already green. Sit.');
@@ -193,7 +189,7 @@ function judge({ found, scout: sc, skeptic: sk }) {
     return { enter: false, why: 'Waiting next bar confirm.' };
   }
   if (found?.action !== 'enter' || !sc?.dir) {
-    return { enter: false, why: 'No confirm. Stay flat.' };
+    return { enter: false, why: found?.message || 'No 5m setup. Hunt the next close.' };
   }
   return { enter: true, why: `Confirm ${ruleLabel(sc.rule)} ${sideWord(sc.dir)}.` };
 }
@@ -329,13 +325,12 @@ function learnFromFill(learn, fill, pts) {
   ].slice(-20);
   if (n < 0) {
     next.sitToday = false;
-    next.lastChange = `Loss ${n}. Skip that rule, keep hunting.`;
+    next.lastChange = `Loss ${n}. Keep hunting CE/PE on the next 5m close.`;
     if (rule) {
       next.losses[rule] = (Number(next.losses[rule]) || 0) + 1;
       next.book[rule].losses += 1;
       next.book[rule].netPts = Math.round((next.book[rule].netPts + n) * 100) / 100;
-      setSkip(next, rule, true);
-      next.lastChange = `${ruleLabel(rule)} lost ${n}. Skip it. Hunt PDHL / trap / OR fade still on.`;
+      next.lastChange = `${ruleLabel(rule)} lost ${n}. Still hunting PDHL / trap / OR fade.`;
     }
   } else if (rule) {
     next.wins[rule] = (Number(next.wins[rule]) || 0) + 1;

@@ -1,10 +1,11 @@
 /**
  * Crude Mini daily-min scalp.
  *
- * Hunt (CRUDEOILM 5m 2026-05-21 → 2026-10-30, ₹50/RT, 1 lot ₹10/pt):
- *   PDHL + 10:00–11:00 OR fade + 6-bar trap. TP 25 · scratch 10 · first-bar smell.
- *   Day lock 20 / day loss 40. Keep hunting; skip a rule that already lost. Not one trade a day.
- *   Sample: 43/74 full-session days hit ₹150+ (58%). Not a guaranteed daily ₹150.
+ * Hunt every closed 5m bar 10:00–23:00 IST (CRUDEOILM, ₹50/RT, 1 lot ₹10/pt):
+ *   PDHL + 10:00–11:00 OR fade + 6-bar trap. Next-bar confirm = close still in the signal direction.
+ *   Long buys 1 lot CE, short buys 1 lot PE. Exit on FUT +25 / −10 scratch / −20 SL, else 23:10.
+ *   Up to 25 fills. No +20 sit. Day-loss −80. Keep hunting after a scratch.
+ *   10 Dec 2026 tape: 4 confirmed fills, 3 TP, +₹450 if taken. Not a guaranteed daily ₹500.
  */
 'use strict';
 
@@ -19,9 +20,9 @@ const DNA = {
   scratchPts: 10,
   smellFirstBar: true,
   targetPts: 25,
-  dayLockPts: 20,
-  dayLossPts: 40,
-  maxTrades: 6,
+  dayLockPts: 0,
+  dayLossPts: 80,
+  maxTrades: 25,
   firstWin: false,
   confirm: true,
   emaFilter: false,
@@ -39,7 +40,7 @@ const DNA = {
   tickSize: 1,
 };
 
-const ENGINE_VERSION = '1.3.179-pe';
+const ENGINE_VERSION = '1.3.180-full';
 
 function toMin(hhmm) {
   const [h, m] = String(hhmm || '').split(':').map(Number);
@@ -134,8 +135,8 @@ function entryDir(close, open, high, low, pdh, pdl, orHigh, orLow, swingHigh, sw
 }
 
 function confirmDir(dir, signalClose, nextOpen, nextClose) {
-  if (dir === 1) return nextClose > nextOpen && nextClose > signalClose;
-  return nextClose < nextOpen && nextClose < signalClose;
+  if (dir === 1) return nextClose > signalClose;
+  return nextClose < signalClose;
 }
 
 function adversePts(side, entry, last) {

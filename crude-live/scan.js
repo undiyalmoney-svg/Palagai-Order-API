@@ -80,26 +80,37 @@ function levels(side, fillPx) {
   };
 }
 
-function decideExit({ fill, lastPx, now, smellBar = null }) {
+function decideExit({ fill, lastPx, now, smellBar = null, futLast = null }) {
   if (!fill) return { action: 'flat' };
   if (pastFlatten(now)) return { action: 'flatten', reason: 'EOD' };
   const last = Number(lastPx);
+  const futPx = Number(futLast);
+  const futEntry = Number(fill.futEntry);
+  if (futEntry > 0 && futPx > 0) {
+    const dir = fill.side === 'S' ? -1 : 1;
+    const pts = dir * (futPx - futEntry);
+    if (pts <= -DNA.stopPts) return { action: 'flatten', reason: 'SL' };
+    if (pts <= -DNA.scratchPts) return { action: 'flatten', reason: 'SCRATCH' };
+    if (pts >= DNA.targetPts) return { action: 'flatten', reason: 'TARGET' };
+    if (last > 0 && last <= Math.max(1, Number(fill.entry) - DNA.stopPts)) {
+      return { action: 'flatten', reason: 'SL' };
+    }
+    if (DNA.smellFirstBar && smellBar && smellAgainst(fill.side, futEntry, smellBar.close)) {
+      return { action: 'flatten', reason: 'SMELL' };
+    }
+    return { action: 'hold' };
+  }
   if (!(last > 0)) return { action: 'hold' };
-  if (shouldScratch(fill.side, fill.entry, last)) {
+  if (shouldScratch('L', fill.entry, last)) {
     return { action: 'flatten', reason: 'SCRATCH' };
   }
-  if (DNA.smellFirstBar && smellBar && smellAgainst(fill.side, fill.entry, smellBar.close)) {
+  if (DNA.smellFirstBar && smellBar && smellAgainst(fill.side || 'L', fill.entry, smellBar.close)) {
     return { action: 'flatten', reason: 'SMELL' };
   }
   const stop = Number(fill.stop);
   const target = Number(fill.target);
-  if (fill.side === 'S') {
-    if (stop > 0 && last >= stop) return { action: 'flatten', reason: 'SL' };
-    if (target > 0 && last <= target) return { action: 'flatten', reason: 'TARGET' };
-  } else {
-    if (stop > 0 && last <= stop) return { action: 'flatten', reason: 'SL' };
-    if (target > 0 && last >= target) return { action: 'flatten', reason: 'TARGET' };
-  }
+  if (stop > 0 && last <= stop) return { action: 'flatten', reason: 'SL' };
+  if (target > 0 && last >= target) return { action: 'flatten', reason: 'TARGET' };
   return { action: 'hold' };
 }
 
@@ -217,7 +228,12 @@ function nextAction({
     learn,
   );
   if (!hit.dir) {
-    return { action: 'waiting', prev: hl, lastT: last.t, message: `Watching ${last.t}. No daily-min close.` };
+    return {
+      action: 'waiting',
+      prev: hl,
+      lastT: last.t,
+      message: `Checked ${last.t}. No PDHL / OR / trap. Next 5m close hunts CE or PE.`,
+    };
   }
   if (DNA.confirm) {
     return {

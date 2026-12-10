@@ -54,7 +54,7 @@ test('refuses Crude Mini FUT when free commodity cash is only ₹14k', () => {
   assert.equal(isMarginReject('Entry filled'), false);
 });
 
-test('DNA is daily-min: TP 25, scratch 10, day lock 20, no week sit', () => {
+test('DNA is daily-min: TP 25, scratch 10, no day lock, hunt 25 fills', () => {
   assert.equal(DNA.profileId, 'daily-min-sc10');
   assert.equal(DNA.entryStart, '10:00');
   assert.equal(DNA.entryEnd, '23:00');
@@ -64,9 +64,10 @@ test('DNA is daily-min: TP 25, scratch 10, day lock 20, no week sit', () => {
   assert.equal(DNA.scratchPts, 10);
   assert.equal(DNA.smellFirstBar, true);
   assert.equal(DNA.targetPts, 25);
-  assert.equal(DNA.dayLockPts, 20);
+  assert.equal(DNA.dayLockPts, 0);
   assert.equal(DNA.firstWin, false);
-  assert.equal(DNA.maxTrades, 6);
+  assert.equal(DNA.maxTrades, 25);
+  assert.equal(DNA.dayLossPts, 80);
   assert.equal(DNA.confirm, true);
   assert.equal(DNA.weekLockPts, 0);
   assert.equal(DNA.qty, 1);
@@ -247,6 +248,33 @@ test('flatten at 23:10, scratch 10 pts before the 20-pt SL, and MCX MIS is 1 lot
   assert.equal(fields.tradingsymbol, 'CRUDEOILM26NOVFUT');
   assert.equal(orders.confirmOk({ confirm: true }), true);
   assert.equal(orders.confirmOk({ confirm: false }), false);
+});
+
+test('option premium dip does not scratch while the Crude Mini future is still in the trade', () => {
+  const fill = { side: 'L', entry: 120, stop: 100, target: 145, futEntry: 7618 };
+  const hold = scan.decideExit({
+    fill,
+    lastPx: 108,
+    futLast: 7622,
+    now: istAt('2026-12-10', '15:00'),
+  });
+  assert.equal(hold.action, 'hold');
+  const tp = scan.decideExit({
+    fill,
+    lastPx: 108,
+    futLast: 7645,
+    now: istAt('2026-12-10', '15:00'),
+  });
+  assert.equal(tp.action, 'flatten');
+  assert.equal(tp.reason, 'TARGET');
+  const scratch = scan.decideExit({
+    fill,
+    lastPx: 130,
+    futLast: 7605,
+    now: istAt('2026-12-10', '15:00'),
+  });
+  assert.equal(scratch.action, 'flatten');
+  assert.equal(scratch.reason, 'SCRATCH');
 });
 
 test('store stays disarmed across a new IST day and keeps the week net', () => {

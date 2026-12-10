@@ -155,6 +155,7 @@ async function placeEntry(account, state, picked, tape, now) {
     signalT: picked.signalT,
     confirmT: picked.confirmT,
     rule: picked.rule || null,
+    futEntry: Number(tape.spot) || Number(picked.fillPx) || null,
     orderId,
     broker: 'angel',
   };
@@ -182,18 +183,21 @@ async function tickExits(account, state, now) {
   const qty = orders.signedQty(positions, fill.instrument);
   const last = (await api.getLtp(account, 'MCX', fill.symboltoken)) || fill.entry;
   let smellBar = null;
+  let futLast = null;
   try {
     const tape = await loadTape(account, now);
     state.fut = tape.fut;
+    futLast = tape.spot || null;
     smellBar = scan.firstBarAfter(tape.bars, sessionDate(now), fill.confirmT);
   } catch {
     smellBar = null;
   }
   const decision = scan.decideExit({
-    fill: { ...fill, side: 'L' },
+    fill,
     lastPx: last,
     now,
     smellBar,
+    futLast,
   });
   const debate = agents.debateExit({
     fill,
