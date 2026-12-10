@@ -212,25 +212,31 @@ async function tickExits(account, state, now) {
   if (flatten) {
     try {
       if (!qty) {
-        state.lastError = 'Angel still holds the 1 lot. Exit not sent.';
+        state.fills = [];
+        state.lastMessage = `Angel flat on ${fill.instrument}.`;
         return state;
       }
       if (fill.slOrderId) await api.cancelOrder(account, fill.slOrderId, 'STOPLOSS').catch(() => null);
       await api.placeOrder(account, orders.exitFields({ tradingSymbol: fill.instrument, symboltoken: fill.symboltoken }));
       const pts = last - fill.entry;
-      state.dayNetPts = Math.round((state.dayNetPts + pts) * 100) / 100;
-      state.weekNetPts = Math.round((state.weekNetPts + pts) * 100) / 100;
-      state.learn = agents.learnFromFill(state.learn, fill, pts);
+      const already = state.lastExit?.instrument === fill.instrument;
+      if (!already) {
+        state.dayNetPts = Math.round((state.dayNetPts + pts) * 100) / 100;
+        state.weekNetPts = Math.round((state.weekNetPts + pts) * 100) / 100;
+        state.learn = agents.learnFromFill(state.learn, fill, pts);
+      }
       state.lastExit = {
         reason: decision.reason || 'TP/SL',
         pts,
-        rule: fill.rule || null,
+        rule: fill.rule || (already ? state.lastExit?.rule : null),
         instrument: fill.instrument,
         signalT: fill.signalT || null,
         at: new Date(now).toISOString(),
       };
       state.fills = [];
-      state.lastMessage = `${agents.improveLine(state.learn)} Flattened ${fill.instrument} (${decision.reason || 'TP/SL'}).`;
+      state.lastMessage = already
+        ? `Exit retry ${fill.instrument}. Not double-counting.`
+        : `${agents.improveLine(state.learn)} Flattened ${fill.instrument} (${decision.reason || 'TP/SL'}).`;
     } catch (err) {
       state.lastError = err.message || 'Angel exit failed';
     }

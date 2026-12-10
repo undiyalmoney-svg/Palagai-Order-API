@@ -432,3 +432,54 @@ test('adopts a live Angel Crude Mini CE when fills were cleared without a sell',
   assert.equal(state.debate.judge.flatten, false);
   assert.match(state.debate.scout.why, /Hold 1 lot/);
 });
+
+test('does not book the same Crude Mini CE loss twice when Angel qty is slow to clear', async () => {
+  const now = new Date('2026-12-10T21:00:00+05:30');
+  const placed = [];
+  worker.setAccountLookup(() => ({ apiKey: 'k', jwtToken: 'j', clientcode: 'A1' }));
+  worker.setClient({
+    searchScrip: async () => SCRIPS,
+    getCandleData: async () => [['2026-12-10T20:50:00+05:30', 5300, 5310, 5290, 5305, 1]],
+    getRms: async () => ({ availablecash: 12400 }),
+    getLtp: async () => 100,
+    placeOrder: async (_a, fields) => {
+      placed.push(fields);
+      return { uniqueorderid: `u-${placed.length}`, orderid: `o-${placed.length}` };
+    },
+    cancelOrder: async () => ({}),
+    getPositions: async () => [
+      {
+        tradingsymbol: 'CRUDEOILM16DEC267750CE',
+        symboltoken: '586226',
+        netqty: '10',
+        avgnetprice: '121.3',
+        producttype: 'INTRADAY',
+      },
+    ],
+  });
+  store.save({
+    ...store.empty('2026-12-10'),
+    enabled: true,
+    accountId: 'mine',
+    fills: [
+      {
+        instrument: 'CRUDEOILM16DEC267750CE',
+        symboltoken: '586226',
+        side: 'L',
+        qty: 1,
+        entry: 121.3,
+        stop: 101.3,
+        target: 146.3,
+        adopted: true,
+      },
+    ],
+  });
+  await worker.tick(now);
+  const afterFirst = store.load(now);
+  assert.equal(afterFirst.fills.length, 0);
+  const firstNet = afterFirst.dayNetPts;
+  await worker.tick(new Date('2026-12-10T21:00:10+05:30'));
+  const afterSecond = store.load(now);
+  assert.equal(afterSecond.dayNetPts, firstNet);
+  assert.ok(placed.length >= 1);
+});
