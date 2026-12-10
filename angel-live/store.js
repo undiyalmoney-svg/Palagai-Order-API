@@ -2,7 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { weekMonday } = require('../crude-live/dna');
+const { DNA, weekMonday } = require('../crude-live/dna');
 const orders = require('./orders');
 const agents = require('./agents');
 
@@ -34,7 +34,21 @@ function empty(date) {
     cashRs: null,
     buy: '1 lot CE/PE',
     debate: null,
+    lastExit: null,
     learn: agents.emptyLearn(),
+  };
+}
+
+function lastExitOf(state) {
+  if (state?.lastExit && typeof state.lastExit === 'object') return state.lastExit;
+  const h = (state?.learn?.history || []).slice(-1)[0];
+  if (!h || !Number.isFinite(Number(h.pts))) return null;
+  const pts = Number(h.pts);
+  return {
+    reason: pts < 0 ? (Math.abs(pts) <= DNA.scratchPts ? 'SCRATCH' : 'SL') : 'TARGET',
+    pts,
+    rule: h.rule || null,
+    signalT: h.signalT || null,
   };
 }
 
@@ -71,6 +85,7 @@ function load(now = new Date()) {
       fills: Array.isArray(raw.fills) ? raw.fills : [],
       learn: agents.normalizeLearn(raw.learn),
       debate: raw.debate && typeof raw.debate === 'object' ? raw.debate : null,
+      lastExit: raw.lastExit && typeof raw.lastExit === 'object' ? raw.lastExit : null,
     };
   } catch {
     return empty(today);
@@ -109,6 +124,13 @@ function publicView(state) {
     cashOk: s.cashRs == null || s.cashRs === '' ? null : orders.cashCovers(s.cashRs),
     guaranteed: false,
     debate: s.debate || null,
+    lastExit: lastExitOf(s),
+    exitPlan: {
+      slPts: DNA.stopPts,
+      scratchPts: DNA.scratchPts,
+      targetPts: DNA.targetPts,
+      flatten: DNA.flatten,
+    },
     learn: agents.publicLearn(s.learn),
   };
 }

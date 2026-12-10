@@ -180,7 +180,14 @@ async function tickExits(account, state, now) {
   const positions = await api.getPositions(account).catch(() => []);
   const qty = orders.signedQty(positions, fill.instrument);
   const last = (await api.getLtp(account, 'MCX', fill.symboltoken)) || fill.entry;
-  const smellBar = scan.firstBarAfter([], sessionDate(now), fill.confirmT);
+  let smellBar = null;
+  try {
+    const tape = await loadTape(account, now);
+    state.fut = tape.fut;
+    smellBar = scan.firstBarAfter(tape.bars, sessionDate(now), fill.confirmT);
+  } catch {
+    smellBar = null;
+  }
   const decision = scan.decideExit({
     fill: { ...fill, side: 'L' },
     lastPx: last,
@@ -200,6 +207,14 @@ async function tickExits(account, state, now) {
       state.dayNetPts = Math.round((state.dayNetPts + pts) * 100) / 100;
       state.weekNetPts = Math.round((state.weekNetPts + pts) * 100) / 100;
       state.learn = agents.learnFromFill(state.learn, fill, pts);
+      state.lastExit = {
+        reason: decision.reason || 'TP/SL',
+        pts,
+        rule: fill.rule || null,
+        instrument: fill.instrument,
+        signalT: fill.signalT || null,
+        at: new Date(now).toISOString(),
+      };
       state.fills = [];
       state.lastMessage = `${agents.improveLine(state.learn)} Flattened ${fill.instrument} (${decision.reason || 'TP/SL'}).`;
     } catch (err) {
