@@ -442,6 +442,9 @@ test('scratch at −10 sells the option and records lastExit', async () => {
   assert.equal(state.fills.length, 0);
   assert.equal(state.lastExit.reason, 'SCRATCH');
   assert.equal(state.lastExit.pts, -10);
+  assert.equal(state.lastExit.entry, 150);
+  assert.equal(state.lastExit.qty, 1);
+  assert.ok(Number(state.lastExit.exit) > 0);
   const view = store.publicView(state);
   assert.equal(view.exitPlan.scratchPts, 10);
   assert.equal(view.exitPlan.flatten, '23:10');

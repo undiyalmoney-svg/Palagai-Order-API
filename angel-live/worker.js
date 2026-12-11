@@ -345,6 +345,9 @@ async function tickExits(account, state, now) {
         rule: fill.rule || (already ? state.lastExit?.rule : null),
         instrument: fill.instrument,
         signalT: fill.signalT || null,
+        entry: Number(fill.entry) || null,
+        exit: Number(last) || null,
+        qty: orders.lotsOf(fill.qty || state.lots),
         at: new Date(now).toISOString(),
       };
       state.fills = [];
