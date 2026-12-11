@@ -96,24 +96,27 @@ function signedQty(positions, symbol) {
   return 0;
 }
 
-function openCrudeOptions(positions) {
+function openCrudeOptions(positions, extra = {}) {
   const out = [];
+  const futEntry = Number(extra.futEntry);
   for (const pos of positions || []) {
     const symbol = String(pos.tradingsymbol || pos.tradingSymbol || '');
     if (!/CRUDEOILM/i.test(symbol) || !/(CE|PE)$/i.test(symbol)) continue;
     const qty = Number(pos.netqty || pos.netQty || pos.quantity);
     if (!qty) continue;
-    const entry = Number(pos.avgnetprice || pos.buyavgprice || pos.avgPrice);
+    const entry = Number(pos.avgnetprice || pos.buyavgprice || pos.avgPrice || pos.netprice);
     if (!(entry > 0)) continue;
     out.push({
       instrument: symbol,
       symboltoken: String(pos.symboltoken || ''),
       exchange: 'MCX',
-      side: qty > 0 ? 'L' : 'S',
+      side: /PE$/i.test(symbol) ? 'S' : 'L',
       qty: 1,
       entry,
       stop: Math.max(1, entry - 20),
       target: entry + 25,
+      futEntry: futEntry > 0 ? futEntry : null,
+      rule: extra.rule || null,
       broker: 'angel',
       adopted: true,
     });

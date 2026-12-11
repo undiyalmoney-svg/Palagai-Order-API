@@ -323,6 +323,7 @@ test('expired Angel JWT asks for TOTP instead of hiding as no future', async () 
 test('scratch at −10 sells the option and records lastExit', async () => {
   const now = new Date('2026-12-10T15:20:00+05:30');
   const placed = [];
+  let open = true;
   worker.setAccountLookup(() => ({ apiKey: 'k', jwtToken: 'j', clientcode: 'A1' }));
   worker.setClient({
     searchScrip: async () => SCRIPS,
@@ -335,10 +336,11 @@ test('scratch at −10 sells the option and records lastExit', async () => {
     getLtp: async () => 140,
     placeOrder: async (_a, fields) => {
       placed.push(fields);
+      if (fields.transactiontype === 'SELL' && fields.ordertype === 'MARKET') open = false;
       return { uniqueorderid: `u-${placed.length}`, orderid: `o-${placed.length}` };
     },
     cancelOrder: async () => ({}),
-    getPositions: async () => [{ tradingsymbol: 'CRUDEOILM26DEC5400CE', netqty: 10 }],
+    getPositions: async () => (open ? [{ tradingsymbol: 'CRUDEOILM26DEC5400CE', netqty: 10 }] : []),
   });
   store.save({
     ...store.empty('2026-12-10'),
@@ -426,6 +428,57 @@ test('in-trade tick writes an exit debate and holds when Judge does not flatten'
   assert.match(state.lastMessage, /Judge:/);
 });
 
+test('a green Crude Mini PE does not flatten while FUT is not at TP', async () => {
+  const now = new Date('2026-12-11T11:32:00+05:30');
+  const placed = [];
+  worker.setAccountLookup(() => ({ apiKey: 'k', jwtToken: 'j', clientcode: 'A1' }));
+  worker.setClient({
+    searchScrip: async () => SCRIPS,
+    getCandleData: async () => [
+      ['2026-12-11T11:20:00+05:30', 7350, 7355, 7340, 7349, 1],
+      ['2026-12-11T11:25:00+05:30', 7349, 7352, 7338, 7340, 1],
+    ],
+    getRms: async () => ({ availablecash: 12140 }),
+    getLtp: async (_a, _e, token) => (String(token) === '99' ? 7340 : 153.25),
+    placeOrder: async (_a, fields) => {
+      placed.push(fields);
+      return { uniqueorderid: `u-${placed.length}`, orderid: `o-${placed.length}` };
+    },
+    cancelOrder: async () => ({}),
+    getPositions: async () => [
+      {
+        tradingsymbol: 'CRUDEOILM16DEC267300PE',
+        symboltoken: '586385',
+        netqty: '10',
+        avgnetprice: '124.95',
+        producttype: 'INTRADAY',
+      },
+    ],
+  });
+  store.save({
+    ...store.empty('2026-12-11'),
+    enabled: true,
+    accountId: 'mine',
+    pending: { dir: -1, sig: 7349, signalT: '11:25', rule: 'pdhl' },
+    lastExit: {
+      reason: 'TARGET',
+      pts: 27.75,
+      instrument: 'CRUDEOILM16DEC267300PE',
+      at: '2026-12-11T06:00:08.826Z',
+    },
+  });
+  await worker.tick(now);
+  assert.equal(placed.length, 0);
+  const state = store.load(now);
+  assert.equal(state.fills.length, 1);
+  assert.equal(state.fills[0].instrument, 'CRUDEOILM16DEC267300PE');
+  assert.equal(state.fills[0].side, 'S');
+  assert.equal(state.fills[0].futEntry, 7349);
+  assert.equal(state.pending, null);
+  assert.equal(state.debate.phase, 'exit');
+  assert.equal(state.debate.judge.flatten, false);
+});
+
 test('adopts a live Angel Crude Mini CE when fills were cleared without a sell', async () => {
   const now = new Date('2026-12-10T18:40:00+05:30');
   const placed = [];
@@ -507,10 +560,11 @@ test('does not book the same Crude Mini CE loss twice when Angel qty is slow to 
   });
   await worker.tick(now);
   const afterFirst = store.load(now);
-  assert.equal(afterFirst.fills.length, 0);
-  const firstNet = afterFirst.dayNetPts;
+  assert.equal(afterFirst.fills.length, 1);
+  assert.equal(afterFirst.dayNetPts, 0);
   await worker.tick(new Date('2026-12-10T21:00:10+05:30'));
   const afterSecond = store.load(now);
-  assert.equal(afterSecond.dayNetPts, firstNet);
+  assert.equal(afterSecond.fills.length, 1);
+  assert.equal(afterSecond.dayNetPts, 0);
   assert.ok(placed.length >= 1);
 });

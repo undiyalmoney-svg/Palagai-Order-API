@@ -128,7 +128,11 @@ async function loadTape(account, now) {
       candleCache = { bucket, token: String(fut.symboltoken), candles };
     } catch (err) {
       const mapped = client.fromAxios ? client.fromAxios(err) : err;
-      if (!(candleCache.candles || []).length || candleCache.token !== String(fut.symboltoken)) throw mapped;
+      const cached = (candleCache.candles || []).length && candleCache.token === String(fut.symboltoken);
+      if (!cached) {
+        const spot = (await api.getLtp(account, 'MCX', fut.symboltoken)) || null;
+        return { found, fut, bars: [], spot };
+      }
       if (!(mapped.code === 'RATE' || mapped.code === 'HTTP403' || /rate limit|HTTP 403/i.test(mapped.message || ''))) {
         throw mapped;
       }
@@ -238,7 +242,8 @@ async function tickExits(account, state, now) {
     learn: state.learn,
   });
   state.debate = debate;
-  const hardFloor = last <= fill.stop || last >= fill.target || decision.reason === 'EOD' || decision.reason === 'SL';
+  const optionFloor = last > 0 && last <= Math.max(1, Number(fill.entry) - SL_PTS);
+  const hardFloor = optionFloor || decision.reason === 'EOD' || decision.reason === 'SL';
   const flatten = debate.judge.flatten === true || hardFloor;
   if (!flatten) {
     state.lastMessage = `${debate.scout.why} Skeptic: ${(debate.skeptic.why || []).join(' ')} Judge: ${debate.judge.why}`;
@@ -253,6 +258,15 @@ async function tickExits(account, state, now) {
       }
       if (fill.slOrderId) await api.cancelOrder(account, fill.slOrderId, 'STOPLOSS').catch(() => null);
       await api.placeOrder(account, orders.exitFields({ tradingSymbol: fill.instrument, symboltoken: fill.symboltoken }));
+      const still =
+        typeof api.getPositions === 'function'
+          ? orders.signedQty(await api.getPositions(account).catch(() => []), fill.instrument)
+          : 0;
+      if (still) {
+        state.lastError = `Angel still open ${fill.instrument}. Flatten retry.`;
+        state.lastMessage = state.lastError;
+        return state;
+      }
       const pts = last - fill.entry;
       const already = fill.adopted === true && state.lastExit?.instrument === fill.instrument;
       if (!already) {
@@ -281,10 +295,10 @@ async function tickExits(account, state, now) {
 
 async function tick(now = new Date()) {
   if (busy) return;
-  if (Date.now() < pauseUntil) return;
   let state = store.load(now);
   if (!state.enabled && !(state.fills || []).length) return;
   busy = true;
+  const hunting = Date.now() >= pauseUntil;
   try {
     const account = lookupAccount(state.accountId);
     state.sessionOk = !!account;
@@ -298,14 +312,36 @@ async function tick(now = new Date()) {
     }
     if (!(state.fills || []).length && typeof api.getPositions === 'function') {
       const positions = await api.getPositions(account).catch(() => []);
-      const open = orders.openCrudeOptions(positions);
-      if (open[0]) state.fills = [open[0]];
+      const hint = Number(state.pending?.sig);
+      const open = orders.openCrudeOptions(positions, {
+        futEntry: hint,
+        rule: state.pending?.rule || state.lastExit?.rule,
+      });
+      if (open[0]) {
+        if (!(Number(open[0].futEntry) > 0) && typeof api.getLtp === 'function') {
+          try {
+            const tape = await loadTape(account, now);
+            state.fut = tape.fut;
+            if (tape.spot > 0) open[0].futEntry = tape.spot;
+          } catch {
+            /* hunt tape can wait; hold the option */
+          }
+        }
+        open[0].signalT = state.pending?.signalT || state.lastExit?.signalT || null;
+        state.fills = [open[0]];
+        state.pending = null;
+      }
     }
     if ((state.fills || []).length) {
       state = await tickExits(account, state, now);
       state.lastTick = new Date(now).toISOString();
       store.save(state);
       if ((state.fills || []).length || !state.enabled) return;
+    }
+    if (!hunting) {
+      state.lastTick = new Date(now).toISOString();
+      store.save(state);
+      return;
     }
     const cash = await readCash(account);
     if (cash != null) state.cashRs = cash;
