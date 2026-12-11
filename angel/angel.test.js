@@ -69,6 +69,17 @@ test('Angel 429 becomes a rate-limit wait, not TOTP', () => {
   assert.equal(mapped.code, 'RATE');
 });
 
+test('Angel candle 403 access-rate is a wait, not reconnect', () => {
+  const mapped = client.fromAxios({
+    message: 'Request failed with status code 403',
+    response: { status: 403, data: 'Access denied because of exceeding access rate' },
+  });
+  assert.match(mapped.message, /rate limit/);
+  assert.equal(mapped.code, 'RATE');
+  assert.equal(mapped.backoffMs, 60_000);
+  assert.equal(client.isSessionDead(mapped), false);
+});
+
 test('saved credentials mean TOTP-only on later logins', () => {
   const raw = store.empty();
   raw.accounts.mine.apiKey = 'k';

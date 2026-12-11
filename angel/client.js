@@ -53,10 +53,10 @@ function fromAxios(err) {
     next.dead = true;
     return next;
   }
-  if (status === 429 || /too many requests/i.test(text)) {
-    const next = new Error('Angel One rate limit. Waiting, then retry.');
+  if (status === 429 || /too many requests|exceeding access rate/i.test(text)) {
+    const next = new Error('Angel One rate limit. Waiting 1 min, then retry.');
     next.code = 'RATE';
-    next.backoffMs = 30_000;
+    next.backoffMs = 60_000;
     return next;
   }
   if (status === 403 || status === 401 || /status code 403/i.test(text)) {

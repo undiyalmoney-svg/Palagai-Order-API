@@ -97,7 +97,7 @@ function istStamp(d) {
 
 function istRange(now = new Date()) {
   return {
-    fromdate: istStamp(new Date(now.getTime() - 5 * 86400000)),
+    fromdate: istStamp(new Date(now.getTime() - 2 * 86400000)),
     todate: istStamp(now),
   };
 }
@@ -117,14 +117,22 @@ async function loadTape(account, now) {
   const bucket = fiveMinBucket(now);
   if (candleCache.bucket !== bucket || candleCache.token !== String(fut.symboltoken)) {
     const range = istRange(now);
-    const candles = await api.getCandleData(account, {
-      exchange: 'MCX',
-      symboltoken: fut.symboltoken,
-      interval: 'FIVE_MINUTE',
-      fromdate: range.fromdate,
-      todate: range.todate,
-    });
-    candleCache = { bucket, token: String(fut.symboltoken), candles };
+    try {
+      const candles = await api.getCandleData(account, {
+        exchange: 'MCX',
+        symboltoken: fut.symboltoken,
+        interval: 'FIVE_MINUTE',
+        fromdate: range.fromdate,
+        todate: range.todate,
+      });
+      candleCache = { bucket, token: String(fut.symboltoken), candles };
+    } catch (err) {
+      const mapped = client.fromAxios ? client.fromAxios(err) : err;
+      if (!(candleCache.candles || []).length || candleCache.token !== String(fut.symboltoken)) throw mapped;
+      if (!(mapped.code === 'RATE' || mapped.code === 'HTTP403' || /rate limit|HTTP 403/i.test(mapped.message || ''))) {
+        throw mapped;
+      }
+    }
   }
   const spot = (await api.getLtp(account, 'MCX', fut.symboltoken)) || null;
   return { found, fut, bars: barsFromAngel(candleCache.candles), spot };
@@ -365,7 +373,7 @@ async function tick(now = new Date()) {
       next.sessionOk = false;
       next.debate = totpDebate();
     }
-    const wait = Number(mapped.backoffMs) || (/rate limit|HTTP 403|too many requests/i.test(next.lastError) ? 30_000 : 0);
+    const wait = Number(mapped.backoffMs) || (/rate limit|HTTP 403|too many requests|exceeding access rate/i.test(next.lastError) ? 60_000 : 0);
     if (wait > 0) pauseUntil = Date.now() + wait;
     next.lastTick = new Date(now).toISOString();
     store.save(next);
