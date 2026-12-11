@@ -65,18 +65,26 @@ function slFields(option, stop) {
   };
 }
 
-function exitFields(option) {
+function tickPx(px) {
+  const n = Number(px);
+  if (!(n > 0)) return null;
+  return (Math.round(n * 10) / 10).toFixed(1);
+}
+
+function exitFields(option, lastPx) {
   if (!option?.tradingSymbol || !option?.symboltoken) return null;
+  const px = tickPx(Math.max(1, Number(lastPx) - 1));
+  const limit = !!px;
   return {
     variety: 'NORMAL',
     tradingsymbol: option.tradingSymbol,
     symboltoken: String(option.symboltoken),
     transactiontype: 'SELL',
     exchange: 'MCX',
-    ordertype: 'MARKET',
+    ordertype: limit ? 'LIMIT' : 'MARKET',
     producttype: 'INTRADAY',
     duration: 'DAY',
-    price: '0',
+    price: limit ? px : '0',
     quantity: String(qtyOf()),
     uniqueorderid: randomUUID(),
   };

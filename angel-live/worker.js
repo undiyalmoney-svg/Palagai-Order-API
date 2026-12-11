@@ -292,7 +292,10 @@ async function tickExits(account, state, now) {
         return state;
       }
       if (fill.slOrderId) await api.cancelOrder(account, fill.slOrderId, 'STOPLOSS').catch(() => null);
-      await api.placeOrder(account, orders.exitFields({ tradingSymbol: fill.instrument, symboltoken: fill.symboltoken }));
+      await api.placeOrder(
+        account,
+        orders.exitFields({ tradingSymbol: fill.instrument, symboltoken: fill.symboltoken }, last),
+      );
       let still = qty;
       try {
         still = orders.signedQty(await readPositions(account), fill.instrument);

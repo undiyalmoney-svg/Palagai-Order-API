@@ -88,6 +88,10 @@ test('Angel tickets are 1 lot MCX INTRADAY, never Kite fields', () => {
   assert.equal(sl.variety, 'STOPLOSS');
   assert.equal(sl.quantity, '10');
   assert.equal(sl.triggerprice, '130');
+  const exit = orders.exitFields(option, 148.3);
+  assert.equal(exit.ordertype, 'LIMIT');
+  assert.equal(exit.transactiontype, 'SELL');
+  assert.equal(exit.price, '147.3');
 });
 
 test('Kite paper-live overlay is empty — Crude Mini live is Angel One', () => {
@@ -336,7 +340,7 @@ test('scratch at −10 sells the option and records lastExit', async () => {
     getLtp: async () => 140,
     placeOrder: async (_a, fields) => {
       placed.push(fields);
-      if (fields.transactiontype === 'SELL' && fields.ordertype === 'MARKET') open = false;
+      if (fields.transactiontype === 'SELL' && fields.variety !== 'STOPLOSS') open = false;
       return { uniqueorderid: `u-${placed.length}`, orderid: `o-${placed.length}` };
     },
     cancelOrder: async () => ({}),
@@ -363,8 +367,9 @@ test('scratch at −10 sells the option and records lastExit', async () => {
     ],
   });
   await worker.tick(now);
-  const sell = placed.find((p) => p.transactiontype === 'SELL' && p.ordertype === 'MARKET');
-  assert.ok(sell, 'expected MARKET SELL flatten');
+  const sell = placed.find((p) => p.transactiontype === 'SELL' && p.variety !== 'STOPLOSS');
+  assert.ok(sell, 'expected SELL flatten');
+  assert.equal(sell.ordertype, 'LIMIT');
   assert.equal(sell.quantity, '10');
   const state = store.load(now);
   assert.equal(state.fills.length, 0);
@@ -443,7 +448,7 @@ test('takes option TP on a green Crude Mini PE even if FUT is short of +25', asy
     getLtp: async (_a, _e, token) => (String(token) === '99' ? 7340 : 153.25),
     placeOrder: async (_a, fields) => {
       placed.push(fields);
-      if (fields.transactiontype === 'SELL' && fields.ordertype === 'MARKET') open = false;
+      if (fields.transactiontype === 'SELL' && fields.variety !== 'STOPLOSS') open = false;
       return { uniqueorderid: `u-${placed.length}`, orderid: `o-${placed.length}` };
     },
     cancelOrder: async () => ({}),
@@ -473,8 +478,9 @@ test('takes option TP on a green Crude Mini PE even if FUT is short of +25', asy
     },
   });
   await worker.tick(now);
-  const sell = placed.find((p) => p.transactiontype === 'SELL' && p.ordertype === 'MARKET');
-  assert.ok(sell, 'expected MARKET SELL to take option TP');
+  const sell = placed.find((p) => p.transactiontype === 'SELL' && p.variety !== 'STOPLOSS');
+  assert.ok(sell, 'expected SELL to take option TP');
+  assert.equal(sell.ordertype, 'LIMIT');
   assert.equal(sell.tradingsymbol, 'CRUDEOILM16DEC267300PE');
   const state = store.load(now);
   assert.equal(state.fills.length, 0);
@@ -495,7 +501,7 @@ test('retries a ghost flatten while Angel still holds the PE', async () => {
     getLtp: async (_a, _e, token) => (String(token) === '99' ? 7360 : 145.3),
     placeOrder: async (_a, fields) => {
       placed.push(fields);
-      if (fields.transactiontype === 'SELL' && fields.ordertype === 'MARKET') open = false;
+      if (fields.transactiontype === 'SELL' && fields.variety !== 'STOPLOSS') open = false;
       return { uniqueorderid: `u-${placed.length}`, orderid: `o-${placed.length}` };
     },
     cancelOrder: async () => ({}),
@@ -540,8 +546,9 @@ test('retries a ghost flatten while Angel still holds the PE', async () => {
     },
   });
   await worker.tick(now);
-  const sell = placed.find((p) => p.transactiontype === 'SELL' && p.ordertype === 'MARKET');
-  assert.ok(sell, 'expected MARKET SELL retry after ghost scratch');
+  const sell = placed.find((p) => p.transactiontype === 'SELL' && p.variety !== 'STOPLOSS');
+  assert.ok(sell, 'expected SELL retry after ghost scratch');
+  assert.equal(sell.ordertype, 'LIMIT');
   const state = store.load(now);
   assert.equal(state.fills.length, 0);
 });

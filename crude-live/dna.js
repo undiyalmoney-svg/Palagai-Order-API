@@ -40,7 +40,7 @@ const DNA = {
   tickSize: 1,
 };
 
-const ENGINE_VERSION = '1.3.186-take';
+const ENGINE_VERSION = '1.3.187-sqoff';
 
 function toMin(hhmm) {
   const [h, m] = String(hhmm || '').split(':').map(Number);
