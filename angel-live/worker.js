@@ -210,6 +210,19 @@ async function placeEntry(account, state, picked, tape, now) {
   return state;
 }
 
+function repairFill(fill, state, tapeSpot) {
+  if (!fill) return fill;
+  if (/PE$/i.test(fill.instrument)) fill.side = 'S';
+  else if (/CE$/i.test(fill.instrument)) fill.side = 'L';
+  if (!(Number(fill.futEntry) > 0)) {
+    const hint = Number(state.pending?.sig);
+    if (hint > 1000) fill.futEntry = hint;
+    else if (Number(tapeSpot) > 1000) fill.futEntry = Number(tapeSpot);
+  }
+  if (!fill.rule) fill.rule = state.pending?.rule || state.lastExit?.rule || null;
+  return fill;
+}
+
 async function tickExits(account, state, now) {
   const fill = (state.fills || [])[0];
   if (!fill) return state;
@@ -227,6 +240,8 @@ async function tickExits(account, state, now) {
   } catch {
     smellBar = null;
   }
+  repairFill(fill, state, futLast);
+  state.fills[0] = fill;
   const decision = scan.decideExit({
     fill,
     lastPx: last,

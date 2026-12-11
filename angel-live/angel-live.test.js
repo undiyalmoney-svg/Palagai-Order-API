@@ -479,6 +479,68 @@ test('a green Crude Mini PE does not flatten while FUT is not at TP', async () =
   assert.equal(state.debate.judge.flatten, false);
 });
 
+test('repairs a ghost-adopted PE so option premium cannot flatten it', async () => {
+  const now = new Date('2026-12-11T11:36:00+05:30');
+  const placed = [];
+  worker.setAccountLookup(() => ({ apiKey: 'k', jwtToken: 'j', clientcode: 'A1' }));
+  worker.setClient({
+    searchScrip: async () => SCRIPS,
+    getCandleData: async () => [
+      ['2026-12-11T11:25:00+05:30', 7349, 7352, 7338, 7340, 1],
+      ['2026-12-11T11:30:00+05:30', 7340, 7344, 7336, 7341, 1],
+    ],
+    getRms: async () => ({ availablecash: 12140 }),
+    getLtp: async (_a, _e, token) => (String(token) === '99' ? 7341 : 153.25),
+    placeOrder: async (_a, fields) => {
+      placed.push(fields);
+      return { uniqueorderid: `u-${placed.length}`, orderid: `o-${placed.length}` };
+    },
+    cancelOrder: async () => ({}),
+    getPositions: async () => [
+      {
+        tradingsymbol: 'CRUDEOILM16DEC267300PE',
+        symboltoken: '586385',
+        netqty: '10',
+        avgnetprice: '124.95',
+        producttype: 'INTRADAY',
+      },
+    ],
+  });
+  store.save({
+    ...store.empty('2026-12-11'),
+    enabled: true,
+    accountId: 'mine',
+    fills: [
+      {
+        instrument: 'CRUDEOILM16DEC267300PE',
+        symboltoken: '586385',
+        exchange: 'MCX',
+        side: 'L',
+        qty: 1,
+        entry: 124.95,
+        stop: 104.95,
+        target: 149.95,
+        broker: 'angel',
+        adopted: true,
+      },
+    ],
+    lastExit: {
+      reason: 'TARGET',
+      pts: 25.2,
+      rule: 'pdhl',
+      instrument: 'CRUDEOILM16DEC267300PE',
+      at: '2026-12-11T06:05:29.909Z',
+    },
+  });
+  await worker.tick(now);
+  assert.equal(placed.length, 0);
+  const state = store.load(now);
+  assert.equal(state.fills.length, 1);
+  assert.equal(state.fills[0].side, 'S');
+  assert.equal(state.fills[0].futEntry, 7341);
+  assert.equal(state.debate.judge.flatten, false);
+});
+
 test('adopts a live Angel Crude Mini CE when fills were cleared without a sell', async () => {
   const now = new Date('2026-12-10T18:40:00+05:30');
   const placed = [];
