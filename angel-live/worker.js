@@ -223,12 +223,30 @@ function repairFill(fill, state, tapeSpot) {
   return fill;
 }
 
+async function readPositions(account) {
+  if (typeof api.getPositions !== 'function') return [];
+  return api.getPositions(account);
+}
+
+function unfinishedExit(fill, state) {
+  return (
+    fill?.adopted === true &&
+    state.lastExit?.instrument === fill.instrument &&
+    /^(TARGET|SCRATCH|SL|EOD)$/.test(String(state.lastExit?.reason || ''))
+  );
+}
+
 async function tickExits(account, state, now) {
   const fill = (state.fills || [])[0];
   if (!fill) return state;
-  const positions =
-    typeof api.getPositions === 'function' ? await api.getPositions(account).catch(() => []) : [];
-  const qty = orders.signedQty(positions, fill.instrument);
+  let posKnown = true;
+  let positions = [];
+  try {
+    positions = await readPositions(account);
+  } catch {
+    posKnown = false;
+  }
+  const qty = posKnown ? orders.signedQty(positions, fill.instrument) : 1;
   const last = (await api.getLtp(account, 'MCX', fill.symboltoken)) || fill.entry;
   let smellBar = null;
   let futLast = null;
@@ -259,25 +277,28 @@ async function tickExits(account, state, now) {
   });
   state.debate = debate;
   const optionFloor = last > 0 && last <= Math.max(1, Number(fill.entry) - SL_PTS);
-  const hardFloor = optionFloor || decision.reason === 'EOD' || decision.reason === 'SL';
-  const flatten = debate.judge.flatten === true || hardFloor;
+  const optionTp = last > 0 && Number(fill.target) > 0 && last >= Number(fill.target);
+  const hardFloor = optionFloor || optionTp || decision.reason === 'EOD' || decision.reason === 'SL';
+  const flatten = debate.judge.flatten === true || hardFloor || unfinishedExit(fill, state);
   if (!flatten) {
     state.lastMessage = `${debate.scout.why} Skeptic: ${(debate.skeptic.why || []).join(' ')} Judge: ${debate.judge.why}`;
     return state;
   }
   if (flatten) {
     try {
-      if (!qty) {
+      if (posKnown && !qty) {
         state.fills = [];
         state.lastMessage = `Angel flat on ${fill.instrument}.`;
         return state;
       }
       if (fill.slOrderId) await api.cancelOrder(account, fill.slOrderId, 'STOPLOSS').catch(() => null);
       await api.placeOrder(account, orders.exitFields({ tradingSymbol: fill.instrument, symboltoken: fill.symboltoken }));
-      const still =
-        typeof api.getPositions === 'function'
-          ? orders.signedQty(await api.getPositions(account).catch(() => []), fill.instrument)
-          : 0;
+      let still = qty;
+      try {
+        still = orders.signedQty(await readPositions(account), fill.instrument);
+      } catch {
+        still = qty || 1;
+      }
       if (still) {
         state.lastError = `Angel still open ${fill.instrument}. Flatten retry.`;
         state.lastMessage = state.lastError;

@@ -92,6 +92,9 @@ function decideExit({ fill, lastPx, now, smellBar = null, futLast = null }) {
     if (pts <= -DNA.stopPts) return { action: 'flatten', reason: 'SL' };
     if (pts <= -DNA.scratchPts) return { action: 'flatten', reason: 'SCRATCH' };
     if (pts >= DNA.targetPts) return { action: 'flatten', reason: 'TARGET' };
+    if (last > 0 && last >= Number(fill.target)) {
+      return { action: 'flatten', reason: 'TARGET' };
+    }
     if (last > 0 && last <= Math.max(1, Number(fill.entry) - DNA.stopPts)) {
       return { action: 'flatten', reason: 'SL' };
     }

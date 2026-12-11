@@ -259,6 +259,14 @@ test('option premium dip does not scratch while the Crude Mini future is still i
     now: istAt('2026-12-10', '15:00'),
   });
   assert.equal(hold.action, 'hold');
+  const optionTp = scan.decideExit({
+    fill,
+    lastPx: 146,
+    futLast: 7622,
+    now: istAt('2026-12-10', '15:00'),
+  });
+  assert.equal(optionTp.action, 'flatten');
+  assert.equal(optionTp.reason, 'TARGET');
   const tp = scan.decideExit({
     fill,
     lastPx: 108,

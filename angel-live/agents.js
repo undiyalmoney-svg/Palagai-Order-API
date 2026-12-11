@@ -263,6 +263,10 @@ function skepticExit({ scout: sc, fill, lastPx, futLast }) {
   }
   if (sc?.rule === 'SMELL') why.push('First bar can be noise. Wait for scratch or SL.');
   if (sc?.rule === 'SCRATCH' && pts > -DNA.scratchPts) why.push('Not −10 yet. Hold.');
+  const prem = Number(lastPx) - Number(fill?.entry);
+  if (sc?.rule === 'TARGET' && prem >= DNA.targetPts) {
+    return { veto: false, why: ['Option at TP. Take the premium.'] };
+  }
   if (sc?.rule === 'TARGET' && pts < DNA.targetPts) why.push('Not +25 yet. Hold.');
   if (sc?.rule === 'HOLD' && pts > 0 && pts < DNA.targetPts) {
     why.push(`Green +${pts} but TP is +25. Don't early-take.`);
