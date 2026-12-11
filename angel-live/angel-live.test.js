@@ -745,6 +745,58 @@ test('retries a ghost flatten while Angel still holds the PE', async () => {
   assert.equal(state.fills.length, 0);
 });
 
+test('drops a Hold ticket when Angel One already has no lot', async () => {
+  const now = new Date('2026-12-11T17:25:00+05:30');
+  const placed = [];
+  worker.setAccountLookup(() => ({ apiKey: 'k', jwtToken: 'j', clientcode: 'A1' }));
+  worker.setClient({
+    searchScrip: async () => SCRIPS,
+    getCandleData: async () => [['2026-12-11T17:20:00+05:30', 7210, 7220, 7200, 7215, 1]],
+    getRms: async () => ({ availablecash: 13431 }),
+    getLtp: async (_a, _e, token) => (String(token) === '99' ? 7206 : 130),
+    placeOrder: async (_a, fields) => {
+      placed.push(fields);
+      return { uniqueorderid: `u-${placed.length}`, orderid: `o-${placed.length}` };
+    },
+    cancelOrder: async () => ({}),
+    getPositions: async () => [
+      {
+        tradingsymbol: 'CRUDEOILM16DEC267050PE',
+        symboltoken: '1',
+        netqty: '0',
+        buyqty: '20',
+        sellqty: '20',
+        avgnetprice: '0.0',
+        producttype: 'INTRADAY',
+      },
+    ],
+  });
+  store.save({
+    ...store.empty('2026-12-11'),
+    enabled: true,
+    accountId: 'mine',
+    fills: [
+      {
+        instrument: 'CRUDEOILM16DEC267050PE',
+        symboltoken: '1',
+        exchange: 'MCX',
+        side: 'S',
+        qty: 1,
+        entry: 126.6,
+        stop: 106.6,
+        target: 151.6,
+        futEntry: 7215,
+        broker: 'angel',
+      },
+    ],
+  });
+  await worker.tick(now);
+  assert.equal(placed.length, 0);
+  const state = store.load(now);
+  assert.equal(state.fills.length, 0);
+  assert.doesNotMatch(String(state.lastMessage || ''), /Hold 1 lot/);
+});
+
 test('holds a PE below option TP when FUT is not at an exit', async () => {
   const now = new Date('2026-12-11T11:40:00+05:30');
   const placed = [];

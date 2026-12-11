@@ -264,6 +264,11 @@ async function tickExits(account, state, now) {
     posKnown = false;
   }
   const qty = posKnown ? orders.signedQty(positions, fill.instrument) : 1;
+  if (posKnown && !qty) {
+    state.fills = [];
+    state.lastMessage = `Angel One is flat on ${fill.instrument}. No live lot. Hunt the next 5m close.`;
+    return state;
+  }
   const last = (await api.getLtp(account, 'MCX', fill.symboltoken)) || fill.entry;
   let smellBar = null;
   let futLast = null;
