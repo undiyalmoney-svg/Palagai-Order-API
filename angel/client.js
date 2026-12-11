@@ -10,6 +10,8 @@ function headers(apiKey, jwt) {
   const h = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
+    'User-Agent':
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
     'X-UserType': 'USER',
     'X-SourceID': 'WEB',
     'X-ClientLocalIP': '127.0.0.1',
@@ -34,6 +36,45 @@ function isSessionDead(bodyOrErr) {
   return /invalid token|ag8001|ag8003|session expired|enter totp/i.test(bits);
 }
 
+function bodyText(body) {
+  if (body == null) return '';
+  if (typeof body === 'string') return body;
+  if (Buffer.isBuffer(body)) return body.toString('utf8');
+  return [body.message, body.errorcode, body.error, body.status].map((x) => String(x || '')).join(' ');
+}
+
+function fromAxios(err) {
+  const status = Number(err?.response?.status || err?.status || 0);
+  const body = err?.response?.data;
+  const text = `${err?.message || ''} ${bodyText(body)}`;
+  if (isSessionDead(err) || isSessionDead(body) || isSessionDead(text)) {
+    const next = new Error('Angel One session expired. Enter TOTP.');
+    next.code = 'AG8001';
+    next.dead = true;
+    return next;
+  }
+  if (status === 429 || /too many requests/i.test(text)) {
+    const next = new Error('Angel One rate limit. Waiting, then retry.');
+    next.code = 'RATE';
+    next.backoffMs = 30_000;
+    return next;
+  }
+  if (status === 403 || status === 401 || /status code 403/i.test(text)) {
+    const next = new Error(
+      'Angel One refused the request (HTTP 403). Waiting, then retry. If it stays, reconnect Angel One.',
+    );
+    next.code = 'HTTP403';
+    next.backoffMs = 30_000;
+    return next;
+  }
+  if (body && typeof body === 'object' && (body.message || body.errorcode)) {
+    const next = new Error(body.message || body.errorcode);
+    next.code = body.errorcode || 'ANGEL';
+    return next;
+  }
+  return err;
+}
+
 function unwrap(res) {
   const body = res?.data || {};
   if (body.status === false || isSessionDead(body)) {
@@ -50,13 +91,7 @@ async function call(fn) {
   try {
     return await fn();
   } catch (err) {
-    const body = err.response?.data;
-    if (body) {
-      const next = new Error(body.message || body.errorcode || err.message);
-      next.code = body.errorcode || err.code;
-      throw next;
-    }
-    throw err;
+    throw fromAxios(err);
   }
 }
 
@@ -194,6 +229,7 @@ module.exports = {
   getPositions,
   totpCode,
   isSessionDead,
+  fromAxios,
   asRows,
   DROPLET_IP,
 };

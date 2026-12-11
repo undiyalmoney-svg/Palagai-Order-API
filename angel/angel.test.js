@@ -49,6 +49,26 @@ test('Invalid Token is a dead Angel session, not an empty scrip list', () => {
   assert.equal(client.isSessionDead({ message: 'Success' }), false);
 });
 
+test('HTTP 403 without a token body is not silent axios noise', () => {
+  const mapped = client.fromAxios({
+    message: 'Request failed with status code 403',
+    response: { status: 403, data: '<html>Access Denied</html>' },
+  });
+  assert.match(mapped.message, /HTTP 403/);
+  assert.equal(mapped.code, 'HTTP403');
+  assert.equal(mapped.backoffMs, 30_000);
+  assert.equal(client.isSessionDead(mapped), false);
+});
+
+test('Angel 429 becomes a rate-limit wait, not TOTP', () => {
+  const mapped = client.fromAxios({
+    message: 'Request failed with status code 429',
+    response: { status: 429, data: { message: 'Too many requests' } },
+  });
+  assert.match(mapped.message, /rate limit/);
+  assert.equal(mapped.code, 'RATE');
+});
+
 test('saved credentials mean TOTP-only on later logins', () => {
   const raw = store.empty();
   raw.accounts.mine.apiKey = 'k';

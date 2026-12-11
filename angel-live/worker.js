@@ -17,12 +17,23 @@ const agents = require('./agents');
 const TICK_MS = 8_000;
 const SL_PTS = 20;
 const TP_PTS = 25;
+const SCRIP_TTL_MS = 30 * 60_000;
 let timer = null;
 let busy = false;
 let api = client;
+let pauseUntil = 0;
+let scripCache = { at: 0, found: null, fut: null };
+let candleCache = { bucket: -1, token: '', candles: [] };
+
+function resetCaches() {
+  pauseUntil = 0;
+  scripCache = { at: 0, found: null, fut: null };
+  candleCache = { bucket: -1, token: '', candles: [] };
+}
 
 function setClient(next) {
   api = next || client;
+  resetCaches();
 }
 
 function connectedAccount(id) {
@@ -91,20 +102,32 @@ function istRange(now = new Date()) {
   };
 }
 
+function fiveMinBucket(now) {
+  return Math.floor(new Date(now).getTime() / 300_000);
+}
+
 async function loadTape(account, now) {
-  const found = await api.searchScrip(account, 'MCX', 'CRUDEOILM');
-  const fut = scrip.pickCrudeFut(found, now);
-  if (!fut) throw new Error('No live CRUDEOILM future on Angel One.');
-  const range = istRange(now);
-  const candles = await api.getCandleData(account, {
-    exchange: 'MCX',
-    symboltoken: fut.symboltoken,
-    interval: 'FIVE_MINUTE',
-    fromdate: range.fromdate,
-    todate: range.todate,
-  });
+  if (!scripCache.found || Date.now() - scripCache.at > SCRIP_TTL_MS) {
+    const found = await api.searchScrip(account, 'MCX', 'CRUDEOILM');
+    const fut = scrip.pickCrudeFut(found, now);
+    if (!fut) throw new Error('No live CRUDEOILM future on Angel One.');
+    scripCache = { at: Date.now(), found, fut };
+  }
+  const { found, fut } = scripCache;
+  const bucket = fiveMinBucket(now);
+  if (candleCache.bucket !== bucket || candleCache.token !== String(fut.symboltoken)) {
+    const range = istRange(now);
+    const candles = await api.getCandleData(account, {
+      exchange: 'MCX',
+      symboltoken: fut.symboltoken,
+      interval: 'FIVE_MINUTE',
+      fromdate: range.fromdate,
+      todate: range.todate,
+    });
+    candleCache = { bucket, token: String(fut.symboltoken), candles };
+  }
   const spot = (await api.getLtp(account, 'MCX', fut.symboltoken)) || null;
-  return { found, fut, bars: barsFromAngel(candles), spot };
+  return { found, fut, bars: barsFromAngel(candleCache.candles), spot };
 }
 
 async function readCash(account) {
@@ -250,6 +273,7 @@ async function tickExits(account, state, now) {
 
 async function tick(now = new Date()) {
   if (busy) return;
+  if (Date.now() < pauseUntil) return;
   let state = store.load(now);
   if (!state.enabled && !(state.fills || []).length) return;
   busy = true;
@@ -333,16 +357,19 @@ async function tick(now = new Date()) {
     store.save(state);
   } catch (err) {
     const next = store.load(now);
-    const dead = client.isSessionDead(err);
-    next.lastError = dead ? 'Angel One session expired. Enter TOTP.' : err.message || String(err);
-    next.lastMessage = dead ? 'Angel One session expired. Enter TOTP on Angel Connection.' : next.lastMessage;
+    const mapped = client.fromAxios ? client.fromAxios(err) : err;
+    const dead = client.isSessionDead(mapped) || mapped.dead === true;
+    next.lastError = dead ? 'Angel One session expired. Enter TOTP.' : mapped.message || err.message || String(err);
+    next.lastMessage = dead ? 'Angel One session expired. Enter TOTP on Angel Connection.' : next.lastError;
     if (dead) {
       next.sessionOk = false;
       next.debate = totpDebate();
     }
+    const wait = Number(mapped.backoffMs) || (/rate limit|HTTP 403|too many requests/i.test(next.lastError) ? 30_000 : 0);
+    if (wait > 0) pauseUntil = Date.now() + wait;
     next.lastTick = new Date(now).toISOString();
     store.save(next);
-    console.error('[angel-live]', err.message || err);
+    console.error('[angel-live]', next.lastError);
   } finally {
     busy = false;
   }
@@ -357,6 +384,7 @@ function start() {
 }
 
 async function kick() {
+  pauseUntil = 0;
   await tick();
 }
 

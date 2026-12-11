@@ -279,6 +279,27 @@ test('skips the live buy when cash cannot cover 1 lot CE/PE', async () => {
   assert.match(state.lastError, /Not buying the future/);
 });
 
+test('Angel HTTP 403 stays on the card and does not ask TOTP', async () => {
+  const now = new Date('2026-12-11T09:52:00+05:30');
+  const err = new Error('Request failed with status code 403');
+  err.response = { status: 403, data: '' };
+  worker.setAccountLookup(() => ({ apiKey: 'k', jwtToken: 'j', clientcode: 'A1' }));
+  worker.setClient({
+    searchScrip: async () => {
+      throw err;
+    },
+    getRms: async () => ({ availablecash: 13700 }),
+    getPositions: async () => [],
+  });
+  store.save({ ...store.empty('2026-12-11'), enabled: true, accountId: 'mine', sessionOk: true });
+  await worker.tick(now);
+  const state = store.load(now);
+  assert.match(state.lastError, /HTTP 403/);
+  assert.doesNotMatch(state.lastError || '', /TOTP/);
+  assert.equal(state.sessionOk, true);
+  assert.doesNotMatch(String(state.debate?.judge?.why || ''), /Enter TOTP/);
+});
+
 test('expired Angel JWT asks for TOTP instead of hiding as no future', async () => {
   const now = new Date('2026-12-10T13:10:00+05:30');
   worker.setAccountLookup(() => ({ apiKey: 'k', jwtToken: 'dead', clientcode: 'A1' }));
