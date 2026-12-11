@@ -153,6 +153,101 @@ function openCrudeOptions(positions, extra = {}) {
   return out;
 }
 
+const MCX_OPT = { tax: 0.0005, txn: 0.000418, stamp: 0.00003 };
+
+function round2(n) {
+  return Math.round(Number(n) * 100) / 100;
+}
+
+function ticketCharges(buyPrem, sellPrem, units, orderCount) {
+  const qty = Math.abs(Number(units) || 0);
+  const buy = Number(buyPrem);
+  const sell = Number(sellPrem);
+  if (!(qty > 0) || !(buy > 0)) {
+    return { brokerage: 0, gst: 0, ctt: 0, mcx: 0, stamp: 0, total: 0, gross: 0, net: 0 };
+  }
+  const closed = sell > 0;
+  const buyVal = buy * qty;
+  const sellVal = closed ? sell * qty : 0;
+  const turn = buyVal + sellVal;
+  const nOrd = Math.max(closed ? 2 : 1, Number(orderCount) || 0);
+  const brokerage = 20 * nOrd;
+  const ctt = MCX_OPT.tax * sellVal;
+  const mcx = MCX_OPT.txn * turn;
+  const sebi = (10 * turn) / 1e7;
+  const stamp = MCX_OPT.stamp * buyVal;
+  const gst = 0.18 * (brokerage + mcx + sebi);
+  const total = round2(brokerage + ctt + mcx + sebi + stamp + gst);
+  const gross = closed ? round2((sell - buy) * qty) : 0;
+  return {
+    brokerage: round2(brokerage),
+    gst: round2(gst),
+    ctt: round2(ctt),
+    mcx: round2(mcx),
+    stamp: round2(stamp),
+    total,
+    gross,
+    net: round2(gross - total),
+  };
+}
+
+function ticketsFromTrades(rows) {
+  const map = new Map();
+  for (const row of rows || []) {
+    const instrument = String(row.tradingsymbol || row.tradingSymbol || '');
+    if (!/CRUDEOILM/i.test(instrument) || !/(CE|PE)$/i.test(instrument)) continue;
+    const side = String(row.transactiontype || row.transactionType || '').toUpperCase();
+    const px = Number(row.fillprice || row.fillPrice || row.averageprice || row.avgPrice || row.price);
+    const q = Math.abs(Number(row.quantity || row.fillsize || row.filledshares || row.qty) || 0);
+    if (!(px > 0) || !(q > 0)) continue;
+    const cur = map.get(instrument) || {
+      instrument,
+      buyQty: 0,
+      buyVal: 0,
+      sellQty: 0,
+      sellVal: 0,
+      orders: new Set(),
+    };
+    if (side === 'BUY') {
+      cur.buyQty += q;
+      cur.buyVal += px * q;
+    } else if (side === 'SELL') {
+      cur.sellQty += q;
+      cur.sellVal += px * q;
+    } else continue;
+    const oid = row.orderid || row.orderId || row.uniqueorderid;
+    if (oid) cur.orders.add(String(oid));
+    map.set(instrument, cur);
+  }
+  return [...map.values()]
+    .map((cur) => {
+      const qty = cur.sellQty > 0 ? Math.min(cur.buyQty, cur.sellQty) : cur.buyQty;
+      const lots = lotsFromQty(qty);
+      const buy = cur.buyQty > 0 ? round2(cur.buyVal / cur.buyQty) : 0;
+      const sell = cur.sellQty > 0 ? round2(cur.sellVal / cur.sellQty) : 0;
+      const open = !(cur.sellQty > 0 && cur.sellQty >= cur.buyQty);
+      const fees = ticketCharges(buy, sell, qty, cur.orders.size);
+      return {
+        instrument: cur.instrument,
+        lots,
+        qty,
+        buy,
+        sell: sell || null,
+        open,
+        orders: cur.orders.size,
+        gross: fees.gross,
+        charges: fees.total,
+        net: open ? null : fees.net,
+        brokerage: fees.brokerage,
+        gst: fees.gst,
+        ctt: fees.ctt,
+        mcx: fees.mcx,
+        stamp: fees.stamp,
+      };
+    })
+    .sort((a, b) => String(a.instrument).localeCompare(String(b.instrument)));
+}
+
 module.exports = {
   qtyOf,
   lotsOf,
@@ -164,6 +259,8 @@ module.exports = {
   orderIdOf,
   signedQty,
   openCrudeOptions,
+  ticketsFromTrades,
+  ticketCharges,
   OPTION_LOT,
   MAX_LOTS,
   CHARGE_RS,

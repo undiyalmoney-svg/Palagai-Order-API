@@ -115,6 +115,80 @@ test('empty lots is 1; custom lots size BUY, SL and exit the same', () => {
   assert.equal(store.publicView(store.empty('2026-12-11')).lots, 1);
 });
 
+test('Angel trade book fills the Crude Mini blotter with every CE/PE ticket', () => {
+  const rows = [
+    { tradingsymbol: 'CRUDEOILM16DEC267100PE', transactiontype: 'BUY', fillprice: 133.95, quantity: 10, orderid: 'b1' },
+    { tradingsymbol: 'CRUDEOILM16DEC267100PE', transactiontype: 'SELL', fillprice: 145.35, quantity: 10, orderid: 's1' },
+    { tradingsymbol: 'CRUDEOILM16DEC267150PE', transactiontype: 'BUY', fillprice: 133.53, quantity: 20, orderid: 'b2' },
+    { tradingsymbol: 'CRUDEOILM16DEC267150PE', transactiontype: 'SELL', fillprice: 146.15, quantity: 20, orderid: 's2' },
+    { tradingsymbol: 'CRUDEOILM16DEC267200PE', transactiontype: 'BUY', fillprice: 134.22, quantity: 20, orderid: 'b3' },
+    { tradingsymbol: 'CRUDEOILM16DEC267200PE', transactiontype: 'SELL', fillprice: 144.82, quantity: 20, orderid: 's3' },
+    { tradingsymbol: 'CRUDEOILM16DEC267250PE', transactiontype: 'BUY', fillprice: 127.7, quantity: 10, orderid: 'b4' },
+    { tradingsymbol: 'CRUDEOILM16DEC267250PE', transactiontype: 'SELL', fillprice: 142.5, quantity: 10, orderid: 's4' },
+    { tradingsymbol: 'CRUDEOILM16DEC267300PE', transactiontype: 'BUY', fillprice: 124.95, quantity: 10, orderid: 'b5' },
+    { tradingsymbol: 'CRUDEOILM16DEC267300PE', transactiontype: 'SELL', fillprice: 140, quantity: 10, orderid: 's5' },
+  ];
+  const tickets = orders.ticketsFromTrades(rows);
+  assert.equal(tickets.length, 5);
+  assert.equal(tickets[0].instrument, 'CRUDEOILM16DEC267100PE');
+  assert.equal(tickets[0].lots, 1);
+  assert.equal(tickets[0].gross, 114);
+  assert.equal(tickets[1].lots, 2);
+  assert.equal(tickets[1].gross, 252.4);
+  assert.equal(tickets[2].gross, 212);
+  assert.equal(tickets[3].gross, 148);
+  assert.equal(tickets[4].gross, 150.5);
+  const gross = tickets.reduce((s, t) => s + t.gross, 0);
+  assert.equal(Math.round(gross * 10) / 10, 876.9);
+  assert.ok(tickets[0].charges > 40);
+  assert.ok(tickets[0].net < tickets[0].gross);
+  const view = store.publicView({ ...store.empty('2026-12-11'), tickets });
+  assert.equal(view.tickets.length, 5);
+});
+
+test('tick copies Angel trade book into public tickets', async () => {
+  const now = new Date('2026-12-09T10:16:00+05:30');
+  worker.setAccountLookup(() => ({ apiKey: 'k', jwtToken: 'j', clientcode: 'A1' }));
+  worker.setClient({
+    searchScrip: async () => SCRIPS,
+    getCandleData: async () => [
+      ['2026-12-08T10:00:00+05:30', 5200, 5250, 5180, 5220, 1],
+      ['2026-12-08T10:05:00+05:30', 5220, 5260, 5210, 5240, 1],
+      ['2026-12-08T11:00:00+05:30', 5240, 5280, 5230, 5260, 1],
+      ['2026-12-09T10:00:00+05:30', 5280, 5290, 5270, 5285, 1],
+      ['2026-12-09T10:05:00+05:30', 5285, 5310, 5280, 5300, 1],
+      ['2026-12-09T10:10:00+05:30', 5305, 5320, 5300, 5315, 1],
+    ],
+    getRms: async () => ({ availablecash: 13948 }),
+    getLtp: async () => 150,
+    placeOrder: async () => ({ uniqueorderid: 'u', orderid: 'o' }),
+    getPositions: async () => [],
+    getTradeBook: async () => [
+      {
+        tradingsymbol: 'CRUDEOILM16DEC267100PE',
+        transactiontype: 'BUY',
+        fillprice: 133.95,
+        quantity: 10,
+        orderid: 'b1',
+      },
+      {
+        tradingsymbol: 'CRUDEOILM16DEC267100PE',
+        transactiontype: 'SELL',
+        fillprice: 145.35,
+        quantity: 10,
+        orderid: 's1',
+      },
+    ],
+  });
+  store.save({ ...store.empty('2026-12-09'), enabled: true });
+  await worker.tick(now);
+  const view = store.publicView(store.load(now));
+  assert.equal(view.tickets.length, 1);
+  assert.equal(view.tickets[0].instrument, 'CRUDEOILM16DEC267100PE');
+  assert.equal(view.tickets[0].gross, 114);
+  assert.equal(view.tickets[0].lots, 1);
+});
+
 test('Kite paper-live overlay is empty — Crude Mini live is Angel One', () => {
   const off = paperStore.empty('2026-12-09');
   off.live = true;

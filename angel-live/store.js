@@ -36,6 +36,7 @@ function empty(date) {
     buy: '1 lot CE/PE',
     debate: null,
     lastExit: null,
+    tickets: [],
     learn: agents.emptyLearn(),
   };
 }
@@ -88,6 +89,7 @@ function load(now = new Date()) {
       learn: agents.normalizeLearn(raw.learn),
       debate: raw.debate && typeof raw.debate === 'object' ? raw.debate : null,
       lots: orders.lotsOf(raw.lots),
+      tickets: Array.isArray(raw.tickets) ? raw.tickets : [],
       lastExit: lastExitOf({
         lastExit: raw.lastExit && typeof raw.lastExit === 'object' ? raw.lastExit : null,
         learn: agents.normalizeLearn(raw.learn),
@@ -134,6 +136,7 @@ function publicView(state) {
     guaranteed: false,
     debate: s.debate || null,
     lastExit: lastExitOf(s),
+    tickets: Array.isArray(s.tickets) ? s.tickets : [],
     exitPlan: {
       slPts: DNA.stopPts,
       scratchPts: DNA.scratchPts,

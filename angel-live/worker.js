@@ -23,12 +23,14 @@ let busy = false;
 let api = client;
 let pauseUntil = 0;
 let flattenCoolUntil = 0;
+let ticketAt = 0;
 let scripCache = { at: 0, found: null, fut: null };
 let candleCache = { bucket: -1, token: '', candles: [] };
 
 function resetCaches() {
   pauseUntil = 0;
   flattenCoolUntil = 0;
+  ticketAt = 0;
   scripCache = { at: 0, found: null, fut: null };
   candleCache = { bucket: -1, token: '', candles: [] };
 }
@@ -239,6 +241,18 @@ function unfinishedExit(fill, state) {
   );
 }
 
+async function refreshTickets(account, state) {
+  if (typeof api.getTradeBook !== 'function') return state;
+  if (Date.now() - ticketAt < 30_000) return state;
+  try {
+    state.tickets = orders.ticketsFromTrades(await api.getTradeBook(account));
+  } catch {
+    /* keep the last blotter; hunt can continue */
+  }
+  ticketAt = Date.now();
+  return state;
+}
+
 async function tickExits(account, state, now) {
   const fill = (state.fills || [])[0];
   if (!fill) return state;
@@ -351,6 +365,8 @@ async function tickExits(account, state, now) {
         at: new Date(now).toISOString(),
       };
       state.fills = [];
+      ticketAt = 0;
+      state = await refreshTickets(account, state);
       state.lastMessage = already
         ? `Exit retry ${fill.instrument}. Not double-counting.`
         : `${agents.improveLine(state.learn)} Flattened ${fill.instrument} (${decision.reason || 'TP/SL'}).`;
@@ -378,6 +394,7 @@ async function tick(now = new Date()) {
       store.save(state);
       return;
     }
+    state = await refreshTickets(account, state);
     if (!(state.fills || []).length && typeof api.getPositions === 'function') {
       const positions = await api.getPositions(account).catch(() => []);
       const hint = Number(state.pending?.sig);
