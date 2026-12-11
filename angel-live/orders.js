@@ -156,7 +156,8 @@ function openCrudeOptions(positions, extra = {}) {
 const MCX_OPT = { tax: 0.0005, txn: 0.000418, stamp: 0.00003 };
 
 function round2(n) {
-  return Math.round(Number(n) * 100) / 100;
+  const x = Number(n);
+  return Math.round(x * 100 + (x >= 0 ? 1e-6 : -1e-6)) / 100;
 }
 
 function ticketCharges(buyPrem, sellPrem, units, orderCount) {
@@ -191,61 +192,111 @@ function ticketCharges(buyPrem, sellPrem, units, orderCount) {
   };
 }
 
+function fillQty(row) {
+  return Math.abs(Number(row.fillsize || row.quantity || row.filledshares || row.qty) || 0);
+}
+
+function fillPx(row) {
+  return Number(row.fillprice || row.fillPrice || row.averageprice || row.avgPrice || row.price);
+}
+
+function ticketOf(instrument, buy, sell, qty, orderCount, open) {
+  const lots = lotsFromQty(qty);
+  const fees = ticketCharges(buy, sell, qty, orderCount);
+  return {
+    instrument,
+    lots,
+    qty,
+    buy,
+    sell: open ? null : sell,
+    open,
+    orders: orderCount,
+    gross: open ? 0 : fees.gross,
+    charges: fees.total,
+    net: open ? null : fees.net,
+    brokerage: fees.brokerage,
+    gst: fees.gst,
+    ctt: fees.ctt,
+    mcx: fees.mcx,
+    stamp: fees.stamp,
+  };
+}
+
 function ticketsFromTrades(rows) {
-  const map = new Map();
+  const events = [];
   for (const row of rows || []) {
     const instrument = String(row.tradingsymbol || row.tradingSymbol || '');
     if (!/CRUDEOILM/i.test(instrument) || !/(CE|PE)$/i.test(instrument)) continue;
     const side = String(row.transactiontype || row.transactionType || '').toUpperCase();
-    const px = Number(row.fillprice || row.fillPrice || row.averageprice || row.avgPrice || row.price);
-    const q = Math.abs(Number(row.quantity || row.fillsize || row.filledshares || row.qty) || 0);
-    if (!(px > 0) || !(q > 0)) continue;
-    const cur = map.get(instrument) || {
+    const px = fillPx(row);
+    const q = fillQty(row);
+    if (!(px > 0) || !(q > 0) || (side !== 'BUY' && side !== 'SELL')) continue;
+    events.push({
       instrument,
-      buyQty: 0,
-      buyVal: 0,
-      sellQty: 0,
-      sellVal: 0,
-      orders: new Set(),
-    };
-    if (side === 'BUY') {
-      cur.buyQty += q;
-      cur.buyVal += px * q;
-    } else if (side === 'SELL') {
-      cur.sellQty += q;
-      cur.sellVal += px * q;
-    } else continue;
-    const oid = row.orderid || row.orderId || row.uniqueorderid;
-    if (oid) cur.orders.add(String(oid));
-    map.set(instrument, cur);
+      side,
+      px,
+      q,
+      oid: row.orderid || row.orderId || row.fillid,
+      time: String(row.filltime || row.fillTime || ''),
+    });
   }
-  return [...map.values()]
-    .map((cur) => {
-      const qty = cur.sellQty > 0 ? Math.min(cur.buyQty, cur.sellQty) : cur.buyQty;
-      const lots = lotsFromQty(qty);
-      const buy = cur.buyQty > 0 ? round2(cur.buyVal / cur.buyQty) : 0;
-      const sell = cur.sellQty > 0 ? round2(cur.sellVal / cur.sellQty) : 0;
-      const open = !(cur.sellQty > 0 && cur.sellQty >= cur.buyQty);
-      const fees = ticketCharges(buy, sell, qty, cur.orders.size);
-      return {
-        instrument: cur.instrument,
-        lots,
-        qty,
-        buy,
-        sell: sell || null,
-        open,
-        orders: cur.orders.size,
-        gross: fees.gross,
-        charges: fees.total,
-        net: open ? null : fees.net,
-        brokerage: fees.brokerage,
-        gst: fees.gst,
-        ctt: fees.ctt,
-        mcx: fees.mcx,
-        stamp: fees.stamp,
-      };
-    })
-    .sort((a, b) => String(a.instrument).localeCompare(String(b.instrument)));
+  events.sort((a, b) => String(a.time).localeCompare(String(b.time)));
+  const books = new Map();
+  for (const ev of events) {
+    const cur = books.get(ev.instrument) || { queue: [], closed: [] };
+    if (ev.side === 'BUY') {
+      cur.queue.push({ px: ev.px, q: ev.q, oid: ev.oid });
+    } else {
+      let left = ev.q;
+      while (left > 0 && cur.queue.length) {
+        const front = cur.queue[0];
+        const take = Math.min(front.q, left);
+        cur.closed.push({
+          buy: front.px,
+          sell: ev.px,
+          qty: take,
+          orders: [front.oid, ev.oid].filter(Boolean).map(String),
+        });
+        front.q = round2(front.q - take);
+        left = round2(left - take);
+        if (front.q <= 0) cur.queue.shift();
+      }
+    }
+    books.set(ev.instrument, cur);
+  }
+  const tickets = [];
+  for (const [instrument, cur] of books) {
+    if (cur.closed.length) {
+      let buyVal = 0;
+      let sellVal = 0;
+      let qty = 0;
+      const orders = new Set();
+      for (const c of cur.closed) {
+        buyVal += c.buy * c.qty;
+        sellVal += c.sell * c.qty;
+        qty += c.qty;
+        for (const oid of c.orders) orders.add(oid);
+      }
+      tickets.push(ticketOf(instrument, round2(buyVal / qty), round2(sellVal / qty), qty, orders.size, false));
+    }
+    if (cur.queue.length) {
+      let buyVal = 0;
+      let qty = 0;
+      const orders = new Set();
+      for (const o of cur.queue) {
+        buyVal += o.px * o.q;
+        qty += o.q;
+        if (o.oid) orders.add(String(o.oid));
+      }
+      tickets.push(ticketOf(instrument, round2(buyVal / qty), 0, qty, orders.size, true));
+    }
+  }
+  return tickets.sort((a, b) => {
+    const bySym = String(a.instrument).localeCompare(String(b.instrument));
+    if (bySym) return bySym;
+    if (a.open === b.open) return 0;
+    return a.open ? 1 : -1;
+  });
 }
 
 module.exports = {

@@ -146,6 +146,41 @@ test('Angel trade book fills the Crude Mini blotter with every CE/PE ticket', ()
   assert.equal(view.tickets.length, 5);
 });
 
+test('FIFO blotter keeps closed Crude Mini tickets when the same strike is bought again', () => {
+  const rows = [
+    { tradingsymbol: 'CRUDEOILM16DEC267300PE', transactiontype: 'BUY', fillprice: 124.95, fillsize: 10, filltime: '10:35:04', orderid: 'b5' },
+    { tradingsymbol: 'CRUDEOILM16DEC267300PE', transactiontype: 'SELL', fillprice: 140, fillsize: 10, filltime: '12:03:12', orderid: 's5' },
+    { tradingsymbol: 'CRUDEOILM16DEC267250PE', transactiontype: 'BUY', fillprice: 127.7, fillsize: 10, filltime: '12:15:06', orderid: 'b4' },
+    { tradingsymbol: 'CRUDEOILM16DEC267250PE', transactiontype: 'SELL', fillprice: 142.5, fillsize: 10, filltime: '12:30:51', orderid: 's4' },
+    { tradingsymbol: 'CRUDEOILM16DEC267200PE', transactiontype: 'BUY', fillprice: 130.05, fillsize: 10, filltime: '12:45:22', orderid: 'b3a' },
+    { tradingsymbol: 'CRUDEOILM16DEC267200PE', transactiontype: 'SELL', fillprice: 139.1, fillsize: 10, filltime: '13:09:07', orderid: 's3a' },
+    { tradingsymbol: 'CRUDEOILM16DEC267200PE', transactiontype: 'BUY', fillprice: 138.4, fillsize: 10, filltime: '13:15:07', orderid: 'b3b' },
+    { tradingsymbol: 'CRUDEOILM16DEC267200PE', transactiontype: 'SELL', fillprice: 150.55, fillsize: 10, filltime: '13:20:35', orderid: 's3b' },
+    { tradingsymbol: 'CRUDEOILM16DEC267150PE', transactiontype: 'BUY', fillprice: 127.4, fillsize: 10, filltime: '13:25:07', orderid: 'b2a' },
+    { tradingsymbol: 'CRUDEOILM16DEC267150PE', transactiontype: 'SELL', fillprice: 138.1, fillsize: 10, filltime: '13:35:52', orderid: 's2a' },
+    { tradingsymbol: 'CRUDEOILM16DEC267150PE', transactiontype: 'BUY', fillprice: 139.65, fillsize: 10, filltime: '13:40:01', orderid: 'b2b' },
+    { tradingsymbol: 'CRUDEOILM16DEC267150PE', transactiontype: 'SELL', fillprice: 154.2, fillsize: 10, filltime: '13:41:21', orderid: 's2b' },
+    { tradingsymbol: 'CRUDEOILM16DEC267100PE', transactiontype: 'BUY', fillprice: 133.95, fillsize: 10, filltime: '13:45:21', orderid: 'b1a' },
+    { tradingsymbol: 'CRUDEOILM16DEC267100PE', transactiontype: 'SELL', fillprice: 145.35, fillsize: 10, filltime: '13:50:08', orderid: 's1a' },
+    { tradingsymbol: 'CRUDEOILM16DEC267100PE', transactiontype: 'BUY', fillprice: 145.4, fillsize: 10, filltime: '13:55:05', orderid: 'b1b' },
+  ];
+  const tickets = orders.ticketsFromTrades(rows);
+  const closed = tickets.filter((t) => !t.open);
+  const open = tickets.filter((t) => t.open);
+  assert.equal(closed.length, 5);
+  assert.equal(open.length, 1);
+  assert.equal(closed.find((t) => /7100PE/.test(t.instrument)).gross, 114);
+  assert.equal(closed.find((t) => /7150PE/.test(t.instrument)).lots, 2);
+  assert.equal(closed.find((t) => /7150PE/.test(t.instrument)).gross, 252.4);
+  assert.equal(closed.find((t) => /7200PE/.test(t.instrument)).lots, 2);
+  assert.equal(closed.find((t) => /7250PE/.test(t.instrument)).gross, 148);
+  assert.equal(closed.find((t) => /7300PE/.test(t.instrument)).gross, 150.5);
+  assert.equal(open[0].instrument, 'CRUDEOILM16DEC267100PE');
+  assert.equal(open[0].buy, 145.4);
+  const gross = closed.reduce((s, t) => s + t.gross, 0);
+  assert.equal(Math.round(gross * 10) / 10, 876.9);
+});
+
 test('tick copies Angel trade book into public tickets', async () => {
   const now = new Date('2026-12-09T10:16:00+05:30');
   worker.setAccountLookup(() => ({ apiKey: 'k', jwtToken: 'j', clientcode: 'A1' }));
