@@ -140,8 +140,12 @@ test('Angel trade book fills the Crude Mini blotter with every CE/PE ticket', ()
   assert.equal(tickets[4].gross, 150.5);
   const gross = tickets.reduce((s, t) => s + t.gross, 0);
   assert.equal(Math.round(gross * 10) / 10, 876.9);
+  assert.equal(tickets[0].brokerage, 40);
+  assert.equal(tickets[0].orders, 2);
   assert.ok(tickets[0].charges > 40);
   assert.ok(tickets[0].net < tickets[0].gross);
+  assert.equal(tickets[0].net, orders.ticketCharges(133.95, 145.35, 10, 2).net);
+  assert.equal(tickets[1].brokerage, 40);
   const view = store.publicView({ ...store.empty('2026-12-11'), tickets });
   assert.equal(view.tickets.length, 5);
 });
@@ -179,6 +183,15 @@ test('FIFO blotter keeps closed Crude Mini tickets when the same strike is bough
   assert.equal(open[0].buy, 145.4);
   const gross = closed.reduce((s, t) => s + t.gross, 0);
   assert.equal(Math.round(gross * 10) / 10, 876.9);
+  const pe7150 = closed.find((t) => /7150PE/.test(t.instrument));
+  const pe7100 = closed.find((t) => /7100PE/.test(t.instrument));
+  assert.equal(pe7150.orders, 4);
+  assert.equal(pe7150.brokerage, 80);
+  assert.equal(pe7100.brokerage, 40);
+  assert.ok(pe7100.net < pe7100.gross);
+  const net = closed.reduce((s, t) => s + t.net, 0);
+  const fees = closed.reduce((s, t) => s + t.charges, 0);
+  assert.equal(Math.round((gross - fees) * 100) / 100, Math.round(net * 100) / 100);
 });
 
 test('tick copies Angel trade book into public tickets', async () => {

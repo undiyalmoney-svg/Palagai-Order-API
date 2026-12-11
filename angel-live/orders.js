@@ -165,7 +165,18 @@ function ticketCharges(buyPrem, sellPrem, units, orderCount) {
   const buy = Number(buyPrem);
   const sell = Number(sellPrem);
   if (!(qty > 0) || !(buy > 0)) {
-    return { brokerage: 0, gst: 0, ctt: 0, mcx: 0, stamp: 0, total: 0, gross: 0, net: 0 };
+    return {
+      brokerage: 0,
+      gst: 0,
+      ctt: 0,
+      mcx: 0,
+      sebi: 0,
+      stamp: 0,
+      total: 0,
+      gross: 0,
+      net: 0,
+      orders: 0,
+    };
   }
   const closed = sell > 0;
   const buyVal = buy * qty;
@@ -185,10 +196,12 @@ function ticketCharges(buyPrem, sellPrem, units, orderCount) {
     gst: round2(gst),
     ctt: round2(ctt),
     mcx: round2(mcx),
+    sebi: round2(sebi),
     stamp: round2(stamp),
     total,
     gross,
     net: round2(gross - total),
+    orders: nOrd,
   };
 }
 
@@ -210,7 +223,7 @@ function ticketOf(instrument, buy, sell, qty, orderCount, open) {
     buy,
     sell: open ? null : sell,
     open,
-    orders: orderCount,
+    orders: fees.orders,
     gross: open ? 0 : fees.gross,
     charges: fees.total,
     net: open ? null : fees.net,
@@ -218,6 +231,7 @@ function ticketOf(instrument, buy, sell, qty, orderCount, open) {
     gst: fees.gst,
     ctt: fees.ctt,
     mcx: fees.mcx,
+    sebi: fees.sebi,
     stamp: fees.stamp,
   };
 }
