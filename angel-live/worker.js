@@ -255,6 +255,7 @@ async function tickExits(account, state, now) {
     decision,
     now,
     learn: state.learn,
+    futLast,
   });
   state.debate = debate;
   const optionFloor = last > 0 && last <= Math.max(1, Number(fill.entry) - SL_PTS);

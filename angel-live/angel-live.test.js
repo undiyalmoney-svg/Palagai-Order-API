@@ -477,6 +477,8 @@ test('a green Crude Mini PE does not flatten while FUT is not at TP', async () =
   assert.equal(state.pending, null);
   assert.equal(state.debate.phase, 'exit');
   assert.equal(state.debate.judge.flatten, false);
+  assert.match(state.debate.scout.why, /FUT \+9/);
+  assert.doesNotMatch(state.debate.scout.why, /\+28/);
 });
 
 test('repairs a ghost-adopted PE so option premium cannot flatten it', async () => {
@@ -539,6 +541,7 @@ test('repairs a ghost-adopted PE so option premium cannot flatten it', async () 
   assert.equal(state.fills[0].side, 'S');
   assert.equal(state.fills[0].futEntry, 7341);
   assert.equal(state.debate.judge.flatten, false);
+  assert.match(state.debate.scout.why, /FUT /);
 });
 
 test('adopts a live Angel Crude Mini CE when fills were cleared without a sell', async () => {

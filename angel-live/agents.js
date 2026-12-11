@@ -201,15 +201,21 @@ function debate(args) {
   return { phase: 'entry', scout: sc, skeptic: sk, judge: jd, improve: improveLine(args.learn) };
 }
 
-function ptsOf(fill, lastPx) {
+function ptsOf(fill, lastPx, futLast) {
+  const futEntry = Number(fill?.futEntry);
+  const futPx = Number(futLast);
+  if (futEntry > 0 && futPx > 0) {
+    const dir = fill?.side === 'S' ? -1 : 1;
+    return Math.round(dir * (futPx - futEntry) * 100) / 100;
+  }
   const entry = Number(fill?.entry);
   const last = Number(lastPx);
   if (!(entry > 0) || !(last > 0)) return 0;
   return Math.round((last - entry) * 100) / 100;
 }
 
-function scoutExit({ fill, lastPx, decision }) {
-  const pts = ptsOf(fill, lastPx);
+function scoutExit({ fill, lastPx, decision, futLast }) {
+  const pts = ptsOf(fill, lastPx, futLast);
   const signed = pts > 0 ? `+${pts}` : `${pts}`;
   const reason = decision?.reason || 'HOLD';
   if (decision?.action === 'flatten') {
@@ -227,21 +233,30 @@ function scoutExit({ fill, lastPx, decision }) {
                 : `Flatten (${reason}).`;
     return { dir: -1, rule: reason, why, flatten: true };
   }
-  const last = Number(lastPx);
-  const target = Number(fill?.target);
-  const stop = Number(fill?.stop);
-  const toTp = Number.isFinite(target) && Number.isFinite(last) ? Math.round(target - last) : DNA.targetPts;
-  const toSl = Number.isFinite(stop) && Number.isFinite(last) ? Math.round(last - stop) : DNA.stopPts;
+  const futEntry = Number(fill?.futEntry);
+  const futPx = Number(futLast);
+  let toTp = DNA.targetPts;
+  let toSl = DNA.stopPts;
+  if (futEntry > 0 && futPx > 0) {
+    toTp = Math.round(DNA.targetPts - pts);
+    toSl = Math.round(pts + DNA.stopPts);
+  } else {
+    const last = Number(lastPx);
+    const target = Number(fill?.target);
+    const stop = Number(fill?.stop);
+    if (Number.isFinite(target) && Number.isFinite(last)) toTp = Math.round(target - last);
+    if (Number.isFinite(stop) && Number.isFinite(last)) toSl = Math.round(last - stop);
+  }
   return {
     dir: 0,
     rule: 'HOLD',
-    why: `Hold 1 lot. ${signed} · ${toTp} to TP · ${toSl} to SL.`,
+    why: `Hold 1 lot. ${futEntry > 0 && futPx > 0 ? 'FUT ' : ''}${signed} · ${toTp} to TP · ${toSl} to SL.`,
     flatten: false,
   };
 }
 
-function skepticExit({ scout: sc, fill, lastPx }) {
-  const pts = ptsOf(fill, lastPx);
+function skepticExit({ scout: sc, fill, lastPx, futLast }) {
+  const pts = ptsOf(fill, lastPx, futLast);
   const why = [];
   if (sc?.rule === 'EOD' || sc?.rule === 'SL') {
     return { veto: false, why: ['Hard floor. Do not hold overnight or past SL.'] };
