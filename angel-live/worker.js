@@ -298,6 +298,19 @@ async function tickExits(account, state, now) {
         return state;
       }
       if (fill.slOrderId) await api.cancelOrder(account, fill.slOrderId, 'STOPLOSS').catch(() => null);
+      if (typeof api.getOrderBook === 'function') {
+        const book = await api.getOrderBook(account).catch(() => []);
+        const want = String(fill.instrument).toUpperCase();
+        for (const row of book || []) {
+          const sym = String(row.tradingsymbol || row.tradingSymbol || '').toUpperCase();
+          if (sym !== want) continue;
+          const st = String(row.status || '').toLowerCase();
+          if (/complete|rejected|cancelled|canceled/.test(st)) continue;
+          const oid = row.orderid || row.orderId;
+          if (!oid) continue;
+          await api.cancelOrder(account, oid, row.variety || 'NORMAL').catch(() => null);
+        }
+      }
       await api.placeOrder(
         account,
         orders.exitFields({ tradingSymbol: fill.instrument, symboltoken: fill.symboltoken }, last),

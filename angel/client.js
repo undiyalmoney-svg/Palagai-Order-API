@@ -217,6 +217,16 @@ async function getPositions(account) {
   return asRows(unwrap(res));
 }
 
+async function getOrderBook(account) {
+  const res = await call(() =>
+    axios.get(`${BASE}/rest/secure/angelbroking/order/v1/getOrderBook`, {
+      headers: headers(account.apiKey, account.jwtToken),
+      timeout: 15_000,
+    }),
+  );
+  return asRows(unwrap(res));
+}
+
 module.exports = {
   login,
   getProfile,
@@ -227,6 +237,7 @@ module.exports = {
   placeOrder,
   cancelOrder,
   getPositions,
+  getOrderBook,
   totpCode,
   isSessionDead,
   fromAxios,
