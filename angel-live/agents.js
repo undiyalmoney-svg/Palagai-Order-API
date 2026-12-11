@@ -117,18 +117,28 @@ function ruleLabel(rule) {
   return rule || 'setup';
 }
 
+function ptsLabel(n) {
+  const x = Number(Number(n).toFixed(1));
+  if (!Number.isFinite(x) || x === 0) return '0';
+  const body = Number.isInteger(x) ? String(x) : x.toFixed(1);
+  return x > 0 ? `+${body}` : `−${String(Math.abs(x))}`;
+}
+
 function improveLine(learn) {
   const L = normalizeLearn(learn);
   const bits = [];
   const best = bestRule(L);
-  if (best) bits.push(`Prefer ${ruleLabel(best)} (net +${Math.round(L.book[best].netPts)}).`);
+  if (best) bits.push(`Prefer ${ruleLabel(best)} (net ${ptsLabel(L.book[best].netPts)}).`);
   const skipped = [];
   if (L.skipPdhl) skipped.push('PDHL');
   if (L.skipOrFade) skipped.push('OR fade');
   if (L.skipTrap) skipped.push('trap');
   if (skipped.length) bits.push(`Skip ${skipped.join(', ')}.`);
   if (L.skipAfter) bits.push(`No entries after ${L.skipAfter}.`);
-  if (L.lastChange && !bits.some((b) => b.includes(L.lastChange))) bits.push(L.lastChange);
+  const change = L.lastChange;
+  if (change && !bits.some((b) => b.includes(change)) && !(best && /won |Prefer it/i.test(change))) {
+    bits.push(change);
+  }
   return bits.join(' ') || 'Learning from the next 1 lot fill. Cash first.';
 }
 
@@ -344,19 +354,19 @@ function learnFromFill(learn, fill, pts) {
   ].slice(-20);
   if (n < 0) {
     next.sitToday = false;
-    next.lastChange = `Loss ${n}. Keep hunting CE/PE on the next 5m close.`;
+    next.lastChange = `Loss ${ptsLabel(n)}. Keep hunting CE/PE on the next 5m close.`;
     if (rule) {
       next.losses[rule] = (Number(next.losses[rule]) || 0) + 1;
       next.book[rule].losses += 1;
       next.book[rule].netPts = Math.round((next.book[rule].netPts + n) * 100) / 100;
-      next.lastChange = `${ruleLabel(rule)} lost ${n}. Still hunting PDHL / trap / OR fade.`;
+      next.lastChange = `${ruleLabel(rule)} lost ${ptsLabel(n)}. Still hunting PDHL / trap / OR fade.`;
     }
   } else if (rule) {
     next.wins[rule] = (Number(next.wins[rule]) || 0) + 1;
     next.book[rule].wins += 1;
     next.book[rule].netPts = Math.round((next.book[rule].netPts + n) * 100) / 100;
     if (next.book[rule].netPts >= 0) setSkip(next, rule, false);
-    next.lastChange = `${ruleLabel(rule)} won ${n}. Prefer it.`;
+    next.lastChange = `${ruleLabel(rule)} won ${ptsLabel(n)}. Prefer it.`;
   }
   next.order = ruleOrder(next);
   return next;

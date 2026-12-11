@@ -96,6 +96,15 @@ test('a loss keeps hunting that rule on the next 5m close', () => {
   assert.match(agents.improveLine(book), /Prefer PDHL/);
 });
 
+test('Prefer PDHL copy is one line and does not dump a float', () => {
+  const won = agents.learnFromFill(agents.emptyLearn(), { rule: 'pdhl', signalT: '16:05' }, 4.349999999999994);
+  assert.match(won.lastChange, /PDHL won \+4\.3/);
+  assert.doesNotMatch(won.lastChange, /4\.349999/);
+  const line = agents.improveLine(won);
+  assert.equal(line, 'Prefer PDHL (net +4.3).');
+  assert.doesNotMatch(line, /Prefer it/);
+});
+
 test('Scout, Skeptic, and Judge debate flatten; smell can wait, scratch and SL cannot', () => {
   const fill = { entry: 150, stop: 130, target: 175, rule: 'orb' };
   const hold = agents.debateExit({
