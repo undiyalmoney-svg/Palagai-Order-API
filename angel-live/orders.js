@@ -86,6 +86,8 @@ function exitFields(option, lastPx) {
     duration: 'DAY',
     price: limit ? px : '0',
     quantity: String(qtyOf()),
+    squareoff: '1',
+    stoploss: '0',
     uniqueorderid: randomUUID(),
   };
 }

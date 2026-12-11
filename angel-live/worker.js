@@ -22,11 +22,13 @@ let timer = null;
 let busy = false;
 let api = client;
 let pauseUntil = 0;
+let flattenCoolUntil = 0;
 let scripCache = { at: 0, found: null, fut: null };
 let candleCache = { bucket: -1, token: '', candles: [] };
 
 function resetCaches() {
   pauseUntil = 0;
+  flattenCoolUntil = 0;
   scripCache = { at: 0, found: null, fut: null };
   candleCache = { bucket: -1, token: '', candles: [] };
 }
@@ -291,6 +293,10 @@ async function tickExits(account, state, now) {
         state.lastMessage = `Angel flat on ${fill.instrument}.`;
         return state;
       }
+      if (Date.now() < flattenCoolUntil) {
+        state.lastMessage = state.lastError || `Angel still open ${fill.instrument}. Flatten wait.`;
+        return state;
+      }
       if (fill.slOrderId) await api.cancelOrder(account, fill.slOrderId, 'STOPLOSS').catch(() => null);
       await api.placeOrder(
         account,
@@ -303,7 +309,8 @@ async function tickExits(account, state, now) {
         still = qty || 1;
       }
       if (still) {
-        state.lastError = `Angel still open ${fill.instrument}. Flatten retry.`;
+        flattenCoolUntil = Date.now() + 20_000;
+        state.lastError = `Angel still open ${fill.instrument}. Square-off retry.`;
         state.lastMessage = state.lastError;
         return state;
       }

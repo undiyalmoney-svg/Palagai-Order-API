@@ -92,6 +92,7 @@ test('Angel tickets are 1 lot MCX INTRADAY, never Kite fields', () => {
   assert.equal(exit.ordertype, 'LIMIT');
   assert.equal(exit.transactiontype, 'SELL');
   assert.equal(exit.price, '147.3');
+  assert.equal(exit.squareoff, '1');
 });
 
 test('Kite paper-live overlay is empty — Crude Mini live is Angel One', () => {
