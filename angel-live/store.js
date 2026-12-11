@@ -32,6 +32,7 @@ function empty(date) {
     lastMessage: 'Idle until Live Angel One is armed. No Kite.',
     sessionOk: false,
     cashRs: null,
+    lots: 1,
     buy: '1 lot CE/PE',
     debate: null,
     lastExit: null,
@@ -70,6 +71,7 @@ function load(now = new Date()) {
         accountId: raw.accountId === 'wife' ? 'wife' : 'mine',
         weekMonday: monday,
         weekNetPts: sameWeek ? Number(raw.weekNetPts) || 0 : 0,
+        lots: orders.lotsOf(raw.lots),
         learn: agents.rollLearn(raw.learn, raw.date, today),
       };
     }
@@ -85,6 +87,7 @@ function load(now = new Date()) {
       fills: Array.isArray(raw.fills) ? raw.fills : [],
       learn: agents.normalizeLearn(raw.learn),
       debate: raw.debate && typeof raw.debate === 'object' ? raw.debate : null,
+      lots: orders.lotsOf(raw.lots),
       lastExit: lastExitOf({
         lastExit: raw.lastExit && typeof raw.lastExit === 'object' ? raw.lastExit : null,
         learn: agents.normalizeLearn(raw.learn),
@@ -125,8 +128,9 @@ function publicView(state) {
     weekRs: Math.round((Number(s.weekNetPts) || 0) * DNA.rupeesPerPoint),
     sessionOk: s.sessionOk === true,
     cashRs: Number.isFinite(Number(s.cashRs)) ? Number(s.cashRs) : null,
-    buy: '1 lot CE/PE',
-    cashOk: s.cashRs == null || s.cashRs === '' ? null : orders.cashCovers(s.cashRs),
+    lots: orders.lotsOf(s.lots),
+    buy: orders.buyLabel(s.lots),
+    cashOk: s.cashRs == null || s.cashRs === '' ? null : orders.cashCovers(s.cashRs, orders.TYPICAL_PREM, s.lots),
     guaranteed: false,
     debate: s.debate || null,
     lastExit: lastExitOf(s),

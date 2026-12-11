@@ -1,7 +1,7 @@
 /**
  * Three live agents on Crude Mini. Scout proposes, Skeptic vetoes, Judge confirms.
  * Live fills rank the rules. A scratch does not sit the rest of the day.
- * Still 1 lot CE/PE, never the future.
+ * CE/PE lots from the desk (default 1), never the future.
  */
 'use strict';
 
@@ -167,7 +167,7 @@ function avoidReasons({ scout: sc, learn, barMin, cashOk, dayNetPts, tradesToday
     why.push(`Lost after ${L.skipAfter} — skip late entries.`);
   }
   if (Number.isFinite(barMin) && barMin >= toMin('22:55')) why.push('Too close to 23:10 flatten.');
-  if (cashOk === false) why.push('Cash cannot cover 1 lot CE/PE.');
+  if (cashOk === false) why.push('Cash cannot cover this lot size.');
   if (tradesToday >= DNA.maxTrades) why.push(`Max ${DNA.maxTrades} fills today.`);
   if (DNA.firstWin && dayNetPts > 0) why.push('Day already green. Sit.');
   if (dayNetPts <= -DNA.dayLossPts) why.push('Day loss cap.');

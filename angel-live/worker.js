@@ -1,5 +1,5 @@
 /**
- * Crude Mini 1 lot CE/PE on Angel One. No Kite.
+ * Crude Mini CE/PE on Angel One. Lots default to 1. No Kite.
  * Scan CRUDEOILM FUT 5m with the daily-min DNA, buy cheap CE (long) or PE (short).
  */
 'use strict';
@@ -161,19 +161,20 @@ async function placeEntry(account, state, picked, tape, now) {
     return state;
   }
   if (/FUT$/i.test(String(option.tradingSymbol))) {
-    state.lastError = 'Refusing Crude Mini future. 13k buys 1 lot CE/PE only.';
+    state.lastError = 'Refusing Crude Mini future. Cash buys CE/PE only.';
     return state;
   }
+  const lots = orders.lotsOf(state.lots);
   const prem = (await api.getLtp(account, 'MCX', option.symboltoken)) || 150;
-  const cost = orders.optionCostRs(prem);
+  const cost = orders.optionCostRs(prem, lots);
   const cash = state.cashRs != null ? state.cashRs : await readCash(account);
   if (cash != null) state.cashRs = cash;
-  if (!orders.cashCovers(cash, prem)) {
-    state.lastError = `Cash ₹${Math.round(cash)} · 1 lot CE/PE needs ₹${cost}. Not buying the future.`;
+  if (!orders.cashCovers(cash, prem, lots)) {
+    state.lastError = `Cash ₹${Math.round(cash)} · ${orders.buyLabel(lots)} needs ₹${cost}. Not buying the future.`;
     state.option = option;
     return state;
   }
-  const fields = orders.entryFields(option);
+  const fields = orders.entryFields(option, lots);
   const placed = await api.placeOrder(account, fields);
   const orderId = orders.orderIdOf(placed);
   if (!orderId) {
@@ -185,7 +186,7 @@ async function placeEntry(account, state, picked, tape, now) {
     symboltoken: option.symboltoken,
     exchange: 'MCX',
     side: picked.side,
-    qty: 1,
+    qty: lots,
     entry: prem,
     stop: Math.max(1, prem - SL_PTS),
     target: prem + TP_PTS,
@@ -197,7 +198,7 @@ async function placeEntry(account, state, picked, tape, now) {
     broker: 'angel',
   };
   try {
-    const sl = orders.slFields(option, fill.stop);
+    const sl = orders.slFields(option, fill.stop, lots);
     const slPlaced = await api.placeOrder(account, sl);
     fill.slOrderId = orders.orderIdOf(slPlaced);
   } catch (err) {
@@ -208,7 +209,7 @@ async function placeEntry(account, state, picked, tape, now) {
   state.option = option;
   state.pending = null;
   state.tradesToday = (state.tradesToday || 0) + 1;
-  state.lastMessage = `Angel One LIVE BUY ${fill.instrument} ×1 @ ₹${Math.round(prem)} · SL ${fill.stop} · TP ${fill.target}. No Kite.`;
+  state.lastMessage = `Angel One LIVE BUY ${fill.instrument} ×${lots} @ ₹${Math.round(prem)} · SL ${fill.stop} · TP ${fill.target}. No Kite.`;
   return state;
 }
 
@@ -313,7 +314,11 @@ async function tickExits(account, state, now) {
       }
       await api.placeOrder(
         account,
-        orders.exitFields({ tradingSymbol: fill.instrument, symboltoken: fill.symboltoken }, last),
+        orders.exitFields(
+          { tradingSymbol: fill.instrument, symboltoken: fill.symboltoken },
+          last,
+          orders.lotsOf(fill.qty || state.lots),
+        ),
       );
       let still = qty;
       try {
@@ -429,7 +434,7 @@ async function tick(now = new Date()) {
       found,
       learn: state.learn,
       barMin: minutesOfDay(now),
-      cashOk: orders.cashCovers(state.cashRs),
+      cashOk: orders.cashCovers(state.cashRs, orders.TYPICAL_PREM, state.lots),
       dayNetPts: state.dayNetPts,
       tradesToday: state.tradesToday,
     });
@@ -447,9 +452,9 @@ async function tick(now = new Date()) {
       state = await placeEntry(account, state, found, tape, now);
     } else if (found.action === 'enter') {
       state.pending = null;
-      if (orders.cashCovers(state.cashRs) === false) {
-        const cost = orders.optionCostRs();
-        state.lastError = `Cash ₹${Math.round(Number(state.cashRs))} · 1 lot CE/PE needs ₹${cost}. Not buying the future.`;
+      if (orders.cashCovers(state.cashRs, orders.TYPICAL_PREM, state.lots) === false) {
+        const cost = orders.optionCostRs(orders.TYPICAL_PREM, state.lots);
+        state.lastError = `Cash ₹${Math.round(Number(state.cashRs))} · ${orders.buyLabel(state.lots)} needs ₹${cost}. Not buying the future.`;
       } else {
         state.lastError = null;
       }

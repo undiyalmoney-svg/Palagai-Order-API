@@ -95,6 +95,26 @@ test('Angel tickets are 1 lot MCX INTRADAY, never Kite fields', () => {
   assert.equal(exit.squareoff, '1');
 });
 
+test('empty lots is 1; custom lots size BUY, SL and exit the same', () => {
+  assert.equal(orders.lotsOf(), 1);
+  assert.equal(orders.lotsOf(''), 1);
+  assert.equal(orders.lotsOf(null), 1);
+  assert.equal(orders.lotsOf(0), 1);
+  assert.equal(orders.lotsOf(2), 2);
+  const option = { tradingSymbol: 'CRUDEOILM26DEC5300CE', symboltoken: '101' };
+  assert.equal(orders.entryFields(option).quantity, '10');
+  assert.equal(orders.entryFields(option, 2).quantity, '20');
+  assert.equal(orders.slFields(option, 130, 2).quantity, '20');
+  assert.equal(orders.exitFields(option, 148.3, 2).quantity, '20');
+  assert.equal(orders.optionCostRs(150, 2), 3100);
+  assert.equal(orders.cashCovers(2000, 150, 1), true);
+  assert.equal(orders.cashCovers(2000, 150, 2), false);
+  const view = store.publicView({ ...store.empty('2026-12-11'), lots: 2 });
+  assert.equal(view.lots, 2);
+  assert.equal(view.buy, '2 lots CE/PE');
+  assert.equal(store.publicView(store.empty('2026-12-11')).lots, 1);
+});
+
 test('Kite paper-live overlay is empty — Crude Mini live is Angel One', () => {
   const off = paperStore.empty('2026-12-09');
   off.live = true;
@@ -151,6 +171,8 @@ test('public view reports day and week rupees from pts', () => {
   });
   assert.equal(view.dayRs, -194);
   assert.equal(view.weekRs, -415);
+  assert.equal(view.lots, 1);
+  assert.equal(view.buy, '1 lot CE/PE');
 });
 
 test('a confirmed long places 1 lot CE BUY plus STOPLOSS_MARKET on Angel One', async () => {
@@ -206,6 +228,50 @@ test('a confirmed long places 1 lot CE BUY plus STOPLOSS_MARKET on Angel One', a
   assert.equal(state.debate.judge.enter, true);
   assert.match(state.debate.scout.why, /long/);
   assert.equal(state.debate.skeptic.veto, false);
+});
+
+test('custom lots 2 places BUY and STOPLOSS of 20 and exits 20', async () => {
+  const now = new Date('2026-12-09T10:16:00+05:30');
+  const placed = [];
+  worker.setAccountLookup(() => ({ apiKey: 'k', jwtToken: 'j', clientcode: 'A1' }));
+  worker.setClient({
+    searchScrip: async () => SCRIPS,
+    getCandleData: async () => [
+      ['2026-12-08T10:00:00+05:30', 5200, 5250, 5180, 5220, 1],
+      ['2026-12-08T10:05:00+05:30', 5220, 5260, 5210, 5240, 1],
+      ['2026-12-08T11:00:00+05:30', 5240, 5280, 5230, 5260, 1],
+      ['2026-12-09T10:00:00+05:30', 5280, 5290, 5270, 5285, 1],
+      ['2026-12-09T10:05:00+05:30', 5285, 5310, 5280, 5300, 1],
+      ['2026-12-09T10:10:00+05:30', 5305, 5320, 5300, 5315, 1],
+    ],
+    getRms: async () => ({ availablecash: 13948 }),
+    getLtp: async (_a, _ex, token) => (String(token) === '99' ? 5310 : 150),
+    placeOrder: async (_a, fields) => {
+      placed.push(fields);
+      return { uniqueorderid: `u-${placed.length}`, orderid: `o-${placed.length}` };
+    },
+    cancelOrder: async () => ({}),
+    getPositions: async () => [],
+  });
+  store.save({
+    ...store.empty('2026-12-09'),
+    enabled: true,
+    accountId: 'mine',
+    lots: 2,
+    pending: { dir: 1, sig: 5300, signalT: '10:05' },
+  });
+  await worker.tick(now);
+  const buy = placed.find((p) => p.transactiontype === 'BUY');
+  const sl = placed.find((p) => p.ordertype === 'STOPLOSS_MARKET');
+  assert.equal(buy.quantity, '20');
+  assert.equal(sl.quantity, '20');
+  assert.equal(store.load(now).fills[0].qty, 2);
+  const exit = orders.exitFields(
+    { tradingSymbol: store.load(now).fills[0].instrument, symboltoken: '103' },
+    148,
+    store.load(now).fills[0].qty,
+  );
+  assert.equal(exit.quantity, '20');
 });
 
 test('Skeptic skips a trap that already lost — Judge does not buy', async () => {

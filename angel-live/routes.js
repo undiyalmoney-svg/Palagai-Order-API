@@ -5,6 +5,7 @@ const siteAuth = require('../auth/auth.middleware');
 const angelStore = require('../angel/store');
 const store = require('./store');
 const worker = require('./worker');
+const orders = require('./orders');
 const { DNA, ENGINE_VERSION } = require('../crude-live/dna');
 
 function connected(id) {
@@ -47,7 +48,7 @@ function createAngelLiveRouter(opts = {}) {
           status: 'error',
           liveOrders: false,
           broker: 'angel',
-          message: 'Tick the box to place real Angel One MIS on 1 lot Crude Mini. No Kite.',
+          message: 'Tick the box to place real Angel One MIS on Crude Mini CE/PE. No Kite.',
         });
         return;
       }
@@ -64,10 +65,10 @@ function createAngelLiveRouter(opts = {}) {
       const state = store.load();
       state.enabled = true;
       state.liveOrders = true;
+      state.lots = orders.lotsOf(body.lots);
       state.accountId = connected(accountId) ? accountId : accountId === 'wife' ? 'mine' : 'wife';
       state.lastError = null;
-      state.lastMessage =
-        'Live Angel One armed. Scout / Skeptic / Judge on 1 lot Crude Mini CE/PE. No Kite.';
+      state.lastMessage = `Live Angel One armed. Scout / Skeptic / Judge on ${orders.buyLabel(state.lots)}. No Kite.`;
       store.save(state);
       await worker.kick();
       const money = store.publicView(store.load());
@@ -84,6 +85,20 @@ function createAngelLiveRouter(opts = {}) {
     } catch (err) {
       next(err);
     }
+  });
+
+  router.post('/lots', requireSiteUser, (req, res) => {
+    const state = store.load();
+    state.lots = orders.lotsOf(req.body?.lots);
+    store.save(state);
+    const money = store.publicView(state);
+    res.json({
+      status: 'ok',
+      liveOrders: money.enabled === true,
+      broker: 'angel',
+      engineVersion: ENGINE_VERSION,
+      money,
+    });
   });
 
   router.post('/stop', requireSiteUser, async (_req, res, next) => {

@@ -2,19 +2,38 @@
 
 const { randomUUID } = require('crypto');
 
-/** 1 lot Crude Mini CE/PE. Lot is 10 barrels. Never the future. */
+/** Crude Mini CE/PE. 1 lot = 10 barrels. Empty / invalid lots → 1. Never the future. */
 const OPTION_LOT = 10;
 const CHARGE_RS = 50;
 const TYPICAL_PREM = 150;
+const MAX_LOTS = 20;
 
-function qtyOf() {
-  return OPTION_LOT;
+function lotsOf(raw) {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 1) return 1;
+  return Math.min(MAX_LOTS, Math.floor(n));
 }
 
-function optionCostRs(prem = TYPICAL_PREM) {
+function qtyOf(lots) {
+  return lotsOf(lots) * OPTION_LOT;
+}
+
+function lotsFromQty(units) {
+  const q = Math.abs(Number(units) || 0);
+  if (!(q > 0)) return 1;
+  return Math.max(1, Math.round(q / OPTION_LOT));
+}
+
+function buyLabel(lots) {
+  const n = lotsOf(lots);
+  return n === 1 ? '1 lot CE/PE' : `${n} lots CE/PE`;
+}
+
+function optionCostRs(prem = TYPICAL_PREM, lots) {
   const p = Number(prem);
   if (!(p > 0)) return 0;
-  return Math.round(p * OPTION_LOT + CHARGE_RS);
+  const n = lotsOf(lots);
+  return Math.round(p * qtyOf(n) + CHARGE_RS * n);
 }
 
 function cashFromRms(rms) {
@@ -22,14 +41,14 @@ function cashFromRms(rms) {
   return Number.isFinite(n) ? n : null;
 }
 
-function cashCovers(cashRs, prem = TYPICAL_PREM) {
+function cashCovers(cashRs, prem = TYPICAL_PREM, lots) {
   if (cashRs == null || cashRs === '') return true;
   const cash = Number(cashRs);
   if (!Number.isFinite(cash)) return true;
-  return cash >= optionCostRs(prem);
+  return cash >= optionCostRs(prem, lots);
 }
 
-function entryFields(option) {
+function entryFields(option, lots) {
   if (!option?.tradingSymbol || !option?.symboltoken) return null;
   return {
     variety: 'NORMAL',
@@ -41,12 +60,12 @@ function entryFields(option) {
     producttype: 'INTRADAY',
     duration: 'DAY',
     price: '0',
-    quantity: String(qtyOf()),
+    quantity: String(qtyOf(lots)),
     uniqueorderid: randomUUID(),
   };
 }
 
-function slFields(option, stop) {
+function slFields(option, stop, lots) {
   const trig = Number(stop);
   if (!option?.tradingSymbol || !option?.symboltoken || !(trig > 0)) return null;
   return {
@@ -60,7 +79,7 @@ function slFields(option, stop) {
     duration: 'DAY',
     price: '0',
     triggerprice: String(Math.round(trig * 100) / 100),
-    quantity: String(qtyOf()),
+    quantity: String(qtyOf(lots)),
     uniqueorderid: randomUUID(),
   };
 }
@@ -71,7 +90,7 @@ function tickPx(px) {
   return (Math.round(n * 10) / 10).toFixed(1);
 }
 
-function exitFields(option, lastPx) {
+function exitFields(option, lastPx, lots) {
   if (!option?.tradingSymbol || !option?.symboltoken) return null;
   const px = tickPx(Math.max(1, Number(lastPx) - 1));
   const limit = !!px;
@@ -85,7 +104,7 @@ function exitFields(option, lastPx) {
     producttype: 'INTRADAY',
     duration: 'DAY',
     price: limit ? px : '0',
-    quantity: String(qtyOf()),
+    quantity: String(qtyOf(lots)),
     squareoff: '1',
     stoploss: '0',
     uniqueorderid: randomUUID(),
@@ -121,7 +140,7 @@ function openCrudeOptions(positions, extra = {}) {
       symboltoken: String(pos.symboltoken || ''),
       exchange: 'MCX',
       side: /PE$/i.test(symbol) ? 'S' : 'L',
-      qty: 1,
+      qty: lotsFromQty(qty),
       entry,
       stop: Math.max(1, entry - 20),
       target: entry + 25,
@@ -136,6 +155,9 @@ function openCrudeOptions(positions, extra = {}) {
 
 module.exports = {
   qtyOf,
+  lotsOf,
+  lotsFromQty,
+  buyLabel,
   entryFields,
   slFields,
   exitFields,
@@ -143,6 +165,7 @@ module.exports = {
   signedQty,
   openCrudeOptions,
   OPTION_LOT,
+  MAX_LOTS,
   CHARGE_RS,
   TYPICAL_PREM,
   optionCostRs,
