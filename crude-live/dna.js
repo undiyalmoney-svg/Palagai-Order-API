@@ -230,11 +230,11 @@ function tapePath(bars, learn = {}) {
   if (net <= -DNA.pathPts && impulseOk(-1, last)) {
     return { dir: -1, mode: 'trend', net, why: `Tape ${Math.round(net)} pts. Path is PE.` };
   }
-  if (learn.skipLong && net <= 0) {
-    return { dir: -1, mode: 'fade', net, why: 'CE lost. Tape is not paying CE — hunt PE.' };
+  if (learn.skipLong) {
+    return { dir: -1, mode: 'fade', net, why: 'CE lost. Hunt PE on the next down 5m close.' };
   }
-  if (learn.skipShort && net >= 0) {
-    return { dir: 1, mode: 'fade', net, why: 'PE lost. Tape is not paying PE — hunt CE.' };
+  if (learn.skipShort) {
+    return { dir: 1, mode: 'fade', net, why: 'PE lost. Hunt CE on the next up 5m close.' };
   }
   const signed = net > 0 ? `+${Math.round(net)}` : `${Math.round(net)}`;
   return { dir: 0, mode: 'chop', net, why: `Tape chop ${signed} pts. Wait for a CE/PE path that can pay.` };
