@@ -223,8 +223,8 @@ function avoidReasons({ scout: sc, learn, barMin, cashOk, dayNetPts, tradesToday
   if (sc?.rule === 'trap' && L.skipTrap && !(L.skipLong && sc.dir === -1) && !(L.skipShort && sc.dir === 1)) {
     why.push('Trap lost — skip.');
   }
-  if (sc?.dir === 1 && L.skipLong) why.push('CE longs lost. Hunt a PE path.');
-  if (sc?.dir === -1 && L.skipShort) why.push('PE shorts lost. Hunt a CE path.');
+  if (sc?.dir === 1 && L.skipLong && path?.mode !== 'trend') why.push('CE longs lost. Hunt a PE path.');
+  if (sc?.dir === -1 && L.skipShort && path?.mode !== 'trend') why.push('PE shorts lost. Hunt a CE path.');
   if (sc?.rule === 'pdhl' && path?.mode === 'chop') why.push('Chop. PDHL will not pay after fees.');
   if (sc?.dir && path?.dir && path.dir !== sc.dir && sc.rule === 'pdhl') {
     why.push(`PDHL fights the ${path.dir === 1 ? 'CE' : 'PE'} path.`);

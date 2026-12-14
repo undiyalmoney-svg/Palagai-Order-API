@@ -49,7 +49,7 @@ const DNA = {
   tickSize: 1,
 };
 
-const ENGINE_VERSION = '1.3.199-hunt';
+const ENGINE_VERSION = '1.3.200-trade';
 
 function toMin(hhmm) {
   const [h, m] = String(hhmm || '').split(':').map(Number);
@@ -206,10 +206,13 @@ function ruleSkipped(rule, dir, learn = {}) {
 function followPath(bars, learn = {}) {
   const path = tapePath(bars, learn);
   if (!path.dir || path.mode === 'chop') return { dir: 0, rule: null };
-  if (dirBlocked(path.dir, learn)) return { dir: 0, rule: null };
   const last = (bars || []).slice(-1)[0];
-  const min = path.mode === 'trend' ? DNA.impulsePts : DNA.huntImpulsePts || 3;
-  if (!impulseOk(path.dir, last, min)) return { dir: 0, rule: null };
+  if (path.mode === 'trend') {
+    if (!impulseOk(path.dir, last, DNA.impulsePts)) return { dir: 0, rule: null };
+    return { dir: path.dir, rule: 'path' };
+  }
+  if (dirBlocked(path.dir, learn)) return { dir: 0, rule: null };
+  if (!impulseOk(path.dir, last, DNA.huntImpulsePts || 3)) return { dir: 0, rule: null };
   return { dir: path.dir, rule: 'path' };
 }
 

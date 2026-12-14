@@ -115,6 +115,22 @@ test('a CE loss skips longs and still takes a PE short', () => {
   });
   assert.equal(pathPe.judge.enter, true);
   assert.match(pathPe.scout.why, /short on path/);
+  const ceTrend = agents.debate({
+    found: {
+      action: 'enter',
+      side: 'L',
+      rule: 'path',
+      signalT: '18:55',
+      path: { dir: 1, mode: 'trend', net: 14, why: 'Tape +14 pts. Path is CE.' },
+    },
+    learn: lost,
+    barMin: 18 * 60 + 55,
+    cashOk: true,
+    dayNetPts: -5,
+    tradesToday: 10,
+  });
+  assert.equal(ceTrend.skeptic.veto, false);
+  assert.equal(ceTrend.judge.enter, true);
 });
 
 test('a loss skips that rule and still hunts the others', () => {
