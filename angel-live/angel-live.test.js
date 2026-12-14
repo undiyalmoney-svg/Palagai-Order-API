@@ -297,6 +297,62 @@ test('public view reports day and week rupees from pts', () => {
   assert.equal(view.buy, '1 lot CE/PE');
 });
 
+test('public day rupees follow Angel ticket net after fees', () => {
+  const view = store.publicView({
+    ...store.empty('2026-12-14'),
+    dayNetPts: -5,
+    tickets: [
+      { instrument: 'CRUDEOILM16DEC267300CE', open: false, net: -244.89, charges: 298.89, gross: 54 },
+      { instrument: 'CRUDEOILM16DEC267350CE', open: false, net: -249.94, charges: 98.74, gross: -151.2 },
+      { instrument: 'CRUDEOILM16DEC267250CE', open: false, net: -19.25, charges: 100.45, gross: 81.2 },
+    ],
+  });
+  assert.equal(view.dayRs, -514);
+  assert.equal(view.dayNetRs, -514.08);
+});
+
+test('14 Dec −₹514 after fees sits — no new CE buy', async () => {
+  const now = new Date('2026-12-14T15:55:00+05:30');
+  const placed = [];
+  worker.setAccountLookup(() => ({ apiKey: 'k', jwtToken: 'j', clientcode: 'A1' }));
+  worker.setClient({
+    searchScrip: async () => SCRIPS,
+    getCandleData: async () => [
+      ['2026-12-13T10:00:00+05:30', 7100, 7120, 7080, 7110, 1],
+      ['2026-12-14T15:45:00+05:30', 7160, 7170, 7155, 7168, 1],
+      ['2026-12-14T15:50:00+05:30', 7168, 7175, 7162, 7172, 1],
+    ],
+    getRms: async () => ({ availablecash: 12820 }),
+    getLtp: async () => 150,
+    placeOrder: async (_a, fields) => {
+      placed.push(fields);
+      return { uniqueorderid: `u-${placed.length}`, orderid: `o-${placed.length}` };
+    },
+    getPositions: async () => [],
+  });
+  store.save({
+    ...store.empty('2026-12-14'),
+    enabled: true,
+    accountId: 'mine',
+    lots: 2,
+    dayNetPts: -5,
+    tradesToday: 10,
+    tickets: [
+      { instrument: 'CRUDEOILM16DEC267300CE', open: false, net: -244.89, charges: 298.89, gross: 54 },
+      { instrument: 'CRUDEOILM16DEC267350CE', open: false, net: -249.94, charges: 98.74, gross: -151.2 },
+      { instrument: 'CRUDEOILM16DEC267250CE', open: false, net: -19.25, charges: 100.45, gross: 81.2 },
+    ],
+  });
+  await worker.tick(now);
+  assert.equal(placed.length, 0);
+  const state = store.load(now);
+  assert.equal(state.fills.length, 0);
+  assert.equal(state.pending, null);
+  assert.equal(state.learn.sitToday, true);
+  assert.equal(state.debate.skeptic.veto, true);
+  assert.match(state.lastMessage, /Sit|After Angel One fees/);
+});
+
 test('a confirmed long places 1 lot CE BUY plus STOPLOSS_MARKET on Angel One', async () => {
   const now = new Date('2026-12-09T10:16:00+05:30');
   const placed = [];

@@ -8,7 +8,7 @@ const angelStore = require('../angel/store');
 const client = require('../angel/client');
 const scrip = require('../angel/scrip');
 const scan = require('../crude-live/scan');
-const { DNA } = require('../crude-live/dna');
+const { DNA, dayStandDown } = require('../crude-live/dna');
 const { minutesOfDay, sessionDate } = require('../research/time');
 const store = require('./store');
 const orders = require('./orders');
@@ -241,16 +241,62 @@ function unfinishedExit(fill, state) {
   );
 }
 
+function capOf(state) {
+  return dayStandDown({
+    dayNetPts: state.dayNetPts,
+    tradesToday: state.tradesToday,
+    dayNetRs: orders.ticketsNetRs(state.tickets),
+    sitToday: state.learn?.sitToday === true,
+    consecutiveLosses: Number(state.learn?.consecutiveLosses) || 0,
+  });
+}
+
+function applySit(state) {
+  const cap = capOf(state);
+  if (!cap.sit) return state;
+  state.pending = null;
+  state.learn = agents.normalizeLearn({ ...(state.learn || {}), sitToday: true });
+  return state;
+}
+
+function alreadyBooked(state, fill) {
+  return fill?.adopted === true && state.lastExit?.instrument === fill.instrument;
+}
+
+function bookFlatFill(state, fill, lastPx, reason, now) {
+  if (!fill || alreadyBooked(state, fill)) return state;
+  const entry = Number(fill.entry);
+  const last = Number(lastPx);
+  const pts = entry > 0 && last > 0 ? Math.round((last - entry) * 100) / 100 : 0;
+  if (Number.isFinite(pts) && pts !== 0) {
+    state.dayNetPts = Math.round(((Number(state.dayNetPts) || 0) + pts) * 100) / 100;
+    state.weekNetPts = Math.round(((Number(state.weekNetPts) || 0) + pts) * 100) / 100;
+    state.learn = agents.learnFromFill(state.learn, fill, pts);
+  }
+  state.lastExit = {
+    reason: reason || 'FLAT',
+    pts,
+    rule: fill.rule || null,
+    instrument: fill.instrument,
+    signalT: fill.signalT || null,
+    entry: entry > 0 ? entry : null,
+    exit: last > 0 ? last : null,
+    qty: orders.lotsOf(fill.qty || state.lots),
+    at: new Date(now || Date.now()).toISOString(),
+  };
+  return state;
+}
+
 async function refreshTickets(account, state) {
-  if (typeof api.getTradeBook !== 'function') return state;
-  if (Date.now() - ticketAt < 30_000) return state;
+  if (typeof api.getTradeBook !== 'function') return applySit(state);
+  if (Date.now() - ticketAt < 30_000) return applySit(state);
   try {
     state.tickets = orders.ticketsFromTrades(await api.getTradeBook(account));
   } catch {
     /* keep the last blotter; hunt can continue */
   }
   ticketAt = Date.now();
-  return state;
+  return applySit(state);
 }
 
 async function tickExits(account, state, now) {
@@ -265,8 +311,20 @@ async function tickExits(account, state, now) {
   }
   const qty = posKnown ? orders.signedQty(positions, fill.instrument) : 1;
   if (posKnown && !qty) {
+    let last = Number(fill.entry) || 0;
+    try {
+      last = (await api.getLtp(account, 'MCX', fill.symboltoken)) || last;
+    } catch {
+      /* entry is enough to drop the ghost hold */
+    }
+    state = bookFlatFill(state, fill, last, 'FLAT', now);
     state.fills = [];
-    state.lastMessage = `Angel One is flat on ${fill.instrument}. No live lot. Hunt the next 5m close.`;
+    ticketAt = 0;
+    state = await refreshTickets(account, state);
+    const cap = capOf(state);
+    state.lastMessage = cap.sit
+      ? cap.why
+      : `Angel One is flat on ${fill.instrument}. No live lot.`;
     return state;
   }
   const last = (await api.getLtp(account, 'MCX', fill.symboltoken)) || fill.entry;
@@ -444,10 +502,32 @@ async function tick(now = new Date()) {
       pending: state.pending,
       tradesToday: state.tradesToday,
       dayNetPts: state.dayNetPts,
+      dayNetRs: orders.ticketsNetRs(state.tickets),
       weekNetPts: state.weekNetPts,
       fill: (state.fills || [])[0] || null,
       learn: state.learn,
+      sitToday: state.learn?.sitToday === true,
+      consecutiveLosses: Number(state.learn?.consecutiveLosses) || 0,
     };
+    const cap = capOf(state);
+    if (cap.sit) {
+      state.pending = null;
+      state.lastError = null;
+      state.lastMessage = cap.why;
+      state.debate = agents.debate({
+        found: { action: 'day-cap', message: cap.why },
+        learn: state.learn,
+        barMin: minutesOfDay(now),
+        cashOk: orders.cashCovers(state.cashRs, orders.TYPICAL_PREM, state.lots),
+        dayNetPts: state.dayNetPts,
+        dayNetRs: orders.ticketsNetRs(state.tickets),
+        tradesToday: state.tradesToday,
+        consecutiveLosses: scanArgs.consecutiveLosses,
+      });
+      state.lastTick = new Date(now).toISOString();
+      store.save(state);
+      return;
+    }
     let found = scan.nextAction(scanArgs);
     if (found.action === 'reject-confirm') {
       state.pending = null;
@@ -461,7 +541,9 @@ async function tick(now = new Date()) {
       barMin: minutesOfDay(now),
       cashOk: orders.cashCovers(state.cashRs, orders.TYPICAL_PREM, state.lots),
       dayNetPts: state.dayNetPts,
+      dayNetRs: scanArgs.dayNetRs,
       tradesToday: state.tradesToday,
+      consecutiveLosses: scanArgs.consecutiveLosses,
     });
     state.debate = debate;
     if ((found.action === 'pending' || found.action === 'wait-confirm') && debate.skeptic.veto) {

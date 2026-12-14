@@ -108,6 +108,12 @@ function save(state) {
   fs.renameSync(tmp, dest);
 }
 
+function dayRsOf(s) {
+  const closed = (s.tickets || []).filter((t) => t && t.open !== true && t.net != null);
+  if (closed.length) return Math.round(orders.ticketsNetRs(s.tickets));
+  return Math.round((Number(s.dayNetPts) || 0) * DNA.rupeesPerPoint);
+}
+
 function publicView(state) {
   const s = state || load();
   return {
@@ -126,7 +132,8 @@ function publicView(state) {
     lastTick: s.lastTick,
     lastError: s.lastError,
     lastMessage: s.lastMessage,
-    dayRs: Math.round((Number(s.dayNetPts) || 0) * DNA.rupeesPerPoint),
+    dayRs: dayRsOf(s),
+    dayNetRs: orders.ticketsNetRs(s.tickets),
     weekRs: Math.round((Number(s.weekNetPts) || 0) * DNA.rupeesPerPoint),
     sessionOk: s.sessionOk === true,
     cashRs: Number.isFinite(Number(s.cashRs)) ? Number(s.cashRs) : null,

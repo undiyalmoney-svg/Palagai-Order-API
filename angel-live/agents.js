@@ -5,7 +5,7 @@
  */
 'use strict';
 
-const { DNA, toMin } = require('../crude-live/dna');
+const { DNA, toMin, dayStandDown } = require('../crude-live/dna');
 
 const RULES = ['pdhl', 'orb', 'trap'];
 
@@ -24,6 +24,7 @@ function emptyLearn() {
     skipTrap: false,
     skipAfter: null,
     sitToday: false,
+    consecutiveLosses: 0,
     lastChange: null,
     losses: { pdhl: 0, orb: 0, trap: 0 },
     wins: { pdhl: 0, orb: 0, trap: 0 },
@@ -94,7 +95,8 @@ function normalizeLearn(raw) {
     skipOrFade: raw.skipOrFade === true,
     skipTrap: raw.skipTrap === true,
     skipAfter: typeof raw.skipAfter === 'string' && /^\d{2}:\d{2}$/.test(raw.skipAfter) ? raw.skipAfter : null,
-    sitToday: false,
+    sitToday: raw.sitToday === true,
+    consecutiveLosses: Math.max(0, Math.floor(Number(raw.consecutiveLosses) || 0)),
     lastChange: typeof raw.lastChange === 'string' && raw.lastChange.trim() ? raw.lastChange.trim() : null,
     losses: { ...base.losses, ...(raw.losses || {}) },
     wins: { ...base.wins, ...(raw.wins || {}) },
@@ -127,6 +129,7 @@ function ptsLabel(n) {
 function improveLine(learn) {
   const L = normalizeLearn(learn);
   const bits = [];
+  if (L.sitToday) bits.push('Sitting the rest of today. Cash first.');
   const best = bestRule(L);
   if (best) bits.push(`Prefer ${ruleLabel(best)} (net ${ptsLabel(L.book[best].netPts)}).`);
   const skipped = [];
@@ -167,7 +170,7 @@ function netOf(learn, rule) {
   return Number(normalizeLearn(learn).book[rule]?.netPts) || 0;
 }
 
-function avoidReasons({ scout: sc, learn, barMin, cashOk, dayNetPts, tradesToday }) {
+function avoidReasons({ scout: sc, learn, barMin, cashOk, dayNetPts, dayNetRs, tradesToday, consecutiveLosses }) {
   const why = [];
   const L = normalizeLearn(learn);
   if (sc?.rule === 'pdhl' && L.skipPdhl) why.push('PDHL lost — skip.');
@@ -178,16 +181,29 @@ function avoidReasons({ scout: sc, learn, barMin, cashOk, dayNetPts, tradesToday
   }
   if (Number.isFinite(barMin) && barMin >= toMin('22:55')) why.push('Too close to 23:10 flatten.');
   if (cashOk === false) why.push('Cash cannot cover this lot size.');
-  if (tradesToday >= DNA.maxTrades) why.push(`Max ${DNA.maxTrades} fills today.`);
-  if (DNA.firstWin && dayNetPts > 0) why.push('Day already green. Sit.');
-  if (dayNetPts <= -DNA.dayLossPts) why.push('Day loss cap.');
+  const cap = dayStandDown({
+    dayNetPts,
+    tradesToday,
+    dayNetRs,
+    sitToday: L.sitToday,
+    consecutiveLosses: consecutiveLosses || L.consecutiveLosses,
+  });
+  if (cap.sit) why.push(cap.why);
   return why;
 }
 
 function skeptic(args) {
   const sc = args.scout;
   const why = avoidReasons(args);
-  if (!sc?.dir) return { veto: false, why: why.length ? why : ['No setup to block.'] };
+  const L = normalizeLearn(args.learn);
+  const cap = dayStandDown({
+    dayNetPts: args.dayNetPts,
+    tradesToday: args.tradesToday,
+    dayNetRs: args.dayNetRs,
+    sitToday: L.sitToday,
+    consecutiveLosses: args.consecutiveLosses || L.consecutiveLosses,
+  });
+  if (!sc?.dir) return { veto: cap.sit, why: why.length ? why : ['No setup to block.'] };
   return { veto: why.length > 0, why: why.length ? why : ['No veto.'] };
 }
 
@@ -331,6 +347,7 @@ function rollLearn(learn, prevDate, today) {
   const next = normalizeLearn(learn);
   if (!prevDate || prevDate === today) return next;
   next.sitToday = false;
+  next.consecutiveLosses = 0;
   const allSkip = next.skipPdhl && next.skipOrFade && next.skipTrap;
   if (allSkip) {
     const ranked = [...RULES].sort(
@@ -353,20 +370,30 @@ function learnFromFill(learn, fill, pts) {
     { rule, pts: n, signalT: fill?.signalT || null },
   ].slice(-20);
   if (n < 0) {
-    next.sitToday = false;
-    next.lastChange = `Loss ${ptsLabel(n)}. Keep hunting CE/PE on the next 5m close.`;
+    next.consecutiveLosses = (Number(next.consecutiveLosses) || 0) + 1;
+    next.sitToday = next.consecutiveLosses >= DNA.maxConsecutiveLosses;
+    next.lastChange = next.sitToday
+      ? `${next.consecutiveLosses} losses in a row. Sit the rest of today.`
+      : `Loss ${ptsLabel(n)}. Keep hunting CE/PE on the next 5m close.`;
     if (rule) {
       next.losses[rule] = (Number(next.losses[rule]) || 0) + 1;
       next.book[rule].losses += 1;
       next.book[rule].netPts = Math.round((next.book[rule].netPts + n) * 100) / 100;
-      next.lastChange = `${ruleLabel(rule)} lost ${ptsLabel(n)}. Still hunting PDHL / trap / OR fade.`;
+      if (!next.sitToday) {
+        next.lastChange = `${ruleLabel(rule)} lost ${ptsLabel(n)}. Still hunting PDHL / trap / OR fade.`;
+      }
     }
   } else if (rule) {
+    next.consecutiveLosses = 0;
+    next.sitToday = false;
     next.wins[rule] = (Number(next.wins[rule]) || 0) + 1;
     next.book[rule].wins += 1;
     next.book[rule].netPts = Math.round((next.book[rule].netPts + n) * 100) / 100;
     if (next.book[rule].netPts >= 0) setSkip(next, rule, false);
     next.lastChange = `${ruleLabel(rule)} won ${ptsLabel(n)}. Prefer it.`;
+  } else {
+    next.consecutiveLosses = 0;
+    next.sitToday = false;
   }
   next.order = ruleOrder(next);
   return next;
@@ -380,6 +407,7 @@ function publicLearn(learn) {
     skipTrap: L.skipTrap,
     skipAfter: L.skipAfter,
     sitToday: L.sitToday,
+    consecutiveLosses: L.consecutiveLosses,
     lastChange: L.lastChange,
     bestRule: bestRule(L),
     improve: improveLine(L),

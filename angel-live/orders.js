@@ -236,6 +236,14 @@ function ticketOf(instrument, buy, sell, qty, orderCount, open) {
   };
 }
 
+function ticketsNetRs(tickets) {
+  return round2(
+    (tickets || [])
+      .filter((t) => t && t.open !== true && t.net != null)
+      .reduce((s, t) => s + Number(t.net || 0), 0),
+  );
+}
+
 function ticketsFromTrades(rows) {
   const events = [];
   for (const row of rows || []) {
@@ -325,6 +333,7 @@ module.exports = {
   signedQty,
   openCrudeOptions,
   ticketsFromTrades,
+  ticketsNetRs,
   ticketCharges,
   OPTION_LOT,
   MAX_LOTS,

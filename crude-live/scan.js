@@ -11,7 +11,7 @@ const {
   entryRule,
   confirmDir,
   weekShouldStandDown,
-  dayShouldStandDown,
+  dayStandDown,
   shouldScratch,
   smellAgainst,
 } = require('./dna');
@@ -148,16 +148,26 @@ function nextAction({
   pending = null,
   tradesToday = 0,
   dayNetPts = 0,
+  dayNetRs = null,
   weekNetPts = 0,
   fill = null,
   learn = {},
+  sitToday = false,
+  consecutiveLosses = 0,
 } = {}) {
   if (fill) return { action: 'in-trade', message: 'Open fill — no new entry.' };
   if (weekShouldStandDown(weekNetPts)) {
     return { action: 'week-lock', message: `Week locked at +${DNA.weekLockPts} pts. Sitting out.` };
   }
-  if (dayShouldStandDown(dayNetPts, tradesToday)) {
-    return { action: 'day-cap', message: `Day lock / loss / max ${DNA.maxTrades} fills — no new entry.` };
+  const cap = dayStandDown({
+    dayNetPts,
+    tradesToday,
+    dayNetRs,
+    sitToday: sitToday === true || learn?.sitToday === true,
+    consecutiveLosses: consecutiveLosses || Number(learn?.consecutiveLosses) || 0,
+  });
+  if (cap.sit) {
+    return { action: 'day-cap', message: cap.why };
   }
   if (pastFlatten(now)) {
     return {

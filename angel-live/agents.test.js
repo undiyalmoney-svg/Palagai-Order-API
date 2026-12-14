@@ -62,6 +62,30 @@ test('if every rule is skipped, the next day retries the least-damaging one', ()
   assert.equal(rolled.skipTrap, true);
 });
 
+test('a second red fill sits the rest of the day; Angel net −₹400 also vetoes', () => {
+  const one = agents.learnFromFill(agents.emptyLearn(), { rule: 'pdhl', signalT: '10:10' }, -5);
+  assert.equal(one.sitToday, false);
+  assert.equal(one.consecutiveLosses, 1);
+  const two = agents.learnFromFill(one, { rule: 'pdhl', signalT: '11:50' }, -6);
+  assert.equal(two.sitToday, true);
+  assert.equal(two.consecutiveLosses, 2);
+  assert.match(two.lastChange, /Sit the rest of today/);
+  const kept = agents.normalizeLearn(two);
+  assert.equal(kept.sitToday, true);
+  const veto = agents.debate({
+    found: { action: 'enter', side: 'L', rule: 'pdhl', signalT: '13:25' },
+    learn: agents.emptyLearn(),
+    barMin: 13 * 60 + 25,
+    cashOk: true,
+    dayNetPts: -5,
+    dayNetRs: -514,
+    tradesToday: 10,
+  });
+  assert.equal(veto.skeptic.veto, true);
+  assert.match(veto.skeptic.why[0], /After Angel One fees|Sit/);
+  assert.equal(veto.judge.enter, false);
+});
+
 test('a loss keeps hunting that rule on the next 5m close', () => {
   const lost = agents.learnFromFill(agents.emptyLearn(), { rule: 'trap', signalT: '11:10' }, -12);
   assert.equal(lost.sitToday, false);
