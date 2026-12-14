@@ -41,6 +41,7 @@ const DNA = {
   pathLookback: 6,
   pathPts: 12,
   impulsePts: 6,
+  huntImpulsePts: 3,
   strongPts: 40,
   rupeesPerPoint: 10,
   chargeRs: 50,
@@ -205,7 +206,10 @@ function ruleSkipped(rule, dir, learn = {}) {
 function followPath(bars, learn = {}) {
   const path = tapePath(bars, learn);
   if (!path.dir || path.mode === 'chop') return { dir: 0, rule: null };
-  if (!setupAllows('path', path.dir, bars, learn)) return { dir: 0, rule: null };
+  if (dirBlocked(path.dir, learn)) return { dir: 0, rule: null };
+  const last = (bars || []).slice(-1)[0];
+  const min = path.mode === 'trend' ? DNA.impulsePts : DNA.huntImpulsePts || 3;
+  if (!impulseOk(path.dir, last, min)) return { dir: 0, rule: null };
   return { dir: path.dir, rule: 'path' };
 }
 
