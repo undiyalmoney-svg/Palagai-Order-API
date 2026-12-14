@@ -79,6 +79,14 @@ test('after CE PDHL loss a down impulse hunts PE instead of sitting', () => {
   const { tapePath } = require('./dna');
   assert.equal(tapePath(up, learn).dir, -1);
   assert.match(tapePath(up, learn).why, /Hunt PE/);
+  const grind = [
+    bar('2026-12-14', '18:35', 7173, 7185, 7169, 7170),
+    bar('2026-12-14', '18:40', 7170, 7174, 7163, 7171),
+    bar('2026-12-14', '18:45', 7171, 7183, 7169, 7168),
+  ];
+  grind[2].c = 7168;
+  grind[2].o = 7171;
+  assert.equal(followPath(grind, learn).dir, -1);
 });
 
 test('chop PDHL does not fire; a real up tape still takes PDHL long', () => {
