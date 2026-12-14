@@ -3,10 +3,10 @@
  *
  * Hunt every closed 5m bar 10:00–23:00 IST (CRUDEOILM, ₹50/RT, 1 lot ₹10/pt):
  *   Path reads the last 5m bars first. CE only on a real up tape, PE only on a real down tape.
- *   PDHL is continuation — skip it in chop (14 Dec 2026: 10 CE nicks, −₹514 after fees).
- *   OR fade / trap only when they do not fade a strong opposite trend.
+ *   When Path names a side, trade it on the next impulse bar — do not sit waiting for trap/OR.
+ *   Skip only the losing CE/PE side, not the whole rule. PDHL shorts still hunt after CE PDHL lost.
  *   Long buys CE, short buys PE. Exit FUT +25 / −10 scratch / −20 SL, else 23:10.
- *   Up to 25 fills. No day sit. Skip the losing side; wait for a path that can pay after fees.
+ *   Up to 25 fills. No day sit.
  */
 'use strict';
 
@@ -48,7 +48,7 @@ const DNA = {
   tickSize: 1,
 };
 
-const ENGINE_VERSION = '1.3.198-path';
+const ENGINE_VERSION = '1.3.199-hunt';
 
 function toMin(hhmm) {
   const [h, m] = String(hhmm || '').split(':').map(Number);
@@ -87,6 +87,7 @@ function skipWildPrevDay(high, low, maxRange = DNA.maxPrevDayRangePts) {
 }
 
 function pdhlDir(close, open, pdh, pdl) {
+  if (!(pdh > 0) || !(pdl > 0)) return 0;
   if (close > pdh && close > open) return 1;
   if (close < pdl && close < open) return -1;
   return 0;
@@ -175,8 +176,37 @@ function fadeOk(dir, bars) {
 function setupAllows(rule, dir, bars, learn = {}) {
   if (!dir) return false;
   if (dirBlocked(dir, learn)) return false;
+  if (ruleSkipped(rule, dir, learn)) return false;
   if (rule === 'pdhl') return continuationOk(dir, bars);
+  if (rule === 'path') return impulseOk(dir, (bars || []).slice(-1)[0]);
   return fadeOk(dir, bars);
+}
+
+function ruleSkipped(rule, dir, learn = {}) {
+  if (!dir) return true;
+  if (rule === 'pdhl' && learn.skipPdhl) {
+    if (learn.skipLong && dir === -1) return false;
+    if (learn.skipShort && dir === 1) return false;
+    return true;
+  }
+  if (rule === 'orb' && learn.skipOrFade) {
+    if (learn.skipLong && dir === -1) return false;
+    if (learn.skipShort && dir === 1) return false;
+    return true;
+  }
+  if (rule === 'trap' && learn.skipTrap) {
+    if (learn.skipLong && dir === -1) return false;
+    if (learn.skipShort && dir === 1) return false;
+    return true;
+  }
+  return false;
+}
+
+function followPath(bars, learn = {}) {
+  const path = tapePath(bars, learn);
+  if (!path.dir || path.mode === 'chop') return { dir: 0, rule: null };
+  if (!setupAllows('path', path.dir, bars, learn)) return { dir: 0, rule: null };
+  return { dir: path.dir, rule: 'path' };
 }
 
 function sessionBars(bars) {
@@ -211,17 +241,19 @@ function tapePath(bars, learn = {}) {
 }
 
 function entryRule(close, open, high, low, pdh, pdl, orHigh, orLow, swingHigh, swingLow, barMin, learn = {}, bars = []) {
+  const follow = followPath(bars, learn);
+  if (follow.dir) return follow;
   const order = Array.isArray(learn.order) && learn.order.length ? learn.order : ['pdhl', 'orb', 'trap'];
   for (const rule of order) {
-    if (rule === 'pdhl' && !learn.skipPdhl) {
+    if (rule === 'pdhl') {
       const pdhl = skipWildPrevDay(pdh, pdl) ? 0 : pdhlDir(close, open, pdh, pdl);
       if (setupAllows('pdhl', pdhl, bars, learn)) return { dir: pdhl, rule: 'pdhl' };
     }
-    if (rule === 'orb' && !learn.skipOrFade) {
+    if (rule === 'orb') {
       const orb = orbFadeDir(close, open, high, low, orHigh, orLow, barMin);
       if (setupAllows('orb', orb, bars, learn)) return { dir: orb, rule: 'orb' };
     }
-    if (rule === 'trap' && !learn.skipTrap) {
+    if (rule === 'trap') {
       const trap = trapDir(close, open, high, low, swingHigh, swingLow);
       if (setupAllows('trap', trap, bars, learn)) return { dir: trap, rule: 'trap' };
     }
@@ -293,6 +325,8 @@ module.exports = {
   continuationOk,
   fadeOk,
   setupAllows,
+  ruleSkipped,
+  followPath,
   tapePath,
   entryRule,
   entryDir,

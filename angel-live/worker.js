@@ -103,7 +103,7 @@ function istStamp(d) {
 
 function istRange(now = new Date()) {
   return {
-    fromdate: istStamp(new Date(now.getTime() - 2 * 86400000)),
+    fromdate: istStamp(new Date(now.getTime() - 4 * 86400000)),
     todate: istStamp(now),
   };
 }
