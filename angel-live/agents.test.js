@@ -194,6 +194,51 @@ test('Scout, Skeptic, and Judge debate flatten; smell can wait, scratch and SL c
   assert.match(eod.scout.why, /23:10/);
 });
 
+test('Path and Pay skip a chop PDHL and still take a PE fade', () => {
+  const chop = agents.debate({
+    found: {
+      action: 'enter',
+      side: 'L',
+      rule: 'pdhl',
+      signalT: '11:50',
+      path: { dir: 0, mode: 'chop', net: 3, why: 'Tape chop +3 pts. Wait for a CE/PE path that can pay.' },
+    },
+    learn: agents.emptyLearn(),
+    barMin: 11 * 60 + 50,
+    cashOk: true,
+    dayNetPts: 0,
+    tradesToday: 0,
+  });
+  assert.equal(chop.path.mode, 'chop');
+  assert.equal(chop.pay.ok, false);
+  assert.equal(chop.judge.enter, false);
+  assert.match(chop.pay.why, /fees|chop/i);
+
+  const pe = agents.debate({
+    found: {
+      action: 'enter',
+      side: 'S',
+      rule: 'trap',
+      signalT: '16:05',
+      path: { dir: -1, mode: 'trend', net: -18, why: 'Tape −18 pts. Path is PE.' },
+    },
+    learn: agents.learnFromFill(
+      agents.emptyLearn(),
+      { rule: 'pdhl', signalT: '10:10', side: 'L', instrument: 'CRUDEOILM16DEC267300CE' },
+      -5,
+    ),
+    barMin: 16 * 60 + 5,
+    cashOk: true,
+    dayNetPts: -5,
+    tradesToday: 1,
+  });
+  assert.equal(pe.path.dir, -1);
+  assert.equal(pe.pay.ok, true);
+  assert.equal(pe.skeptic.veto, false);
+  assert.equal(pe.judge.enter, true);
+  assert.match(pe.scout.why, /short on trap/);
+});
+
 test('after a scratch the three agents stay on flatten, not a fake new entry', () => {
   const learned = agents.learnFromFill(agents.emptyLearn(), { rule: 'orb', signalT: '14:50' }, -10);
   const after = agents.debateAfterExit({

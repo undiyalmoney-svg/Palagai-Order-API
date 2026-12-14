@@ -1,11 +1,12 @@
 /**
- * Three live agents on Crude Mini. Scout proposes, Skeptic vetoes, Judge confirms.
- * Live fills rank the rules. A scratch does not sit the rest of the day.
- * CE/PE lots from the desk (default 1), never the future.
+ * Five live agents on Crude Mini.
+ * Path reads the 5m tape (CE vs PE). Scout proposes a matching setup.
+ * Skeptic vetoes the losing side/rule. Pay blocks chop that cannot cover Angel fees.
+ * Judge confirms only when they agree. A scratch does not sit the rest of the day.
  */
 'use strict';
 
-const { DNA, toMin, dayStandDown } = require('../crude-live/dna');
+const { DNA, toMin, dayStandDown, tapePath } = require('../crude-live/dna');
 
 const RULES = ['pdhl', 'orb', 'trap'];
 
@@ -155,17 +156,43 @@ function improveLine(learn) {
   if (change && !bits.some((b) => b.includes(change)) && !(best && /won |Prefer it/i.test(change))) {
     bits.push(change);
   }
-  return bits.join(' ') || 'Learning from the next 1 lot fill. Hunt the paying side.';
+  return bits.join(' ') || 'Path reads the 5m tape. Trade only the side that can pay after fees.';
+}
+
+function foundDir(found) {
+  const pending = found?.pending;
+  if (pending?.dir === -1 || pending?.dir === 'S' || found?.side === 'S') return -1;
+  if (pending?.dir === 1 || pending?.dir === 'L' || found?.side === 'L') return 1;
+  if (found?.dir === -1 || found?.dir === 'S') return -1;
+  if (found?.dir === 1 || found?.dir === 'L') return 1;
+  return 0;
+}
+
+function pathAgent({ found, bars, learn }) {
+  if (found?.path && typeof found.path === 'object') {
+    return {
+      dir: found.path.dir === -1 ? -1 : found.path.dir === 1 ? 1 : 0,
+      mode: found.path.mode || (found.path.dir ? 'trend' : 'chop'),
+      net: Number(found.path.net) || 0,
+      why: found.path.why || 'Path from the 5m tape.',
+    };
+  }
+  if (Array.isArray(bars) && bars.length) return tapePath(bars, learn);
+  const dir = foundDir(found);
+  if (dir) {
+    return {
+      dir,
+      mode: 'setup',
+      net: 0,
+      why: dir === 1 ? 'Path CE from this setup.' : 'Path PE from this setup.',
+    };
+  }
+  return tapePath([], learn);
 }
 
 function scout(found) {
   const pending = found?.pending;
-  const dir =
-    pending?.dir === -1 || pending?.dir === 'S' || found?.side === 'S'
-      ? -1
-      : pending?.dir === 1 || pending?.dir === 'L' || found?.side === 'L'
-        ? 1
-        : 0;
+  const dir = foundDir(found);
   const rule = found?.rule || pending?.rule || null;
   const t = pending?.signalT || found?.signalT;
   if (dir && (found?.action === 'enter' || found?.action === 'pending' || found?.action === 'wait-confirm')) {
@@ -175,7 +202,7 @@ function scout(found) {
       why: `Take ${sideWord(dir)} on ${ruleLabel(rule)}${t ? ` at ${t}` : ''}.`,
     };
   }
-  return { dir: 0, rule: null, why: found?.message || 'Checked this 5m close. Hunt CE (long) / PE (short) on the next setup.' };
+  return { dir: 0, rule: null, why: found?.message || 'Checked this 5m close. Hunt the CE or PE path that can pay.' };
 }
 
 function netOf(learn, rule) {
@@ -183,14 +210,18 @@ function netOf(learn, rule) {
   return Number(normalizeLearn(learn).book[rule]?.netPts) || 0;
 }
 
-function avoidReasons({ scout: sc, learn, barMin, cashOk, dayNetPts, tradesToday }) {
+function avoidReasons({ scout: sc, learn, barMin, cashOk, dayNetPts, tradesToday, path }) {
   const why = [];
   const L = normalizeLearn(learn);
   if (sc?.rule === 'pdhl' && L.skipPdhl) why.push('PDHL lost — skip. Hunt trap / OR fade.');
   if (sc?.rule === 'orb' && L.skipOrFade) why.push('OR fade lost — skip.');
   if (sc?.rule === 'trap' && L.skipTrap) why.push('Trap lost — skip.');
-  if (sc?.dir === 1 && L.skipLong) why.push('CE longs lost. Hunt PE.');
-  if (sc?.dir === -1 && L.skipShort) why.push('PE shorts lost. Hunt CE.');
+  if (sc?.dir === 1 && L.skipLong) why.push('CE longs lost. Hunt a PE path.');
+  if (sc?.dir === -1 && L.skipShort) why.push('PE shorts lost. Hunt a CE path.');
+  if (sc?.rule === 'pdhl' && path?.mode === 'chop') why.push('Chop. PDHL will not pay after fees.');
+  if (sc?.dir && path?.dir && path.dir !== sc.dir && sc.rule === 'pdhl') {
+    why.push(`PDHL fights the ${path.dir === 1 ? 'CE' : 'PE'} path.`);
+  }
   if (L.skipAfter && Number.isFinite(barMin) && barMin >= toMin(L.skipAfter)) {
     why.push(`Lost after ${L.skipAfter} — skip late entries.`);
   }
@@ -201,6 +232,31 @@ function avoidReasons({ scout: sc, learn, barMin, cashOk, dayNetPts, tradesToday
   return why;
 }
 
+function payAgent({ scout: sc, path, found }) {
+  const dir = sc?.dir || 0;
+  if (!dir) {
+    return { ok: false, why: path?.why || 'No path yet. Do not spend cash on chop.' };
+  }
+  if (sc.rule === 'pdhl' && path?.mode === 'chop') {
+    return { ok: false, why: 'Chop PDHL cannot cover Angel fees. Wait for a real CE/PE path.' };
+  }
+  if (path?.dir && path.dir !== dir && sc.rule === 'pdhl') {
+    return { ok: false, why: `Path is ${path.dir === 1 ? 'CE' : 'PE'}. Do not buy the other side.` };
+  }
+  const feePts = Math.ceil((DNA.chargeRs || 50) / (DNA.rupeesPerPoint || 10));
+  const net = Number(path?.net);
+  if (sc.rule === 'pdhl' && Number.isFinite(net) && Math.abs(net) > 0 && Math.abs(net) < feePts) {
+    return { ok: false, why: `Tape ${Math.round(net)} pts cannot cover ~₹${DNA.chargeRs} fees.` };
+  }
+  const lot = dir === 1 ? 'CE' : 'PE';
+  return {
+    ok: true,
+    why: found?.action === 'enter' || found?.action === 'pending' || found?.action === 'wait-confirm'
+      ? `${lot} path can pay after ~₹${DNA.chargeRs} fees.`
+      : `Hunt ${lot} only if the next 5m close still pays.`,
+  };
+}
+
 function skeptic(args) {
   const sc = args.scout;
   const why = avoidReasons(args);
@@ -208,24 +264,29 @@ function skeptic(args) {
   return { veto: why.length > 0, why: why.length ? why : ['No veto.'] };
 }
 
-function judge({ found, scout: sc, skeptic: sk }) {
+function judge({ found, scout: sc, skeptic: sk, pay: py }) {
   if (sk?.veto && sc?.dir) {
     return { enter: false, why: sk.why[0] || 'Skeptic veto.' };
+  }
+  if (py && py.ok === false && sc?.dir) {
+    return { enter: false, why: py.why || 'Pay veto. Path cannot cover fees.' };
   }
   if (found?.action === 'pending' || found?.action === 'wait-confirm') {
     return { enter: false, why: 'Waiting next bar confirm.' };
   }
   if (found?.action !== 'enter' || !sc?.dir) {
-    return { enter: false, why: found?.message || 'No 5m setup. Hunt the next close.' };
+    return { enter: false, why: found?.message || 'No 5m path. Hunt the next close.' };
   }
   return { enter: true, why: `Confirm ${ruleLabel(sc.rule)} ${sideWord(sc.dir)}.` };
 }
 
 function debate(args) {
+  const path = pathAgent(args);
   const sc = scout(args.found);
-  const sk = skeptic({ ...args, scout: sc });
-  const jd = judge({ ...args, scout: sc, skeptic: sk });
-  return { phase: 'entry', scout: sc, skeptic: sk, judge: jd, improve: improveLine(args.learn) };
+  const sk = skeptic({ ...args, scout: sc, path });
+  const py = payAgent({ ...args, scout: sc, path });
+  const jd = judge({ ...args, scout: sc, skeptic: sk, pay: py });
+  return { phase: 'entry', path, scout: sc, skeptic: sk, pay: py, judge: jd, improve: improveLine(args.learn) };
 }
 
 function ptsOf(fill, lastPx, futLast) {
@@ -314,7 +375,14 @@ function debateExit(args) {
   const sc = scoutExit(args);
   const sk = skepticExit({ ...args, scout: sc });
   const jd = judgeExit({ ...args, scout: sc, skeptic: sk });
-  return { phase: 'exit', scout: sc, skeptic: sk, judge: jd, improve: improveLine(args.learn) };
+  const path = {
+    dir: 0,
+    mode: 'hold',
+    net: 0,
+    why: 'In trade. Path waits until this lot is flat.',
+  };
+  const py = { ok: true, why: 'Protect the open lot. Flatten on TP / scratch / SL / 23:10.' };
+  return { phase: 'exit', path, scout: sc, skeptic: sk, pay: py, judge: jd, improve: improveLine(args.learn) };
 }
 
 function debateAfterExit({ learn, lastExit }) {
@@ -331,9 +399,19 @@ function debateAfterExit({ learn, lastExit }) {
       flatten: true,
       why: `${ruleLabel(lastExit?.rule)} ${reason} ${signed}${when}. 1 lot is out.`,
     },
+    path: {
+      dir: L.skipLong ? -1 : L.skipShort ? 1 : 0,
+      mode: 'book',
+      net: 0,
+      why: L.skipLong ? 'CE lost. Next path is PE if the tape pays it.' : L.skipShort ? 'PE lost. Next path is CE if the tape pays it.' : 'Flat. Next 5m close picks CE or PE.',
+    },
     skeptic: {
       veto: true,
-      why: ['Flat. Hunt the next 5m close for the paying side.'],
+      why: ['Flat. Hunt the next 5m close for a path that can pay.'],
+    },
+    pay: {
+      ok: false,
+      why: 'Flat. Do not spend cash until Path and Scout agree.',
     },
     judge: {
       enter: false,
@@ -436,6 +514,8 @@ module.exports = {
   rollLearn,
   ruleOrder,
   bestRule,
+  pathAgent,
+  payAgent,
   scout,
   skeptic,
   judge,

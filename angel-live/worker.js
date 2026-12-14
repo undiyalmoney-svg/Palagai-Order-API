@@ -56,8 +56,10 @@ function setAccountLookup(fn) {
 
 function totpDebate() {
   return {
+    path: { dir: 0, mode: 'dead', net: 0, why: 'No tape until TOTP. Cannot pick CE or PE.' },
     scout: { dir: 0, rule: null, why: 'Cannot scan Crude Mini — Angel session expired.' },
     skeptic: { veto: true, why: ['No live session. Stay flat.'] },
+    pay: { ok: false, why: 'No session. Do not spend cash.' },
     judge: { enter: false, why: 'Enter TOTP on Angel Connection. No confirm.' },
   };
 }
@@ -500,6 +502,7 @@ async function tick(now = new Date()) {
     if (lastExit) state.lastExit = lastExit;
     let debate = agents.debate({
       found,
+      bars: tape.bars,
       learn: state.learn,
       barMin: minutesOfDay(now),
       cashOk: orders.cashCovers(state.cashRs, orders.TYPICAL_PREM, state.lots),
