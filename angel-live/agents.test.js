@@ -70,6 +70,8 @@ test('a second red fill sits the rest of the day; Angel net −₹400 also vetoe
   assert.equal(two.sitToday, true);
   assert.equal(two.consecutiveLosses, 2);
   assert.match(two.lastChange, /Sit the rest of today/);
+  assert.match(agents.improveLine(two), /Sitting the rest of today/);
+  assert.doesNotMatch(agents.improveLine(two), /Still hunting/);
   const kept = agents.normalizeLearn(two);
   assert.equal(kept.sitToday, true);
   const veto = agents.debate({

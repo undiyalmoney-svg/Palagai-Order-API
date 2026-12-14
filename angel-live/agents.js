@@ -128,8 +128,13 @@ function ptsLabel(n) {
 
 function improveLine(learn) {
   const L = normalizeLearn(learn);
+  if (L.sitToday) {
+    const best = bestRule(L);
+    return best
+      ? `Sitting the rest of today. Cash first. Prefer ${ruleLabel(best)} tomorrow.`
+      : 'Sitting the rest of today. Cash first.';
+  }
   const bits = [];
-  if (L.sitToday) bits.push('Sitting the rest of today. Cash first.');
   const best = bestRule(L);
   if (best) bits.push(`Prefer ${ruleLabel(best)} (net ${ptsLabel(L.book[best].netPts)}).`);
   const skipped = [];
