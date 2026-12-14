@@ -257,7 +257,7 @@ function nextAction({
       lastT: last.t,
       path,
       message: path.dir
-        ? `Checked ${last.t}. Path is ${path.dir === 1 ? 'CE' : 'PE'}. No matching setup.`
+        ? `Checked ${last.t}. Path is ${path.dir === 1 ? 'CE' : 'PE'}. Next ${path.dir === 1 ? 'up' : 'down'} 5m close buys ${path.dir === 1 ? 'CE' : 'PE'}.`
         : `Checked ${last.t}. ${path.why}`,
     };
   }

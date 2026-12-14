@@ -121,6 +121,7 @@ function ruleLabel(rule) {
   if (rule === 'pdhl') return 'PDHL';
   if (rule === 'orb') return 'OR fade';
   if (rule === 'trap') return 'trap';
+  if (rule === 'path') return 'path';
   return rule || 'setup';
 }
 
@@ -213,9 +214,15 @@ function netOf(learn, rule) {
 function avoidReasons({ scout: sc, learn, barMin, cashOk, dayNetPts, tradesToday, path }) {
   const why = [];
   const L = normalizeLearn(learn);
-  if (sc?.rule === 'pdhl' && L.skipPdhl) why.push('PDHL lost — skip. Hunt trap / OR fade.');
-  if (sc?.rule === 'orb' && L.skipOrFade) why.push('OR fade lost — skip.');
-  if (sc?.rule === 'trap' && L.skipTrap) why.push('Trap lost — skip.');
+  if (sc?.rule === 'pdhl' && L.skipPdhl && !(L.skipLong && sc.dir === -1) && !(L.skipShort && sc.dir === 1)) {
+    why.push('PDHL lost — skip. Hunt the other side.');
+  }
+  if (sc?.rule === 'orb' && L.skipOrFade && !(L.skipLong && sc.dir === -1) && !(L.skipShort && sc.dir === 1)) {
+    why.push('OR fade lost — skip.');
+  }
+  if (sc?.rule === 'trap' && L.skipTrap && !(L.skipLong && sc.dir === -1) && !(L.skipShort && sc.dir === 1)) {
+    why.push('Trap lost — skip.');
+  }
   if (sc?.dir === 1 && L.skipLong) why.push('CE longs lost. Hunt a PE path.');
   if (sc?.dir === -1 && L.skipShort) why.push('PE shorts lost. Hunt a CE path.');
   if (sc?.rule === 'pdhl' && path?.mode === 'chop') why.push('Chop. PDHL will not pay after fees.');

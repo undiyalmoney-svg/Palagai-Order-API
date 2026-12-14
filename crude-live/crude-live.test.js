@@ -54,6 +54,30 @@ test('refuses Crude Mini FUT when free commodity cash is only ₹14k', () => {
   assert.equal(isMarginReject('Entry filled'), false);
 });
 
+test('after CE PDHL loss a down impulse hunts PE instead of sitting', () => {
+  const { followPath, entryRule } = require('./dna');
+  const learn = { skipLong: true, skipPdhl: true, skipShort: false };
+  const down = [
+    bar('2026-12-14', '18:15', 7170, 7176, 7162, 7173),
+    bar('2026-12-14', '18:20', 7174, 7177, 7163, 7172),
+    bar('2026-12-14', '18:25', 7173, 7175, 7157, 7160),
+  ];
+  const follow = followPath(down, learn);
+  assert.equal(follow.dir, -1);
+  assert.equal(follow.rule, 'path');
+  const hit = entryRule(7160, 7173, 7175, 7157, 7300, 7100, 0, 0, 0, 0, 18 * 60 + 25, learn, down);
+  assert.equal(hit.dir, -1);
+  assert.equal(hit.rule, 'path');
+
+  const up = [
+    bar('2026-12-14', '18:20', 7174, 7177, 7163, 7172),
+    bar('2026-12-14', '18:25', 7173, 7175, 7157, 7160),
+    bar('2026-12-14', '18:30', 7162, 7177, 7158, 7169),
+  ];
+  assert.equal(followPath(up, learn).dir, 0);
+  assert.equal(entryRule(7169, 7162, 7177, 7158, 7300, 7100, 0, 0, 0, 0, 18 * 60 + 30, learn, up).dir, 0);
+});
+
 test('chop PDHL does not fire; a real up tape still takes PDHL long', () => {
   const { continuationOk, tapePath, DNA: dna } = require('./dna');
   assert.equal(dna.pathPts, 12);
