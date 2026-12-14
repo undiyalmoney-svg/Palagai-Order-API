@@ -54,6 +54,27 @@ test('refuses Crude Mini FUT when free commodity cash is only ₹14k', () => {
   assert.equal(isMarginReject('Entry filled'), false);
 });
 
+test('chop PDHL does not fire; a real up tape still takes PDHL long', () => {
+  const { continuationOk, tapePath, DNA: dna } = require('./dna');
+  assert.equal(dna.pathPts, 12);
+  assert.equal(dna.impulsePts, 6);
+  const chop = [
+    bar('2026-12-14', '11:40', 7300, 7302, 7298, 7301),
+    bar('2026-12-14', '11:45', 7301, 7303, 7299, 7300),
+    bar('2026-12-14', '11:50', 7300, 7304, 7299, 7302),
+  ];
+  assert.equal(continuationOk(1, chop), false);
+  assert.equal(tapePath(chop).mode, 'chop');
+
+  const trend = [
+    bar('2026-12-14', '11:40', 7280, 7288, 7278, 7286),
+    bar('2026-12-14', '11:45', 7286, 7298, 7284, 7296),
+    bar('2026-12-14', '11:50', 7296, 7312, 7294, 7310),
+  ];
+  assert.equal(continuationOk(1, trend), true);
+  assert.equal(tapePath(trend).dir, 1);
+});
+
 test('DNA is daily-min: TP 25, scratch 10, no day lock, hunt 25 fills', () => {
   assert.equal(DNA.profileId, 'daily-min-sc10');
   assert.equal(DNA.entryStart, '10:00');
@@ -151,6 +172,26 @@ test('skips the 09:00 wash-out; a 10:00 prior-day close is eligible after next-b
   assert.equal(fill.stopPx, 5189);
   assert.equal(fill.targetPx, 5234);
   assert.equal(fill.signalT, '10:00');
+});
+
+test('a 2-pt nick above PDH in chop does not pending a CE long', () => {
+  const prev = '2026-12-13';
+  const day = '2026-12-14';
+  const bars = [
+    ...session(prev, {
+      '09:00': { o: 7290, h: 7300, l: 7288, c: 7296 },
+      '23:00': { o: 7294, h: 7300, l: 7288, c: 7295 },
+    }),
+    ...session(day, {
+      '11:40': { o: 7298, h: 7301, l: 7296, c: 7299 },
+      '11:45': { o: 7299, h: 7302, l: 7297, c: 7300 },
+      '11:50': { o: 7300, h: 7304, l: 7299, c: 7302 },
+    }),
+  ];
+  const found = scan.nextAction({ bars, now: istAt(day, '11:55') });
+  assert.notEqual(found.action, 'pending');
+  assert.notEqual(found.action, 'enter');
+  assert.match(String(found.message || found.path?.why || ''), /chop|path|Wait/i);
 });
 
 test('wild yesterday blocks PDHL only; a green week does not sit later days', () => {
