@@ -30,18 +30,16 @@ test('Judge only enters when Scout has a side and Skeptic does not veto', () => 
   assert.equal(skip.judge.enter, false);
 });
 
-test('a losing trap after 18:00 still hunts trap — PE hunt stays on', () => {
+test('a losing trap skips trap and hunts the other rules', () => {
   const learned = agents.learnFromFill(agents.emptyLearn(), { rule: 'trap', signalT: '18:40' }, -12);
-  assert.equal(learned.skipTrap, false);
-  assert.equal(learned.skipAfter, null);
+  assert.equal(learned.skipTrap, true);
+  assert.equal(learned.skipPdhl, false);
+  assert.equal(learned.sitToday, false);
   assert.equal(learned.losses.trap, 1);
-  const stillRed = agents.learnFromFill({ ...learned, sitToday: false }, { rule: 'trap', signalT: '11:10' }, 8);
-  assert.equal(stillRed.book.trap.netPts, -4);
-  assert.equal(stillRed.skipTrap, false);
-  const win = agents.learnFromFill({ ...stillRed, sitToday: false }, { rule: 'trap', signalT: '11:15' }, 20);
-  assert.equal(win.book.trap.netPts, 16);
+  const win = agents.learnFromFill(learned, { rule: 'trap', signalT: '11:15', side: 'S' }, 20);
+  assert.equal(win.book.trap.netPts, 8);
   assert.equal(win.skipTrap, false);
-  assert.equal(win.wins.trap, 2);
+  assert.equal(win.wins.trap, 1);
 });
 
 test('if every rule is skipped, the next day retries the least-damaging one', () => {
@@ -62,37 +60,48 @@ test('if every rule is skipped, the next day retries the least-damaging one', ()
   assert.equal(rolled.skipTrap, true);
 });
 
-test('a second red fill sits the rest of the day; Angel net −₹400 also vetoes', () => {
-  const one = agents.learnFromFill(agents.emptyLearn(), { rule: 'pdhl', signalT: '10:10' }, -5);
-  assert.equal(one.sitToday, false);
-  assert.equal(one.consecutiveLosses, 1);
-  const two = agents.learnFromFill(one, { rule: 'pdhl', signalT: '11:50' }, -6);
-  assert.equal(two.sitToday, true);
-  assert.equal(two.consecutiveLosses, 2);
-  assert.match(two.lastChange, /Sit the rest of today/);
-  assert.match(agents.improveLine(two), /Sitting the rest of today/);
-  assert.doesNotMatch(agents.improveLine(two), /Still hunting/);
-  const kept = agents.normalizeLearn(two);
-  assert.equal(kept.sitToday, true);
-  const veto = agents.debate({
-    found: { action: 'enter', side: 'L', rule: 'pdhl', signalT: '13:25' },
-    learn: agents.emptyLearn(),
-    barMin: 13 * 60 + 25,
+test('a CE loss skips longs and still takes a PE short', () => {
+  const lost = agents.learnFromFill(
+    agents.emptyLearn(),
+    { rule: 'pdhl', signalT: '10:10', side: 'L', instrument: 'CRUDEOILM16DEC267300CE' },
+    -5,
+  );
+  assert.equal(lost.sitToday, false);
+  assert.equal(lost.skipLong, true);
+  assert.equal(lost.skipShort, false);
+  assert.equal(lost.skipPdhl, true);
+  assert.match(lost.lastChange, /Hunt PE/);
+  assert.match(agents.improveLine(lost), /hunt PE/i);
+  const sameLong = agents.debate({
+    found: { action: 'enter', side: 'L', rule: 'pdhl', signalT: '11:50' },
+    learn: lost,
+    barMin: 11 * 60 + 50,
     cashOk: true,
     dayNetPts: -5,
     dayNetRs: -514,
     tradesToday: 10,
   });
-  assert.equal(veto.skeptic.veto, true);
-  assert.match(veto.skeptic.why[0], /After Angel One fees|Sit/);
-  assert.equal(veto.judge.enter, false);
+  assert.equal(sameLong.skeptic.veto, true);
+  assert.equal(sameLong.judge.enter, false);
+  const pe = agents.debate({
+    found: { action: 'enter', side: 'S', rule: 'trap', signalT: '16:05' },
+    learn: lost,
+    barMin: 16 * 60 + 5,
+    cashOk: true,
+    dayNetPts: -5,
+    dayNetRs: -514,
+    tradesToday: 10,
+  });
+  assert.equal(pe.skeptic.veto, false);
+  assert.equal(pe.judge.enter, true);
+  assert.match(pe.scout.why, /short on trap/);
 });
 
-test('a loss keeps hunting that rule on the next 5m close', () => {
+test('a loss skips that rule and still hunts the others', () => {
   const lost = agents.learnFromFill(agents.emptyLearn(), { rule: 'trap', signalT: '11:10' }, -12);
   assert.equal(lost.sitToday, false);
-  assert.equal(lost.skipTrap, false);
-  assert.match(lost.lastChange, /Still hunting/);
+  assert.equal(lost.skipTrap, true);
+  assert.match(lost.lastChange, /Hunt CE/);
   const hunt = agents.debate({
     found: { action: 'enter', side: 'L', rule: 'pdhl', signalT: '11:20' },
     learn: lost,
@@ -111,8 +120,8 @@ test('a loss keeps hunting that rule on the next 5m close', () => {
     dayNetPts: -12,
     tradesToday: 1,
   });
-  assert.equal(sameRule.skeptic.veto, false);
-  assert.equal(sameRule.judge.enter, true);
+  assert.equal(sameRule.skeptic.veto, true);
+  assert.equal(sameRule.judge.enter, false);
 
   let book = agents.emptyLearn();
   book = agents.learnFromFill(book, { rule: 'pdhl', signalT: '10:10' }, 8);
@@ -196,6 +205,6 @@ test('after a scratch the three agents stay on flatten, not a fake new entry', (
   assert.equal(after.judge.enter, false);
   assert.match(after.scout.why, /SCRATCH -10/);
   assert.match(after.scout.why, /1 lot is out/);
-  assert.match(after.skeptic.why[0], /No new fill|protect cash/);
+  assert.match(after.skeptic.why[0], /Hunt the next 5m close/);
   assert.match(after.judge.why, /Flatten done/);
 });

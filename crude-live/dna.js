@@ -4,8 +4,8 @@
  * Hunt every closed 5m bar 10:00–23:00 IST (CRUDEOILM, ₹50/RT, 1 lot ₹10/pt):
  *   PDHL + 10:00–11:00 OR fade + 6-bar trap. Next-bar confirm = close still in the signal direction.
  *   Long buys 1 lot CE, short buys 1 lot PE. Exit on FUT +25 / −10 scratch / −20 SL, else 23:10.
- *   Up to 5 fills. Sit after Angel net −₹400 or 2 red fills in a row. Day-loss −80 FUT pts still.
- *   One scratch still hunts. 14 Dec 2026: 10 CE fills, ~−₹514 after fees — this sit would have stopped that.
+ *   Up to 25 fills. No day sit. Skip the losing rule and that CE/PE side; hunt the other side.
+ *   14 Dec 2026: 10 CE longs, ~−₹514 after fees — next hunt is PE, not sit.
  *   Not a guaranteed daily ₹500.
  */
 'use strict';
@@ -23,10 +23,10 @@ const DNA = {
   targetPts: 25,
   dayLockPts: 0,
   dayLossPts: 80,
-  dayLossRs: 400,
+  dayLossRs: 0,
   dayLockRs: 0,
-  maxTrades: 5,
-  maxConsecutiveLosses: 2,
+  maxTrades: 25,
+  maxConsecutiveLosses: 0,
   firstWin: false,
   confirm: true,
   emaFilter: false,
@@ -44,7 +44,7 @@ const DNA = {
   tickSize: 1,
 };
 
-const ENGINE_VERSION = '1.3.196-sit';
+const ENGINE_VERSION = '1.3.197-hunt';
 
 function toMin(hhmm) {
   const [h, m] = String(hhmm || '').split(':').map(Number);
@@ -171,24 +171,11 @@ function rsLabel(n) {
 function dayStandDown({
   dayNetPts = 0,
   tradesToday = 0,
-  dayNetRs = null,
-  sitToday = false,
-  consecutiveLosses = 0,
 } = {}) {
-  if (sitToday) return { sit: true, why: 'Sitting the rest of today. Cash first.' };
-  if (tradesToday >= DNA.maxTrades) return { sit: true, why: `Max ${DNA.maxTrades} fills today. Sit.` };
-  if (dayNetPts <= -DNA.dayLossPts) return { sit: true, why: 'Day loss cap. Sit.' };
-  if (DNA.dayLockPts > 0 && dayNetPts >= DNA.dayLockPts) return { sit: true, why: 'Day locked green. Sit.' };
-  if (DNA.firstWin && dayNetPts > 0) return { sit: true, why: 'Day already green. Sit.' };
-  if (DNA.dayLossRs > 0 && Number.isFinite(Number(dayNetRs)) && Number(dayNetRs) <= -DNA.dayLossRs) {
-    return { sit: true, why: `After Angel One fees ${rsLabel(dayNetRs)}. Sit.` };
-  }
-  if (DNA.dayLockRs > 0 && Number.isFinite(Number(dayNetRs)) && Number(dayNetRs) >= DNA.dayLockRs) {
-    return { sit: true, why: `After Angel One fees ${rsLabel(dayNetRs)}. Lock the day.` };
-  }
-  if (DNA.maxConsecutiveLosses > 0 && Number(consecutiveLosses) >= DNA.maxConsecutiveLosses) {
-    return { sit: true, why: `${consecutiveLosses} losses in a row. Sit.` };
-  }
+  if (tradesToday >= DNA.maxTrades) return { sit: true, why: `Max ${DNA.maxTrades} fills today.` };
+  if (dayNetPts <= -DNA.dayLossPts) return { sit: true, why: 'Day loss cap.' };
+  if (DNA.dayLockPts > 0 && dayNetPts >= DNA.dayLockPts) return { sit: true, why: 'Day locked green.' };
+  if (DNA.firstWin && dayNetPts > 0) return { sit: true, why: 'Day already green.' };
   return { sit: false, why: null };
 }
 

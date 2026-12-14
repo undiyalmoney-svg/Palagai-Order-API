@@ -54,7 +54,7 @@ test('refuses Crude Mini FUT when free commodity cash is only ₹14k', () => {
   assert.equal(isMarginReject('Entry filled'), false);
 });
 
-test('DNA is daily-min: TP 25, scratch 10, sit after −₹400 or 2 red fills, max 5', () => {
+test('DNA is daily-min: TP 25, scratch 10, no day lock, hunt 25 fills', () => {
   assert.equal(DNA.profileId, 'daily-min-sc10');
   assert.equal(DNA.entryStart, '10:00');
   assert.equal(DNA.entryEnd, '23:00');
@@ -66,10 +66,10 @@ test('DNA is daily-min: TP 25, scratch 10, sit after −₹400 or 2 red fills, m
   assert.equal(DNA.targetPts, 25);
   assert.equal(DNA.dayLockPts, 0);
   assert.equal(DNA.firstWin, false);
-  assert.equal(DNA.maxTrades, 5);
+  assert.equal(DNA.maxTrades, 25);
   assert.equal(DNA.dayLossPts, 80);
-  assert.equal(DNA.dayLossRs, 400);
-  assert.equal(DNA.maxConsecutiveLosses, 2);
+  assert.equal(DNA.dayLossRs, 0);
+  assert.equal(DNA.maxConsecutiveLosses, 0);
   assert.equal(DNA.confirm, true);
   assert.equal(DNA.weekLockPts, 0);
   assert.equal(DNA.qty, 1);
@@ -77,11 +77,10 @@ test('DNA is daily-min: TP 25, scratch 10, sit after −₹400 or 2 red fills, m
   assert.equal(weekMonday('2026-08-19'), '2026-08-17');
   assert.equal(weekShouldStandDown(39), false);
   assert.equal(weekShouldStandDown(40), false);
-  assert.equal(dayStandDown({ dayNetPts: -5, tradesToday: 10, dayNetRs: -514 }).sit, true);
-  assert.match(dayStandDown({ dayNetRs: -514 }).why, /After Angel One fees/);
-  assert.equal(dayStandDown({ dayNetPts: -5, tradesToday: 1, dayNetRs: -40 }).sit, false);
-  assert.equal(dayStandDown({ consecutiveLosses: 2 }).sit, true);
-  assert.equal(dayStandDown({ tradesToday: 5 }).sit, true);
+  assert.equal(dayStandDown({ dayNetPts: -5, tradesToday: 10, dayNetRs: -514 }).sit, false);
+  assert.equal(dayStandDown({ consecutiveLosses: 2 }).sit, false);
+  assert.equal(dayStandDown({ tradesToday: 5 }).sit, false);
+  assert.equal(dayStandDown({ tradesToday: 25 }).sit, true);
 });
 
 test('expiry day rolls to the next CRUDEOILM future and never keeps the dying month', () => {
