@@ -56,8 +56,10 @@ function setAccountLookup(fn) {
 
 function totpDebate() {
   return {
+    path: { dir: 0, mode: 'dead', net: 0, why: 'No tape until TOTP. Cannot pick CE or PE.' },
     scout: { dir: 0, rule: null, why: 'Cannot scan Crude Mini — Angel session expired.' },
     skeptic: { veto: true, why: ['No live session. Stay flat.'] },
+    pay: { ok: false, why: 'No session. Do not spend cash.' },
     judge: { enter: false, why: 'Enter TOTP on Angel Connection. No confirm.' },
   };
 }
@@ -241,6 +243,34 @@ function unfinishedExit(fill, state) {
   );
 }
 
+function alreadyBooked(state, fill) {
+  return fill?.adopted === true && state.lastExit?.instrument === fill.instrument;
+}
+
+function bookFlatFill(state, fill, lastPx, reason, now) {
+  if (!fill || alreadyBooked(state, fill)) return state;
+  const entry = Number(fill.entry);
+  const last = Number(lastPx);
+  const pts = entry > 0 && last > 0 ? Math.round((last - entry) * 100) / 100 : 0;
+  if (Number.isFinite(pts) && pts !== 0) {
+    state.dayNetPts = Math.round(((Number(state.dayNetPts) || 0) + pts) * 100) / 100;
+    state.weekNetPts = Math.round(((Number(state.weekNetPts) || 0) + pts) * 100) / 100;
+    state.learn = agents.learnFromFill(state.learn, fill, pts);
+  }
+  state.lastExit = {
+    reason: reason || 'FLAT',
+    pts,
+    rule: fill.rule || null,
+    instrument: fill.instrument,
+    signalT: fill.signalT || null,
+    entry: entry > 0 ? entry : null,
+    exit: last > 0 ? last : null,
+    qty: orders.lotsOf(fill.qty || state.lots),
+    at: new Date(now || Date.now()).toISOString(),
+  };
+  return state;
+}
+
 async function refreshTickets(account, state) {
   if (typeof api.getTradeBook !== 'function') return state;
   if (Date.now() - ticketAt < 30_000) return state;
@@ -265,8 +295,22 @@ async function tickExits(account, state, now) {
   }
   const qty = posKnown ? orders.signedQty(positions, fill.instrument) : 1;
   if (posKnown && !qty) {
+    let last = Number(fill.entry) || 0;
+    try {
+      last = (await api.getLtp(account, 'MCX', fill.symboltoken)) || last;
+    } catch {
+      /* entry is enough to drop the ghost hold */
+    }
+    state = bookFlatFill(state, fill, last, 'FLAT', now);
     state.fills = [];
-    state.lastMessage = `Angel One is flat on ${fill.instrument}. No live lot. Hunt the next 5m close.`;
+    ticketAt = 0;
+    state = await refreshTickets(account, state);
+    const hunt = state.learn?.skipLong
+      ? 'Hunt PE on the next 5m close.'
+      : state.learn?.skipShort
+        ? 'Hunt CE on the next 5m close.'
+        : 'Hunt the next 5m close.';
+    state.lastMessage = `Angel One is flat on ${fill.instrument}. No live lot. ${hunt}`;
     return state;
   }
   const last = (await api.getLtp(account, 'MCX', fill.symboltoken)) || fill.entry;
@@ -444,6 +488,7 @@ async function tick(now = new Date()) {
       pending: state.pending,
       tradesToday: state.tradesToday,
       dayNetPts: state.dayNetPts,
+      dayNetRs: orders.ticketsNetRs(state.tickets),
       weekNetPts: state.weekNetPts,
       fill: (state.fills || [])[0] || null,
       learn: state.learn,
@@ -457,10 +502,12 @@ async function tick(now = new Date()) {
     if (lastExit) state.lastExit = lastExit;
     let debate = agents.debate({
       found,
+      bars: tape.bars,
       learn: state.learn,
       barMin: minutesOfDay(now),
       cashOk: orders.cashCovers(state.cashRs, orders.TYPICAL_PREM, state.lots),
       dayNetPts: state.dayNetPts,
+      dayNetRs: scanArgs.dayNetRs,
       tradesToday: state.tradesToday,
     });
     state.debate = debate;

@@ -2,10 +2,11 @@
  * Crude Mini daily-min scalp.
  *
  * Hunt every closed 5m bar 10:00–23:00 IST (CRUDEOILM, ₹50/RT, 1 lot ₹10/pt):
- *   PDHL + 10:00–11:00 OR fade + 6-bar trap. Next-bar confirm = close still in the signal direction.
- *   Long buys 1 lot CE, short buys 1 lot PE. Exit on FUT +25 / −10 scratch / −20 SL, else 23:10.
- *   Up to 25 fills. No +20 sit. Day-loss −80. Keep hunting after a scratch.
- *   10 Dec 2026 tape: 4 confirmed fills, 3 TP, +₹450 if taken. Not a guaranteed daily ₹500.
+ *   Path reads the last 5m bars first. CE only on a real up tape, PE only on a real down tape.
+ *   PDHL is continuation — skip it in chop (14 Dec 2026: 10 CE nicks, −₹514 after fees).
+ *   OR fade / trap only when they do not fade a strong opposite trend.
+ *   Long buys CE, short buys PE. Exit FUT +25 / −10 scratch / −20 SL, else 23:10.
+ *   Up to 25 fills. No day sit. Skip the losing side; wait for a path that can pay after fees.
  */
 'use strict';
 
@@ -22,7 +23,10 @@ const DNA = {
   targetPts: 25,
   dayLockPts: 0,
   dayLossPts: 80,
+  dayLossRs: 0,
+  dayLockRs: 0,
   maxTrades: 25,
+  maxConsecutiveLosses: 0,
   firstWin: false,
   confirm: true,
   emaFilter: false,
@@ -34,13 +38,17 @@ const DNA = {
   trapLookback: 6,
   orMinWidthPts: 12,
   orMaxWidthPts: 220,
+  pathLookback: 6,
+  pathPts: 12,
+  impulsePts: 6,
+  strongPts: 40,
   rupeesPerPoint: 10,
   chargeRs: 50,
   qty: 1,
   tickSize: 1,
 };
 
-const ENGINE_VERSION = '1.3.195-copy';
+const ENGINE_VERSION = '1.3.198-path';
 
 function toMin(hhmm) {
   const [h, m] = String(hhmm || '').split(':').map(Number);
@@ -111,27 +119,118 @@ function trapDir(close, open, high, low, swingHigh, swingLow, pierce = DNA.trapP
   return 0;
 }
 
-function entryRule(close, open, high, low, pdh, pdl, orHigh, orLow, swingHigh, swingLow, barMin, learn = {}) {
+function barBody(bar) {
+  return Number(bar?.c) - Number(bar?.o);
+}
+
+function impulseOk(dir, bar, min = DNA.impulsePts) {
+  const body = barBody(bar);
+  if (!Number.isFinite(body)) return false;
+  if (dir === 1) return body >= min;
+  if (dir === -1) return body <= -min;
+  return false;
+}
+
+function lastNet(bars, n = 3) {
+  const slice = (bars || []).slice(-n);
+  if (slice.length < 2) return 0;
+  return slice[slice.length - 1].c - slice[0].c;
+}
+
+function priorNet(bars) {
+  const slice = (bars || []).slice(-(DNA.pathLookback || 6));
+  const prior = slice.slice(0, -1);
+  if (prior.length < 2) return 0;
+  return prior[prior.length - 1].c - prior[0].c;
+}
+
+function dirBlocked(dir, learn = {}) {
+  if (dir === 1 && learn.skipLong === true) return true;
+  if (dir === -1 && learn.skipShort === true) return true;
+  return false;
+}
+
+function continuationOk(dir, bars) {
+  const slice = sessionBars(bars).slice(-(DNA.pathLookback || 6));
+  if (!slice.length) return true;
+  const last = slice[slice.length - 1];
+  if (!impulseOk(dir, last)) return false;
+  const net = lastNet(slice, Math.min(3, slice.length));
+  if (dir === 1) return net >= DNA.pathPts;
+  if (dir === -1) return net <= -DNA.pathPts;
+  return false;
+}
+
+function fadeOk(dir, bars) {
+  const slice = sessionBars(bars).slice(-(DNA.pathLookback || 6));
+  if (!slice.length) return true;
+  const last = slice[slice.length - 1];
+  if (!impulseOk(dir, last)) return false;
+  const prior = priorNet(slice);
+  if (dir === -1 && prior >= DNA.strongPts) return false;
+  if (dir === 1 && prior <= -DNA.strongPts) return false;
+  return true;
+}
+
+function setupAllows(rule, dir, bars, learn = {}) {
+  if (!dir) return false;
+  if (dirBlocked(dir, learn)) return false;
+  if (rule === 'pdhl') return continuationOk(dir, bars);
+  return fadeOk(dir, bars);
+}
+
+function sessionBars(bars) {
+  const rows = bars || [];
+  const day = rows.length ? rows[rows.length - 1].day : null;
+  return day ? rows.filter((b) => b.day === day) : rows;
+}
+
+function tapePath(bars, learn = {}) {
+  const slice = sessionBars(bars).slice(-(DNA.pathLookback || 6));
+  if (slice.length < 2) {
+    if (learn.skipLong) return { dir: -1, mode: 'book', net: 0, why: 'CE lost. Hunt a PE path that can pay.' };
+    if (learn.skipShort) return { dir: 1, mode: 'book', net: 0, why: 'PE lost. Hunt a CE path that can pay.' };
+    return { dir: 0, mode: 'chop', net: 0, why: 'Need 5m bars to pick CE or PE.' };
+  }
+  const net = lastNet(slice, Math.min(3, slice.length));
+  const last = slice[slice.length - 1];
+  if (net >= DNA.pathPts && impulseOk(1, last)) {
+    return { dir: 1, mode: 'trend', net, why: `Tape +${Math.round(net)} pts. Path is CE.` };
+  }
+  if (net <= -DNA.pathPts && impulseOk(-1, last)) {
+    return { dir: -1, mode: 'trend', net, why: `Tape ${Math.round(net)} pts. Path is PE.` };
+  }
+  if (learn.skipLong && net <= 0) {
+    return { dir: -1, mode: 'fade', net, why: 'CE lost. Tape is not paying CE — hunt PE.' };
+  }
+  if (learn.skipShort && net >= 0) {
+    return { dir: 1, mode: 'fade', net, why: 'PE lost. Tape is not paying PE — hunt CE.' };
+  }
+  const signed = net > 0 ? `+${Math.round(net)}` : `${Math.round(net)}`;
+  return { dir: 0, mode: 'chop', net, why: `Tape chop ${signed} pts. Wait for a CE/PE path that can pay.` };
+}
+
+function entryRule(close, open, high, low, pdh, pdl, orHigh, orLow, swingHigh, swingLow, barMin, learn = {}, bars = []) {
   const order = Array.isArray(learn.order) && learn.order.length ? learn.order : ['pdhl', 'orb', 'trap'];
   for (const rule of order) {
     if (rule === 'pdhl' && !learn.skipPdhl) {
       const pdhl = skipWildPrevDay(pdh, pdl) ? 0 : pdhlDir(close, open, pdh, pdl);
-      if (pdhl) return { dir: pdhl, rule: 'pdhl' };
+      if (setupAllows('pdhl', pdhl, bars, learn)) return { dir: pdhl, rule: 'pdhl' };
     }
     if (rule === 'orb' && !learn.skipOrFade) {
       const orb = orbFadeDir(close, open, high, low, orHigh, orLow, barMin);
-      if (orb) return { dir: orb, rule: 'orb' };
+      if (setupAllows('orb', orb, bars, learn)) return { dir: orb, rule: 'orb' };
     }
     if (rule === 'trap' && !learn.skipTrap) {
       const trap = trapDir(close, open, high, low, swingHigh, swingLow);
-      if (trap) return { dir: trap, rule: 'trap' };
+      if (setupAllows('trap', trap, bars, learn)) return { dir: trap, rule: 'trap' };
     }
   }
   return { dir: 0, rule: null };
 }
 
-function entryDir(close, open, high, low, pdh, pdl, orHigh, orLow, swingHigh, swingLow, barMin, learn = {}) {
-  return entryRule(close, open, high, low, pdh, pdl, orHigh, orLow, swingHigh, swingLow, barMin, learn).dir;
+function entryDir(close, open, high, low, pdh, pdl, orHigh, orLow, swingHigh, swingLow, barMin, learn = {}, bars = []) {
+  return entryRule(close, open, high, low, pdh, pdl, orHigh, orLow, swingHigh, swingLow, barMin, learn, bars).dir;
 }
 
 function confirmDir(dir, signalClose, nextOpen, nextClose) {
@@ -157,12 +256,26 @@ function smellAgainst(side, entry, barClose) {
   return side === 'S' ? cl > e : cl < e;
 }
 
-function dayShouldStandDown(dayNetPts, tradesToday) {
-  if (tradesToday >= DNA.maxTrades) return true;
-  if (dayNetPts <= -DNA.dayLossPts) return true;
-  if (DNA.dayLockPts > 0 && dayNetPts >= DNA.dayLockPts) return true;
-  if (DNA.firstWin && dayNetPts > 0) return true;
-  return false;
+function rsLabel(n) {
+  const x = Math.round(Number(n) || 0);
+  if (x > 0) return `+₹${x}`;
+  if (x < 0) return `−₹${Math.abs(x)}`;
+  return '₹0';
+}
+
+function dayStandDown({
+  dayNetPts = 0,
+  tradesToday = 0,
+} = {}) {
+  if (tradesToday >= DNA.maxTrades) return { sit: true, why: `Max ${DNA.maxTrades} fills today.` };
+  if (dayNetPts <= -DNA.dayLossPts) return { sit: true, why: 'Day loss cap.' };
+  if (DNA.dayLockPts > 0 && dayNetPts >= DNA.dayLockPts) return { sit: true, why: 'Day locked green.' };
+  if (DNA.firstWin && dayNetPts > 0) return { sit: true, why: 'Day already green.' };
+  return { sit: false, why: null };
+}
+
+function dayShouldStandDown(dayNetPts, tradesToday, extra = {}) {
+  return dayStandDown({ dayNetPts, tradesToday, ...extra }).sit;
 }
 
 module.exports = {
@@ -176,11 +289,18 @@ module.exports = {
   pdhlDir,
   orbFadeDir,
   trapDir,
+  impulseOk,
+  continuationOk,
+  fadeOk,
+  setupAllows,
+  tapePath,
   entryRule,
   entryDir,
   confirmDir,
   adversePts,
   shouldScratch,
   smellAgainst,
+  dayStandDown,
   dayShouldStandDown,
+  rsLabel,
 };

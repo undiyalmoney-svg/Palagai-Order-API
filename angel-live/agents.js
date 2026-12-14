@@ -1,11 +1,12 @@
 /**
- * Three live agents on Crude Mini. Scout proposes, Skeptic vetoes, Judge confirms.
- * Live fills rank the rules. A scratch does not sit the rest of the day.
- * CE/PE lots from the desk (default 1), never the future.
+ * Five live agents on Crude Mini.
+ * Path reads the 5m tape (CE vs PE). Scout proposes a matching setup.
+ * Skeptic vetoes the losing side/rule. Pay blocks chop that cannot cover Angel fees.
+ * Judge confirms only when they agree. A scratch does not sit the rest of the day.
  */
 'use strict';
 
-const { DNA, toMin } = require('../crude-live/dna');
+const { DNA, toMin, dayStandDown, tapePath } = require('../crude-live/dna');
 
 const RULES = ['pdhl', 'orb', 'trap'];
 
@@ -24,6 +25,9 @@ function emptyLearn() {
     skipTrap: false,
     skipAfter: null,
     sitToday: false,
+    skipLong: false,
+    skipShort: false,
+    consecutiveLosses: 0,
     lastChange: null,
     losses: { pdhl: 0, orb: 0, trap: 0 },
     wins: { pdhl: 0, orb: 0, trap: 0 },
@@ -95,6 +99,9 @@ function normalizeLearn(raw) {
     skipTrap: raw.skipTrap === true,
     skipAfter: typeof raw.skipAfter === 'string' && /^\d{2}:\d{2}$/.test(raw.skipAfter) ? raw.skipAfter : null,
     sitToday: false,
+    skipLong: raw.skipLong === true,
+    skipShort: raw.skipShort === true,
+    consecutiveLosses: Math.max(0, Math.floor(Number(raw.consecutiveLosses) || 0)),
     lastChange: typeof raw.lastChange === 'string' && raw.lastChange.trim() ? raw.lastChange.trim() : null,
     losses: { ...base.losses, ...(raw.losses || {}) },
     wins: { ...base.wins, ...(raw.wins || {}) },
@@ -124,6 +131,14 @@ function ptsLabel(n) {
   return x > 0 ? `+${body}` : `−${String(Math.abs(x))}`;
 }
 
+function fillSide(fill) {
+  if (fill?.side === 'S' || fill?.side === -1 || fill?.side === '-1') return 'S';
+  if (fill?.side === 'L' || fill?.side === 1 || fill?.side === '1') return 'L';
+  if (/PE$/i.test(String(fill?.instrument || ''))) return 'S';
+  if (/CE$/i.test(String(fill?.instrument || ''))) return 'L';
+  return null;
+}
+
 function improveLine(learn) {
   const L = normalizeLearn(learn);
   const bits = [];
@@ -134,22 +149,50 @@ function improveLine(learn) {
   if (L.skipOrFade) skipped.push('OR fade');
   if (L.skipTrap) skipped.push('trap');
   if (skipped.length) bits.push(`Skip ${skipped.join(', ')}.`);
+  if (L.skipLong) bits.push('CE longs lost — hunt PE.');
+  if (L.skipShort) bits.push('PE shorts lost — hunt CE.');
   if (L.skipAfter) bits.push(`No entries after ${L.skipAfter}.`);
   const change = L.lastChange;
   if (change && !bits.some((b) => b.includes(change)) && !(best && /won |Prefer it/i.test(change))) {
     bits.push(change);
   }
-  return bits.join(' ') || 'Learning from the next 1 lot fill. Cash first.';
+  return bits.join(' ') || 'Path reads the 5m tape. Trade only the side that can pay after fees.';
+}
+
+function foundDir(found) {
+  const pending = found?.pending;
+  if (pending?.dir === -1 || pending?.dir === 'S' || found?.side === 'S') return -1;
+  if (pending?.dir === 1 || pending?.dir === 'L' || found?.side === 'L') return 1;
+  if (found?.dir === -1 || found?.dir === 'S') return -1;
+  if (found?.dir === 1 || found?.dir === 'L') return 1;
+  return 0;
+}
+
+function pathAgent({ found, bars, learn }) {
+  if (found?.path && typeof found.path === 'object') {
+    return {
+      dir: found.path.dir === -1 ? -1 : found.path.dir === 1 ? 1 : 0,
+      mode: found.path.mode || (found.path.dir ? 'trend' : 'chop'),
+      net: Number(found.path.net) || 0,
+      why: found.path.why || 'Path from the 5m tape.',
+    };
+  }
+  if (Array.isArray(bars) && bars.length) return tapePath(bars, learn);
+  const dir = foundDir(found);
+  if (dir) {
+    return {
+      dir,
+      mode: 'setup',
+      net: 0,
+      why: dir === 1 ? 'Path CE from this setup.' : 'Path PE from this setup.',
+    };
+  }
+  return tapePath([], learn);
 }
 
 function scout(found) {
   const pending = found?.pending;
-  const dir =
-    pending?.dir === -1 || pending?.dir === 'S' || found?.side === 'S'
-      ? -1
-      : pending?.dir === 1 || pending?.dir === 'L' || found?.side === 'L'
-        ? 1
-        : 0;
+  const dir = foundDir(found);
   const rule = found?.rule || pending?.rule || null;
   const t = pending?.signalT || found?.signalT;
   if (dir && (found?.action === 'enter' || found?.action === 'pending' || found?.action === 'wait-confirm')) {
@@ -159,7 +202,7 @@ function scout(found) {
       why: `Take ${sideWord(dir)} on ${ruleLabel(rule)}${t ? ` at ${t}` : ''}.`,
     };
   }
-  return { dir: 0, rule: null, why: found?.message || 'Checked this 5m close. Hunt CE (long) / PE (short) on the next setup.' };
+  return { dir: 0, rule: null, why: found?.message || 'Checked this 5m close. Hunt the CE or PE path that can pay.' };
 }
 
 function netOf(learn, rule) {
@@ -167,21 +210,51 @@ function netOf(learn, rule) {
   return Number(normalizeLearn(learn).book[rule]?.netPts) || 0;
 }
 
-function avoidReasons({ scout: sc, learn, barMin, cashOk, dayNetPts, tradesToday }) {
+function avoidReasons({ scout: sc, learn, barMin, cashOk, dayNetPts, tradesToday, path }) {
   const why = [];
   const L = normalizeLearn(learn);
-  if (sc?.rule === 'pdhl' && L.skipPdhl) why.push('PDHL lost — skip.');
+  if (sc?.rule === 'pdhl' && L.skipPdhl) why.push('PDHL lost — skip. Hunt trap / OR fade.');
   if (sc?.rule === 'orb' && L.skipOrFade) why.push('OR fade lost — skip.');
   if (sc?.rule === 'trap' && L.skipTrap) why.push('Trap lost — skip.');
+  if (sc?.dir === 1 && L.skipLong) why.push('CE longs lost. Hunt a PE path.');
+  if (sc?.dir === -1 && L.skipShort) why.push('PE shorts lost. Hunt a CE path.');
+  if (sc?.rule === 'pdhl' && path?.mode === 'chop') why.push('Chop. PDHL will not pay after fees.');
+  if (sc?.dir && path?.dir && path.dir !== sc.dir && sc.rule === 'pdhl') {
+    why.push(`PDHL fights the ${path.dir === 1 ? 'CE' : 'PE'} path.`);
+  }
   if (L.skipAfter && Number.isFinite(barMin) && barMin >= toMin(L.skipAfter)) {
     why.push(`Lost after ${L.skipAfter} — skip late entries.`);
   }
   if (Number.isFinite(barMin) && barMin >= toMin('22:55')) why.push('Too close to 23:10 flatten.');
   if (cashOk === false) why.push('Cash cannot cover this lot size.');
-  if (tradesToday >= DNA.maxTrades) why.push(`Max ${DNA.maxTrades} fills today.`);
-  if (DNA.firstWin && dayNetPts > 0) why.push('Day already green. Sit.');
-  if (dayNetPts <= -DNA.dayLossPts) why.push('Day loss cap.');
+  const cap = dayStandDown({ dayNetPts, tradesToday });
+  if (cap.sit) why.push(cap.why);
   return why;
+}
+
+function payAgent({ scout: sc, path, found }) {
+  const dir = sc?.dir || 0;
+  if (!dir) {
+    return { ok: false, why: path?.why || 'No path yet. Do not spend cash on chop.' };
+  }
+  if (sc.rule === 'pdhl' && path?.mode === 'chop') {
+    return { ok: false, why: 'Chop PDHL cannot cover Angel fees. Wait for a real CE/PE path.' };
+  }
+  if (path?.dir && path.dir !== dir && sc.rule === 'pdhl') {
+    return { ok: false, why: `Path is ${path.dir === 1 ? 'CE' : 'PE'}. Do not buy the other side.` };
+  }
+  const feePts = Math.ceil((DNA.chargeRs || 50) / (DNA.rupeesPerPoint || 10));
+  const net = Number(path?.net);
+  if (sc.rule === 'pdhl' && Number.isFinite(net) && Math.abs(net) > 0 && Math.abs(net) < feePts) {
+    return { ok: false, why: `Tape ${Math.round(net)} pts cannot cover ~₹${DNA.chargeRs} fees.` };
+  }
+  const lot = dir === 1 ? 'CE' : 'PE';
+  return {
+    ok: true,
+    why: found?.action === 'enter' || found?.action === 'pending' || found?.action === 'wait-confirm'
+      ? `${lot} path can pay after ~₹${DNA.chargeRs} fees.`
+      : `Hunt ${lot} only if the next 5m close still pays.`,
+  };
 }
 
 function skeptic(args) {
@@ -191,24 +264,29 @@ function skeptic(args) {
   return { veto: why.length > 0, why: why.length ? why : ['No veto.'] };
 }
 
-function judge({ found, scout: sc, skeptic: sk }) {
+function judge({ found, scout: sc, skeptic: sk, pay: py }) {
   if (sk?.veto && sc?.dir) {
     return { enter: false, why: sk.why[0] || 'Skeptic veto.' };
+  }
+  if (py && py.ok === false && sc?.dir) {
+    return { enter: false, why: py.why || 'Pay veto. Path cannot cover fees.' };
   }
   if (found?.action === 'pending' || found?.action === 'wait-confirm') {
     return { enter: false, why: 'Waiting next bar confirm.' };
   }
   if (found?.action !== 'enter' || !sc?.dir) {
-    return { enter: false, why: found?.message || 'No 5m setup. Hunt the next close.' };
+    return { enter: false, why: found?.message || 'No 5m path. Hunt the next close.' };
   }
   return { enter: true, why: `Confirm ${ruleLabel(sc.rule)} ${sideWord(sc.dir)}.` };
 }
 
 function debate(args) {
+  const path = pathAgent(args);
   const sc = scout(args.found);
-  const sk = skeptic({ ...args, scout: sc });
-  const jd = judge({ ...args, scout: sc, skeptic: sk });
-  return { phase: 'entry', scout: sc, skeptic: sk, judge: jd, improve: improveLine(args.learn) };
+  const sk = skeptic({ ...args, scout: sc, path });
+  const py = payAgent({ ...args, scout: sc, path });
+  const jd = judge({ ...args, scout: sc, skeptic: sk, pay: py });
+  return { phase: 'entry', path, scout: sc, skeptic: sk, pay: py, judge: jd, improve: improveLine(args.learn) };
 }
 
 function ptsOf(fill, lastPx, futLast) {
@@ -297,7 +375,14 @@ function debateExit(args) {
   const sc = scoutExit(args);
   const sk = skepticExit({ ...args, scout: sc });
   const jd = judgeExit({ ...args, scout: sc, skeptic: sk });
-  return { phase: 'exit', scout: sc, skeptic: sk, judge: jd, improve: improveLine(args.learn) };
+  const path = {
+    dir: 0,
+    mode: 'hold',
+    net: 0,
+    why: 'In trade. Path waits until this lot is flat.',
+  };
+  const py = { ok: true, why: 'Protect the open lot. Flatten on TP / scratch / SL / 23:10.' };
+  return { phase: 'exit', path, scout: sc, skeptic: sk, pay: py, judge: jd, improve: improveLine(args.learn) };
 }
 
 function debateAfterExit({ learn, lastExit }) {
@@ -314,9 +399,19 @@ function debateAfterExit({ learn, lastExit }) {
       flatten: true,
       why: `${ruleLabel(lastExit?.rule)} ${reason} ${signed}${when}. 1 lot is out.`,
     },
+    path: {
+      dir: L.skipLong ? -1 : L.skipShort ? 1 : 0,
+      mode: 'book',
+      net: 0,
+      why: L.skipLong ? 'CE lost. Next path is PE if the tape pays it.' : L.skipShort ? 'PE lost. Next path is CE if the tape pays it.' : 'Flat. Next 5m close picks CE or PE.',
+    },
     skeptic: {
       veto: true,
-      why: [L.sitToday ? 'Lost already today — protect cash. No re-entry.' : 'Flat. No new fill.'],
+      why: ['Flat. Hunt the next 5m close for a path that can pay.'],
+    },
+    pay: {
+      ok: false,
+      why: 'Flat. Do not spend cash until Path and Scout agree.',
     },
     judge: {
       enter: false,
@@ -331,6 +426,9 @@ function rollLearn(learn, prevDate, today) {
   const next = normalizeLearn(learn);
   if (!prevDate || prevDate === today) return next;
   next.sitToday = false;
+  next.skipLong = false;
+  next.skipShort = false;
+  next.consecutiveLosses = 0;
   const allSkip = next.skipPdhl && next.skipOrFade && next.skipTrap;
   if (allSkip) {
     const ranked = [...RULES].sort(
@@ -352,21 +450,40 @@ function learnFromFill(learn, fill, pts) {
     ...(next.history || []),
     { rule, pts: n, signalT: fill?.signalT || null },
   ].slice(-20);
+  const side = fillSide(fill);
   if (n < 0) {
     next.sitToday = false;
-    next.lastChange = `Loss ${ptsLabel(n)}. Keep hunting CE/PE on the next 5m close.`;
+    next.consecutiveLosses = (Number(next.consecutiveLosses) || 0) + 1;
+    if (side === 'L') {
+      next.skipLong = true;
+      next.skipShort = false;
+    } else if (side === 'S') {
+      next.skipShort = true;
+      next.skipLong = false;
+    }
+    next.lastChange = `Loss ${ptsLabel(n)}. Hunt ${side === 'L' ? 'PE' : side === 'S' ? 'CE' : 'the other side'}.`;
     if (rule) {
       next.losses[rule] = (Number(next.losses[rule]) || 0) + 1;
       next.book[rule].losses += 1;
       next.book[rule].netPts = Math.round((next.book[rule].netPts + n) * 100) / 100;
-      next.lastChange = `${ruleLabel(rule)} lost ${ptsLabel(n)}. Still hunting PDHL / trap / OR fade.`;
+      setSkip(next, rule, true);
+      next.lastChange = `${ruleLabel(rule)} ${sideWord(side || 'L')} lost ${ptsLabel(n)}. Hunt ${side === 'L' ? 'PE' : 'CE'}.`;
     }
   } else if (rule) {
+    next.consecutiveLosses = 0;
+    next.sitToday = false;
+    if (side === 'L') next.skipLong = false;
+    if (side === 'S') next.skipShort = false;
     next.wins[rule] = (Number(next.wins[rule]) || 0) + 1;
     next.book[rule].wins += 1;
     next.book[rule].netPts = Math.round((next.book[rule].netPts + n) * 100) / 100;
     if (next.book[rule].netPts >= 0) setSkip(next, rule, false);
     next.lastChange = `${ruleLabel(rule)} won ${ptsLabel(n)}. Prefer it.`;
+  } else {
+    next.consecutiveLosses = 0;
+    next.sitToday = false;
+    if (side === 'L') next.skipLong = false;
+    if (side === 'S') next.skipShort = false;
   }
   next.order = ruleOrder(next);
   return next;
@@ -379,7 +496,10 @@ function publicLearn(learn) {
     skipOrFade: L.skipOrFade,
     skipTrap: L.skipTrap,
     skipAfter: L.skipAfter,
-    sitToday: L.sitToday,
+    sitToday: false,
+    skipLong: L.skipLong,
+    skipShort: L.skipShort,
+    consecutiveLosses: L.consecutiveLosses,
     lastChange: L.lastChange,
     bestRule: bestRule(L),
     improve: improveLine(L),
@@ -394,6 +514,8 @@ module.exports = {
   rollLearn,
   ruleOrder,
   bestRule,
+  pathAgent,
+  payAgent,
   scout,
   skeptic,
   judge,
@@ -407,4 +529,5 @@ module.exports = {
   improveLine,
   publicLearn,
   ruleLabel,
+  fillSide,
 };

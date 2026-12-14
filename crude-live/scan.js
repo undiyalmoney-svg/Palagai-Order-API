@@ -10,8 +10,9 @@ const {
   toMin,
   entryRule,
   confirmDir,
+  tapePath,
   weekShouldStandDown,
-  dayShouldStandDown,
+  dayStandDown,
   shouldScratch,
   smellAgainst,
 } = require('./dna');
@@ -148,16 +149,26 @@ function nextAction({
   pending = null,
   tradesToday = 0,
   dayNetPts = 0,
+  dayNetRs = null,
   weekNetPts = 0,
   fill = null,
   learn = {},
+  sitToday = false,
+  consecutiveLosses = 0,
 } = {}) {
   if (fill) return { action: 'in-trade', message: 'Open fill — no new entry.' };
   if (weekShouldStandDown(weekNetPts)) {
     return { action: 'week-lock', message: `Week locked at +${DNA.weekLockPts} pts. Sitting out.` };
   }
-  if (dayShouldStandDown(dayNetPts, tradesToday)) {
-    return { action: 'day-cap', message: `Day lock / loss / max ${DNA.maxTrades} fills — no new entry.` };
+  const cap = dayStandDown({
+    dayNetPts,
+    tradesToday,
+    dayNetRs,
+    sitToday: sitToday === true || learn?.sitToday === true,
+    consecutiveLosses: consecutiveLosses || Number(learn?.consecutiveLosses) || 0,
+  });
+  if (cap.sit) {
+    return { action: 'day-cap', message: cap.why };
   }
   if (pastFlatten(now)) {
     return {
@@ -175,9 +186,10 @@ function nextAction({
   }
 
   if (pending && pending.signalT) {
+    const path = tapePath(closed, learn);
     const next = closed.find((b) => toMin(b.t) > toMin(pending.signalT));
     if (!next) {
-      return { action: 'wait-confirm', pending, prev: hl, message: `Confirming ${pending.signalT}.` };
+      return { action: 'wait-confirm', pending, prev: hl, path, message: `Confirming ${pending.signalT}.` };
     }
     const dir = pending.dir === -1 || pending.dir === 'S' ? -1 : 1;
     if (!confirmDir(dir, pending.sig, next.o, next.c)) {
@@ -185,13 +197,14 @@ function nextAction({
         action: 'reject-confirm',
         pending: null,
         prev: hl,
+        path,
         message: `Confirm failed on ${next.t}.`,
       };
     }
     const side = dir === -1 ? 'S' : 'L';
     const fillPx = Number(next.o) > 0 ? Number(next.o) : Number(next.c);
     const lv = levels(side, fillPx);
-    if (!lv) return { action: 'waiting', pending: null, prev: hl, message: 'Could not size the fill.' };
+    if (!lv) return { action: 'waiting', pending: null, prev: hl, path, message: 'Could not size the fill.' };
     return {
       action: 'enter',
       pending: null,
@@ -203,6 +216,7 @@ function nextAction({
       signalT: pending.signalT,
       confirmT: next.t,
       prev: hl,
+      path,
       message: `Confirm ${next.t} · ${side === 'S' ? 'short' : 'long'} @ ${fillPx}`,
     };
   }
@@ -217,6 +231,8 @@ function nextAction({
   }).pop();
   if (!last) return { action: 'waiting', prev: hl, message: 'Waiting for a closed 5-minute bar.' };
 
+  const untilLast = closed.filter((b) => toMin(b.t) <= toMin(last.t));
+  const path = tapePath(untilLast, learn);
   const orb = sessionOr(closed);
   const swing = swingHL(closed, last.t);
   const hit = entryRule(
@@ -232,13 +248,17 @@ function nextAction({
     swing?.low || 0,
     toMin(last.t),
     learn,
+    untilLast,
   );
   if (!hit.dir) {
     return {
       action: 'waiting',
       prev: hl,
       lastT: last.t,
-      message: `Checked ${last.t}. No PDHL / OR / trap. Next 5m close hunts CE or PE.`,
+      path,
+      message: path.dir
+        ? `Checked ${last.t}. Path is ${path.dir === 1 ? 'CE' : 'PE'}. No matching setup.`
+        : `Checked ${last.t}. ${path.why}`,
     };
   }
   if (DNA.confirm) {
@@ -247,6 +267,7 @@ function nextAction({
       pending: { dir: hit.dir, sig: last.c, signalT: last.t, rule: hit.rule },
       prev: hl,
       rule: hit.rule,
+      path,
       message: `Daily-min ${hit.dir === 1 ? 'long' : 'short'} ${hit.rule} at ${last.t} — waiting next bar confirm.`,
     };
   }
@@ -262,6 +283,7 @@ function nextAction({
     signalT: last.t,
     confirmT: last.t,
     prev: hl,
+    path,
     message: `Daily-min ${side === 'S' ? 'short' : 'long'} ${hit.rule} @ ${last.c}`,
   };
 }
@@ -278,4 +300,5 @@ module.exports = {
   decideExit,
   firstBarAfter,
   nextAction,
+  tapePath,
 };
