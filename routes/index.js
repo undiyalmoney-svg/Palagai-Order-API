@@ -14,6 +14,7 @@ const { createDailyProfitRouter } = require('../daily-profit/routes');
 const { createCrudeLiveRouter } = require('../crude-live/routes');
 const { createAngelLiveRouter } = require('../angel-live/routes');
 const { createEodDeskRouter } = require('../eod-desk/routes');
+const { createStoryShopRouter } = require('../story-shop/routes');
 
 const router = express.Router();
 
@@ -102,5 +103,12 @@ function eodDeskHandler(req, res, next) {
   return eodDeskRouter(req, res, next);
 }
 router.use('/eod-desk', eodDeskHandler);
+
+let storyShopRouter = null;
+function storyShopHandler(req, res, next) {
+  if (!storyShopRouter) storyShopRouter = createStoryShopRouter();
+  return storyShopRouter(req, res, next);
+}
+router.use('/shop', storyShopHandler);
 
 module.exports = router;
