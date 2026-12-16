@@ -165,17 +165,22 @@ async function getCandleData(account, params) {
   return Array.isArray(data) ? data : [];
 }
 
-async function getLtp(account, exchange, symboltoken) {
+async function getQuotes(account, exchangeTokens, mode = 'FULL') {
   const res = await call(() =>
     axios.post(
       `${BASE}/rest/secure/angelbroking/market/v1/quote/`,
-      { mode: 'LTP', exchangeTokens: { [exchange]: [String(symboltoken)] } },
-      { headers: headers(account.apiKey, account.jwtToken), timeout: 15_000 },
+      { mode, exchangeTokens },
+      { headers: headers(account.apiKey, account.jwtToken), timeout: 20_000 },
     ),
   );
   const data = unwrap(res) || {};
   const fetched = data.fetched || data.tradeQuote || [];
-  const row = Array.isArray(fetched) ? fetched[0] : fetched;
+  return Array.isArray(fetched) ? fetched : fetched ? [fetched] : [];
+}
+
+async function getLtp(account, exchange, symboltoken) {
+  const fetched = await getQuotes(account, { [exchange]: [String(symboltoken)] }, 'LTP');
+  const row = fetched[0];
   const ltp = Number(row?.ltp || row?.last_traded_price || row?.lastPrice);
   return ltp > 0 ? ltp : null;
 }
@@ -243,6 +248,7 @@ module.exports = {
   getRms,
   searchScrip,
   getCandleData,
+  getQuotes,
   getLtp,
   placeOrder,
   cancelOrder,
