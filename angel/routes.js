@@ -2,6 +2,7 @@
 
 const store = require('./store');
 const client = require('./client');
+const { scanGaps } = require('../gap-scan/scan');
 
 function money(v) {
   const n = Number(v);
@@ -46,7 +47,29 @@ async function withFunds(account) {
   }
 }
 
-function attachAngel(router) {
+function attachAngel(router, opts = {}) {
+  const runScan = opts.scanGaps || scanGaps;
+  router.get('/angel/gaps', async (req, res, next) => {
+    try {
+      const view = await runScan({
+        store,
+        client,
+        accountId: String(req.query.accountId || '').trim(),
+      });
+      res.json({ status: 'ok', ...view });
+    } catch (err) {
+      if (err.dead || err.code === 'AG8001') {
+        res.status(401).json({
+          status: 'error',
+          needTotp: true,
+          message: err.message || 'Angel One session expired. Enter TOTP.',
+        });
+        return;
+      }
+      res.status(400).json({ status: 'error', message: err.message || 'Gap scan failed' });
+    }
+  });
+
   router.get('/angel', async (_req, res, next) => {
     try {
       const state = store.load();
