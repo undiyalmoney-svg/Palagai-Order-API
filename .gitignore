@@ -54,3 +54,6 @@ data/angel-live/
 
 # Palagai compounding earnings book (runtime)
 data/eod-desk/
+
+# Story PDF shop — covers and PDFs live on disk, never in git
+data/story-shop/
