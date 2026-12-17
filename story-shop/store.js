@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { coverExtOf, validateBook } = require('./validate');
+const { pagesOf } = require('./preview');
 
 function rootDir() {
   return process.env.STORY_SHOP_DIR || path.join(__dirname, '..', 'data', 'story-shop');
@@ -61,6 +62,7 @@ function coverName(book) {
 
 function publicBook(book) {
   if (!book) return null;
+  const pages = pagesOf(book);
   return {
     id: book.id,
     slug: book.slug,
@@ -69,8 +71,18 @@ function publicBook(book) {
     priceRs: book.priceRs,
     published: !!book.published,
     coverUrl: `/shop/books/${book.id}/cover`,
+    previewCount: pages.length,
     createdAt: book.createdAt,
     updatedAt: book.updatedAt,
+  };
+}
+
+function publicDetail(book) {
+  const row = publicBook(book);
+  if (!row) return null;
+  return {
+    ...row,
+    pages: pagesOf(book),
   };
 }
 
@@ -79,6 +91,7 @@ function adminBook(book) {
     ...publicBook(book),
     hasCover: !!book.coverExt,
     hasPdf: !!book.pdfName,
+    previewPages: pagesOf(book),
   };
 }
 
@@ -102,6 +115,7 @@ function createBook(input, files) {
     published: parsed.published,
     coverExt: coverExtOf(files.cover),
     pdfName: 'story.pdf',
+    previewPages: parsed.previewPages,
     createdAt: now,
     updatedAt: now,
   };
@@ -126,6 +140,8 @@ function updateBook(id, input, files = {}) {
       description: input.description ?? book.description,
       priceRs: input.priceRs ?? book.priceRs,
       published: input.published ?? book.published,
+      preview: input.preview,
+      previewPages: input.previewPages ?? book.previewPages,
     },
     files,
     { requireFiles: false },
@@ -141,6 +157,7 @@ function updateBook(id, input, files = {}) {
   book.priceRs = parsed.priceRs;
   book.published = parsed.published;
   book.slug = uniqueSlug(state.books, parsed.slug, book.id);
+  if (parsed.previewPages.length) book.previewPages = parsed.previewPages;
   book.updatedAt = new Date().toISOString();
   if (files.cover?.buffer?.length) {
     book.coverExt = coverExtOf(files.cover);
@@ -189,6 +206,7 @@ module.exports = {
   load,
   save,
   publicBook,
+  publicDetail,
   adminBook,
   createBook,
   updateBook,
