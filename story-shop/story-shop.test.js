@@ -9,7 +9,7 @@ const http = require('http');
 const express = require('express');
 const { validateBook } = require('./validate');
 const store = require('./store');
-const { payStatus, createOrder } = require('./razorpay');
+const { payStatus, createOrder, verifyPayment } = require('./razorpay');
 const { createStoryShopRouter } = require('./routes');
 
 const PNG = Buffer.from(
@@ -101,16 +101,61 @@ test('unpublished stories stay off the public shelf', () => {
   assert.equal(store.listAdmin().length, 1);
 });
 
-test('Razorpay stays unready until droplet keys exist', () => {
+test('Razorpay stays unready until droplet keys exist', async () => {
   delete process.env.RAZORPAY_KEY_ID;
   delete process.env.RAZORPAY_KEY_SECRET;
   const status = payStatus();
   assert.equal(status.ready, false);
   assert.equal(status.provider, 'razorpay');
-  assert.throws(() => createOrder({ id: 'x', priceRs: 99 }), /keys are not on the droplet/);
+  await assert.rejects(() => createOrder({ id: 'x', priceRs: 99 }), /keys are not on the droplet/);
+});
+
+test('createOrder posts to Razorpay and verifyPayment checks the HMAC', async () => {
+  process.env.RAZORPAY_KEY_ID = 'rzp_test_key';
+  process.env.RAZORPAY_KEY_SECRET = 'secret_for_tests';
+  const status = payStatus();
+  assert.equal(status.ready, true);
+  assert.equal(status.testMode, true);
+  const order = await createOrder(
+    { id: 'book-1', slug: 'lamp', title: 'The Lamp', priceRs: 99 },
+    {
+      fetch: async (_url, init) => {
+        const body = JSON.parse(init.body);
+        assert.equal(body.amount, 9900);
+        assert.equal(body.currency, 'INR');
+        return {
+          ok: true,
+          json: async () => ({ id: 'order_1', amount: 9900, currency: 'INR' }),
+        };
+      },
+    },
+  );
+  assert.equal(order.orderId, 'order_1');
+  assert.equal(order.keyId, 'rzp_test_key');
+  const crypto = require('crypto');
+  const signature = crypto.createHmac('sha256', 'secret_for_tests').update('order_1|pay_1').digest('hex');
+  const verified = verifyPayment({
+    razorpay_order_id: 'order_1',
+    razorpay_payment_id: 'pay_1',
+    razorpay_signature: signature,
+  });
+  assert.equal(verified.paymentId, 'pay_1');
+  assert.throws(
+    () =>
+      verifyPayment({
+        razorpay_order_id: 'order_1',
+        razorpay_payment_id: 'pay_1',
+        razorpay_signature: 'nope',
+      }),
+    /mismatch/,
+  );
+  delete process.env.RAZORPAY_KEY_ID;
+  delete process.env.RAZORPAY_KEY_SECRET;
 });
 
 test('admin create and public list over HTTP, pay endpoint is ready-but-off', async () => {
+  delete process.env.RAZORPAY_KEY_ID;
+  delete process.env.RAZORPAY_KEY_SECRET;
   process.env.STORY_SHOP_DIR = tmpRoot();
   const app = express();
   app.use(express.json());
@@ -153,6 +198,8 @@ test('admin create and public list over HTTP, pay endpoint is ready-but-off', as
   }).then((r) => r.json());
   assert.equal(missing.status, 'error');
   assert.match(missing.message, /Cover card/i);
+  delete process.env.RAZORPAY_KEY_ID;
+  delete process.env.RAZORPAY_KEY_SECRET;
   const order = await fetch(`http://127.0.0.1:${port}/shop/orders`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
