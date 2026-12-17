@@ -2,7 +2,7 @@
 
 const axios = require('axios');
 const { universe } = require('./universe');
-const { rowFromQuote, splitSides, matchQuote } = require('./gap');
+const { rowFromQuote, splitSides, matchQuote, pickStocks, emptyPicks } = require('./gap');
 
 const MASTER_URL =
   'https://margincalculator.angelbroking.com/OpenAPI_File/files/OpenAPIScripMaster.json';
@@ -120,6 +120,7 @@ async function scanGaps(opts = {}) {
       asOf: new Date().toISOString(),
       indices: emptySides(),
       stocks: emptySides(),
+      picks: emptyPicks(),
     };
   }
   const list = universe();
@@ -127,8 +128,9 @@ async function scanGaps(opts = {}) {
   const instruments = withTokens(master, list);
   const quotes = await fetchQuotes(account, instruments, api);
   const rows = rowsFromQuotes(instruments, quotes);
+  const stockRows = rows.filter((r) => r.kind === 'stock');
   const indices = splitSides(rows.filter((r) => r.kind === 'index'));
-  const stocks = splitSides(rows.filter((r) => r.kind === 'stock'));
+  const stocks = splitSides(stockRows);
   return {
     connected: true,
     needTotp: false,
@@ -137,6 +139,7 @@ async function scanGaps(opts = {}) {
     accountId: account.id,
     indices,
     stocks,
+    picks: pickStocks(stockRows),
   };
 }
 

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const express = require('express');
 const { NIFTY_50_STOCKS, universe } = require('./universe');
-const { rowFromQuote, splitSides, matchQuote } = require('./gap');
+const { rowFromQuote, splitSides, matchQuote, pickStocks, continuationOf } = require('./gap');
 const { fromMaster, rowsFromQuotes, scanGaps, resetMasterCache } = require('./scan');
 const { attachAngel } = require('../angel/routes');
 
@@ -124,6 +124,10 @@ test('scanGaps splits index and stock gap up / gap down from FULL quotes', async
   assert.equal(view.indices.down[0].id, 'banknifty');
   assert.equal(view.stocks.up[0].id, 'RELIANCE');
   assert.equal(view.stocks.down[0].id, 'TCS');
+  assert.equal(view.stocks.up[0].state, 'extending');
+  assert.equal(view.stocks.down[0].state, 'fading');
+  assert.deepEqual(view.picks.up.map((r) => r.id), ['RELIANCE']);
+  assert.deepEqual(view.picks.down.map((r) => r.id), []);
   assert.equal(view.indices.up[0].gapPts, 120);
 });
 
@@ -132,6 +136,42 @@ test('rowsFromQuotes never treat last vs close as the gap', () => {
   const rows = rowsFromQuotes(inst, [{ symbolToken: '3045', open: 800, close: 800, ltp: 820 }]);
   assert.equal(rows[0].side, 'flat');
   assert.equal(rows[0].gapPts, 0);
+});
+
+test('last vs open is extending, fading, or filled', () => {
+  assert.equal(continuationOf(1119.1, 1106.5, 1128.4, 'up').state, 'extending');
+  assert.equal(continuationOf(1105, 1127.8, 1111.3, 'down').state, 'fading');
+  assert.equal(continuationOf(922.2, 945, 948, 'down').state, 'filled');
+  assert.equal(continuationOf(185.9, 188.67, 185.9, 'down').state, 'extending');
+});
+
+test('picks keep isolated names that hold the open and drop the IT pile', () => {
+  const rows = [
+    rowFromQuote({ id: 'MAXHEALTH', symbol: 'MAXHEALTH', label: 'MAXHEALTH', kind: 'stock' }, { open: 1119.1, close: 1106.5, ltp: 1128.4 }),
+    rowFromQuote({ id: 'TECHM', symbol: 'TECHM', label: 'TECHM', kind: 'stock' }, { open: 922.2, close: 945, ltp: 948 }),
+    rowFromQuote({ id: 'INFY', symbol: 'INFY', label: 'INFY', kind: 'stock' }, { open: 1105, close: 1127.8, ltp: 1111.3 }),
+    rowFromQuote({ id: 'WIPRO', symbol: 'WIPRO', label: 'WIPRO', kind: 'stock' }, { open: 185.9, close: 188.67, ltp: 189.4 }),
+    rowFromQuote({ id: 'TCS', symbol: 'TCS', label: 'TCS', kind: 'stock' }, { open: 2525, close: 2562.1, ltp: 2541.1 }),
+    rowFromQuote({ id: 'BAJAJ-AUTO', symbol: 'BAJAJ-AUTO', label: 'BAJAJ-AUTO', kind: 'stock' }, { open: 10415, close: 10480, ltp: 10340 }),
+    rowFromQuote({ id: 'BAJAJFINSV', symbol: 'BAJAJFINSV', label: 'BAJAJFINSV', kind: 'stock' }, { open: 1865, close: 1872.4, ltp: 1852.3 }),
+  ];
+  const picks = pickStocks(rows);
+  assert.deepEqual(picks.up.map((r) => r.id), ['MAXHEALTH']);
+  assert.equal(picks.up[0].optionSide, 'CE');
+  assert.deepEqual(picks.down.map((r) => r.id), ['BAJAJ-AUTO']);
+  assert.equal(picks.down[0].optionSide, 'PE');
+  assert.equal(rows.find((r) => r.id === 'TECHM').state, 'filled');
+  assert.equal(rows.find((r) => r.id === 'BAJAJFINSV').state, 'extending');
+});
+
+test('one IT name per side when several still extend', () => {
+  const rows = [
+    rowFromQuote({ id: 'TCS', symbol: 'TCS', label: 'TCS', kind: 'stock' }, { open: 2500, close: 2600, ltp: 2480 }),
+    rowFromQuote({ id: 'INFY', symbol: 'INFY', label: 'INFY', kind: 'stock' }, { open: 1100, close: 1200, ltp: 1090 }),
+  ];
+  const picks = pickStocks(rows);
+  assert.equal(picks.down.length, 1);
+  assert.equal(picks.down[0].id, 'INFY');
 });
 
 test('GET /angel/gaps returns the scan payload', async () => {
