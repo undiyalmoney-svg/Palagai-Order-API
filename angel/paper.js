@@ -358,6 +358,67 @@ function nearestExpiry(expiries, today) {
   return live[0] || expiries.sort()[0] || '';
 }
 
+const PERIOD_META = [
+  { id: 'thisWeek', label: 'This week' },
+  { id: 'nextWeek', label: 'Next week' },
+  { id: 'thisMonth', label: 'This month' },
+  { id: 'nextMonth', label: 'Next month' },
+];
+
+function addDaysIso(iso, n) {
+  const t = Date.parse(`${iso}T12:00:00Z`) + n * 86400000;
+  return new Date(t).toISOString().slice(0, 10);
+}
+
+function weekEnd(iso) {
+  const dow = new Date(`${iso}T12:00:00Z`).getUTCDay();
+  return addDaysIso(iso, (7 - dow) % 7);
+}
+
+function bucketOf(expiry, today) {
+  if (!expiry || expiry < today) return '';
+  const thisEnd = weekEnd(today);
+  const nextEnd = addDaysIso(thisEnd, 7);
+  const ym = today.slice(0, 7);
+  const y = Number(today.slice(0, 4));
+  const m = Number(today.slice(5, 7));
+  const nextYm = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+  if (expiry <= thisEnd) return 'thisWeek';
+  if (expiry <= nextEnd) return 'nextWeek';
+  if (expiry.startsWith(ym)) return 'thisMonth';
+  if (expiry.startsWith(nextYm)) return 'nextMonth';
+  return '';
+}
+
+function periodPack(expiries, today) {
+  const bags = { thisWeek: [], nextWeek: [], thisMonth: [], nextMonth: [] };
+  for (const day of [...expiries].filter((d) => d >= today).sort()) {
+    const id = bucketOf(day, today);
+    if (id) bags[id].push(day);
+  }
+  return PERIOD_META.map((p) => ({ id: p.id, label: p.label, expiries: bags[p.id] })).filter(
+    (p) => p.expiries.length,
+  );
+}
+
+function allStrikes(strikes) {
+  return [...strikes].filter((s) => s > 0).sort((a, b) => a - b);
+}
+
+function quoteStrikes(strikes, spot) {
+  const sorted = allStrikes(strikes);
+  if (sorted.length <= 80) return sorted;
+  return atmWindow(sorted, spot, 40);
+}
+
+function atmOf(strikes, spot) {
+  const sorted = allStrikes(strikes);
+  if (!sorted.length) return null;
+  const px = Number(spot);
+  if (!(px > 0)) return sorted[Math.floor(sorted.length / 2)];
+  return sorted.reduce((best, s) => (Math.abs(s - px) < Math.abs(best - px) ? s : best), sorted[0]);
+}
+
 function atmWindow(strikes, spot, n = 12) {
   const sorted = [...strikes].filter((s) => s > 0).sort((a, b) => a - b);
   if (!sorted.length) return [];
@@ -466,6 +527,7 @@ async function optionChain(opts = {}) {
           symbol: under,
           expiry: expiry || '',
           expiries,
+          periods: periodPack(expiries, today),
           spot: null,
           lotSize: book.lotSize,
           atm: null,
@@ -474,15 +536,19 @@ async function optionChain(opts = {}) {
       }
     }
   }
-  const window = atmWindow([...strikes.keys()], spot);
-  const rows = window.map((strike) => {
+  const listed = allStrikes([...strikes.keys()]);
+  const rows = listed.map((strike) => {
     const cell = strikes.get(strike) || { strike, ce: null, pe: null };
     return { strike, ce: cell.ce, pe: cell.pe };
   });
-  if (account && rows.length) {
+  const quoted = new Set(quoteStrikes(listed, spot));
+  const quoteRows = rows.filter((row) => quoted.has(row.strike));
+  const periods = periodPack(expiries, today);
+  const atm = atmOf(listed, spot);
+  if (account && quoteRows.length) {
     try {
-      const quotes = await fetchQuotes(account, collectLegs(rows), opts.client);
-      for (const row of rows) {
+      const quotes = await fetchQuotes(account, collectLegs(quoteRows), opts.client);
+      for (const row of quoteRows) {
         for (const side of ['ce', 'pe']) {
           const leg = row[side];
           if (!leg) continue;
@@ -499,17 +565,15 @@ async function optionChain(opts = {}) {
           symbol: under,
           expiry,
           expiries,
+          periods,
           spot,
           lotSize: book.lotSize,
-          atm: spot,
+          atm,
           rows,
         };
       }
     }
   }
-  const atm = window.length
-    ? window.reduce((best, s) => (Math.abs(s - (spot || 0)) < Math.abs(best - (spot || 0)) ? s : best), window[0])
-    : null;
   return {
     connected: !!account,
     needTotp: !account,
@@ -518,6 +582,7 @@ async function optionChain(opts = {}) {
     symbol: under,
     expiry: expiry || '',
     expiries,
+    periods,
     spot,
     lotSize: book.lotSize,
     atm,
@@ -562,5 +627,7 @@ module.exports = {
   parseExpiry,
   strikeOf,
   atmWindow,
+  bucketOf,
+  periodPack,
   INDEX_SPOT,
 };

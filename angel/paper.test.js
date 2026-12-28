@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const express = require('express');
 const { attachAngel } = require('./routes');
-const { searchMaster, searchPaper, optionChain, parseExpiry, strikeOf, atmWindow } = require('./paper');
+const { searchMaster, searchPaper, optionChain, parseExpiry, strikeOf, atmWindow, periodPack } = require('./paper');
 const { resetMasterCache } = require('../gap-scan/scan');
 
 const MASTER = [
@@ -52,7 +52,30 @@ const MASTER = [
     instrumenttype: 'OPTSTK',
     exch_seg: 'NFO',
   },
+  niftyOpt('5101', '02DEC2025', 25200, 'CE'),
+  niftyOpt('5102', '02DEC2025', 25200, 'PE'),
+  niftyOpt('5103', '02DEC2025', 25300, 'CE'),
+  niftyOpt('5104', '02DEC2025', 25300, 'PE'),
+  niftyOpt('5105', '02DEC2025', 25400, 'CE'),
+  niftyOpt('5201', '09DEC2025', 25300, 'CE'),
+  niftyOpt('5202', '09DEC2025', 25300, 'PE'),
+  niftyOpt('5301', '27JAN2026', 25300, 'CE'),
+  niftyOpt('5302', '27JAN2026', 25300, 'PE'),
 ];
+
+function niftyOpt(token, expiry, strike, right) {
+  const short = expiry.replace(/20(\d{2})$/, '$1');
+  return {
+    token,
+    symbol: `NIFTY${short}${strike}${right}`,
+    name: 'NIFTY',
+    expiry,
+    strike: `${strike * 100}.000000`,
+    lotsize: '65',
+    instrumenttype: 'OPTIDX',
+    exch_seg: 'NFO',
+  };
+}
 
 function connectedStore() {
   return {
@@ -115,34 +138,81 @@ test('searchPaper still lists scrips when Angel is disconnected', async () => {
   assert.equal(view.hits[0].ltp, null);
 });
 
-test('optionChain pairs Angel CE/PE around spot and fills LTP from quotes', async () => {
+test('periodPack buckets expiries into this week, next week, this month, next month', () => {
+  const periods = periodPack(
+    ['2025-12-02', '2025-12-09', '2025-12-30', '2026-01-27', '2026-02-24'],
+    '2025-12-01',
+  );
+  assert.deepEqual(
+    periods.map((p) => [p.id, p.label, p.expiries]),
+    [
+      ['thisWeek', 'This week', ['2025-12-02']],
+      ['nextWeek', 'Next week', ['2025-12-09']],
+      ['thisMonth', 'This month', ['2025-12-30']],
+      ['nextMonth', 'Next month', ['2026-01-27']],
+    ],
+  );
+});
+
+test('optionChain lists every strike and week/month expiry buckets', async () => {
   resetMasterCache();
-  const view = await optionChain({
+  const client = {
+    getQuotes: async (_account, map) => {
+      const nse = map.NSE || [];
+      if (nse.includes('99926000')) return [{ symbolToken: '99926000', ltp: 25310 }];
+      return [
+        { symbolToken: '5001', ltp: 80 },
+        { symbolToken: '5002', ltp: 70 },
+        { symbolToken: '5003', ltp: 40 },
+        { symbolToken: '5101', ltp: 90 },
+        { symbolToken: '5102', ltp: 60 },
+        { symbolToken: '5103', ltp: 75 },
+        { symbolToken: '5104', ltp: 55 },
+        { symbolToken: '5105', ltp: 35 },
+      ];
+    },
+  };
+  const weekly = await optionChain({
     symbol: 'NIFTY',
     store: connectedStore(),
-    client: {
-      getQuotes: async (_account, map) => {
-        const nse = map.NSE || [];
-        if (nse.includes('99926000')) return [{ symbolToken: '99926000', ltp: 25310 }];
-        return [
-          { symbolToken: '5001', ltp: 80 },
-          { symbolToken: '5002', ltp: 70 },
-          { symbolToken: '5003', ltp: 40 },
-        ];
-      },
-    },
+    client,
     loadMaster: async () => MASTER,
     now: new Date('2025-12-01T10:00:00+05:30'),
   });
-  assert.equal(view.connected, true);
-  assert.equal(view.symbol, 'NIFTY');
-  assert.equal(view.expiry, '2025-12-30');
-  assert.equal(view.spot, 25310);
-  assert.equal(view.lotSize, 65);
-  const atm = view.rows.find((r) => r.strike === 25300);
+  assert.equal(weekly.connected, true);
+  assert.equal(weekly.symbol, 'NIFTY');
+  assert.equal(weekly.expiry, '2025-12-02');
+  assert.equal(weekly.spot, 25310);
+  assert.equal(weekly.lotSize, 65);
+  assert.deepEqual(
+    weekly.periods.map((p) => [p.id, p.expiries]),
+    [
+      ['thisWeek', ['2025-12-02']],
+      ['nextWeek', ['2025-12-09']],
+      ['thisMonth', ['2025-12-30']],
+      ['nextMonth', ['2026-01-27']],
+    ],
+  );
+  assert.deepEqual(
+    weekly.rows.map((r) => r.strike),
+    [25200, 25300, 25400],
+  );
+  assert.equal(weekly.rows.find((r) => r.strike === 25300).ce.ltp, 75);
+
+  const monthly = await optionChain({
+    symbol: 'NIFTY',
+    expiry: '2025-12-30',
+    store: connectedStore(),
+    client,
+    loadMaster: async () => MASTER,
+    now: new Date('2025-12-01T10:00:00+05:30'),
+  });
+  assert.equal(monthly.expiry, '2025-12-30');
+  const atm = monthly.rows.find((r) => r.strike === 25300);
   assert.equal(atm.ce.symbol, 'NIFTY30DEC2525300CE');
   assert.equal(atm.ce.ltp, 80);
   assert.equal(atm.pe.ltp, 70);
+  assert.ok(monthly.rows.some((r) => r.strike === 25400));
 });
 
 test('GET /angel/paper/search and /chain talk to Angel helpers', async () => {
@@ -157,7 +227,13 @@ test('GET /angel/paper/search and /chain talk to Angel helpers', async () => {
       needTotp: false,
       symbol: 'NIFTY',
       expiry: '2025-12-30',
-      expiries: ['2025-12-30'],
+      expiries: ['2025-12-02', '2025-12-09', '2025-12-30', '2026-01-27'],
+      periods: [
+        { id: 'thisWeek', label: 'This week', expiries: ['2025-12-02'] },
+        { id: 'nextWeek', label: 'Next week', expiries: ['2025-12-09'] },
+        { id: 'thisMonth', label: 'This month', expiries: ['2025-12-30'] },
+        { id: 'nextMonth', label: 'Next month', expiries: ['2026-01-27'] },
+      ],
       rows: [],
     }),
     quoteLegs: async () => ({ connected: true, quotes: [{ symbol: 'RELIANCE', ltp: 1400 }] }),
