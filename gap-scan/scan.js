@@ -160,5 +160,7 @@ module.exports = {
   rowsFromQuotes,
   scanGaps,
   resetMasterCache,
+  loadMaster,
+  defaultMasterFetcher,
   MASTER_URL,
 };
