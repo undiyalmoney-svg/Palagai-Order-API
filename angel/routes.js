@@ -3,6 +3,7 @@
 const store = require('./store');
 const client = require('./client');
 const { scanGaps } = require('../gap-scan/scan');
+const paper = require('./paper');
 
 function money(v) {
   const n = Number(v);
@@ -47,8 +48,24 @@ async function withFunds(account) {
   }
 }
 
+function sendAngelErr(res, err, fallback) {
+  if (err.dead || err.code === 'AG8001') {
+    res.status(401).json({
+      status: 'error',
+      needTotp: true,
+      message: err.message || 'Angel One session expired. Enter TOTP.',
+    });
+    return true;
+  }
+  res.status(400).json({ status: 'error', message: err.message || fallback });
+  return true;
+}
+
 function attachAngel(router, opts = {}) {
   const runScan = opts.scanGaps || scanGaps;
+  const runSearch = opts.searchPaper || paper.searchPaper;
+  const runChain = opts.optionChain || paper.optionChain;
+  const runQuotes = opts.quoteLegs || paper.quoteLegs;
   router.get('/angel/gaps', async (req, res, next) => {
     try {
       const view = await runScan({
@@ -67,6 +84,53 @@ function attachAngel(router, opts = {}) {
         return;
       }
       res.status(400).json({ status: 'error', message: err.message || 'Gap scan failed' });
+    }
+  });
+
+  router.get('/angel/paper/search', async (req, res, next) => {
+    try {
+      const view = await runSearch({
+        store,
+        client,
+        accountId: String(req.query.accountId || '').trim(),
+        q: String(req.query.q || ''),
+        kind: String(req.query.kind || 'stock'),
+        loadMaster: opts.loadMaster,
+      });
+      res.json({ status: 'ok', ...view });
+    } catch (err) {
+      sendAngelErr(res, err, 'Paper search failed');
+    }
+  });
+
+  router.get('/angel/paper/chain', async (req, res, next) => {
+    try {
+      const view = await runChain({
+        store,
+        client,
+        accountId: String(req.query.accountId || '').trim(),
+        symbol: String(req.query.symbol || 'NIFTY'),
+        expiry: String(req.query.expiry || ''),
+        loadMaster: opts.loadMaster,
+      });
+      res.json({ status: 'ok', ...view });
+    } catch (err) {
+      sendAngelErr(res, err, 'Option chain failed');
+    }
+  });
+
+  router.post('/angel/paper/quotes', async (req, res, next) => {
+    try {
+      const body = req.body || {};
+      const view = await runQuotes({
+        store,
+        client,
+        accountId: String(body.accountId || req.query.accountId || '').trim(),
+        legs: Array.isArray(body.legs) ? body.legs : [],
+      });
+      res.json({ status: 'ok', ...view });
+    } catch (err) {
+      sendAngelErr(res, err, 'Paper quotes failed');
     }
   });
 
