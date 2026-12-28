@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const express = require('express');
 const { NIFTY_50_STOCKS, universe } = require('./universe');
-const { rowFromQuote, splitSides, matchQuote, pickStocks, continuationOf } = require('./gap');
+const { rowFromQuote, splitSides, matchQuote, pickStocks, continuationOf, summarizeStocks, num } = require('./gap');
 const { fromMaster, rowsFromQuotes, scanGaps, resetMasterCache } = require('./scan');
 const { attachAngel } = require('../angel/routes');
 
@@ -46,6 +46,40 @@ test('missing open is wait, not a last-price change', () => {
   );
   assert.equal(row.side, 'wait');
   assert.equal(row.gapPts, null);
+});
+
+test('comma-formatted and nested OHLC quotes still count as a gap', () => {
+  const comma = rowFromQuote(
+    { id: 'RELIANCE', symbol: 'RELIANCE', label: 'RELIANCE', kind: 'stock', exchange: 'NSE' },
+    { open: '1,400.00', close: '1,370.00', ltp: '1,405.50' },
+  );
+  assert.equal(comma.side, 'up');
+  assert.equal(comma.open, 1400);
+  const nested = rowFromQuote(
+    { id: 'TCS', symbol: 'TCS', label: 'TCS', kind: 'stock', exchange: 'NSE' },
+    { ohlc: { open: 3000, close: 3120 }, lastPrice: 3010 },
+  );
+  assert.equal(nested.side, 'down');
+  assert.equal(nested.last, 3010);
+  assert.equal(num('1,370.00'), 1370);
+});
+
+test('empty tables: waiting vs faded vs quiet', () => {
+  const waiting = [
+    rowFromQuote({ id: 'INFY', symbol: 'INFY', label: 'INFY', kind: 'stock' }, { open: 0, close: 1500, ltp: 1540 }),
+  ];
+  assert.equal(summarizeStocks(waiting, { connected: true }).kind, 'waiting');
+  const faded = [
+    rowFromQuote({ id: 'TCS', symbol: 'TCS', label: 'TCS', kind: 'stock' }, { open: 3000, close: 3120, ltp: 3010 }),
+  ];
+  const fadedSum = summarizeStocks(faded, { connected: true });
+  assert.equal(fadedSum.kind, 'faded');
+  assert.equal(fadedSum.gappedDown, 1);
+  assert.equal(fadedSum.holdingDown, 0);
+  const quiet = [
+    rowFromQuote({ id: 'SBIN', symbol: 'SBIN', label: 'SBIN', kind: 'stock' }, { open: 800, close: 800, ltp: 801 }),
+  ];
+  assert.equal(summarizeStocks(quiet, { connected: true }).kind, 'quiet');
 });
 
 test('splitSides ranks gap up high-to-low and gap down low-to-high', () => {
@@ -129,6 +163,11 @@ test('scanGaps splits index and stock gap up / gap down from FULL quotes', async
   assert.deepEqual(view.picks.up.map((r) => r.id), ['RELIANCE']);
   assert.deepEqual(view.picks.down.map((r) => r.id), []);
   assert.equal(view.indices.up[0].gapPts, 120);
+  assert.equal(view.summary.kind, 'picks');
+  assert.equal(view.summary.gappedUp, 1);
+  assert.equal(view.summary.gappedDown, 1);
+  assert.equal(view.summary.holdingUp, 1);
+  assert.equal(view.summary.holdingDown, 0);
 });
 
 test('rowsFromQuotes never treat last vs close as the gap', () => {

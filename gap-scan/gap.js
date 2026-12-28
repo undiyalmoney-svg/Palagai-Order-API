@@ -19,8 +19,17 @@ const THEME_OF = Object.fromEntries(
 );
 
 function num(v) {
+  if (typeof v === 'string') v = v.replace(/,/g, '').trim();
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
+}
+
+function firstNum(...vals) {
+  for (const v of vals) {
+    const n = num(v);
+    if (n > 0) return n;
+  }
+  return 0;
 }
 
 function round2(n) {
@@ -78,6 +87,53 @@ function emptyPicks() {
   return { up: [], down: [], minGapPct: MIN_GAP_PCT };
 }
 
+function emptySummary() {
+  return {
+    stocks: 0,
+    quoted: 0,
+    waiting: 0,
+    gappedUp: 0,
+    gappedDown: 0,
+    holdingUp: 0,
+    holdingDown: 0,
+    missingTokens: 0,
+    kind: 'disconnected',
+  };
+}
+
+/**
+ * Empty CE/PE tables are not always a quiet tape.
+ * waiting = no open in quotes (pre-bell or feed issue).
+ * faded = names gapped, then last crossed back through the open.
+ * quiet = open printed and no overnight gap.
+ */
+function summarizeStocks(rows, opts = {}) {
+  const list = (Array.isArray(rows) ? rows : []).filter((r) => r?.kind !== 'index');
+  const picks = pickStocks(list, opts);
+  const missingTokens = Number(opts.missingTokens || 0);
+  const quoted = list.filter((r) => (r.last || 0) > 0).length;
+  const waiting = list.filter((r) => r.side === 'wait').length;
+  const gappedUp = list.filter((r) => r.side === 'up').length;
+  const gappedDown = list.filter((r) => r.side === 'down').length;
+  let kind = 'quiet';
+  if (opts.connected === false) kind = 'disconnected';
+  else if (missingTokens > 0 && quoted === 0) kind = 'missing-tokens';
+  else if (list.length === 0 || (waiting === list.length && list.length > 0)) kind = 'waiting';
+  else if (picks.up.length > 0 || picks.down.length > 0) kind = 'picks';
+  else if (gappedUp + gappedDown > 0) kind = 'faded';
+  return {
+    stocks: list.length,
+    quoted,
+    waiting,
+    gappedUp,
+    gappedDown,
+    holdingUp: picks.up.length,
+    holdingDown: picks.down.length,
+    missingTokens,
+    kind,
+  };
+}
+
 /**
  * Correct stocks: gap at least 0.5%, last still holds the open, one name per sector.
  * Rank by how far last has run past the open, not by overnight gap size.
@@ -113,11 +169,30 @@ function pickStocks(rows, opts = {}) {
  * Angel FULL quote `close` is the previous close while the session is live.
  */
 function rowFromQuote(inst, quote) {
-  const open = num(quote?.open);
-  const prevClose = num(
-    quote?.close ?? quote?.previousclose ?? quote?.closeprevious ?? quote?.prevclose,
+  const ohlc = quote?.ohlc && typeof quote.ohlc === 'object' ? quote.ohlc : {};
+  const open = firstNum(
+    quote?.open,
+    quote?.opn,
+    quote?.openprice,
+    quote?.opnPrice,
+    quote?.openPrice,
+    ohlc.open,
   );
-  const last = num(quote?.ltp ?? quote?.lasttradedprice ?? quote?.last_traded_price ?? quote?.lastPrice);
+  const prevClose = firstNum(
+    quote?.close,
+    quote?.previousclose,
+    quote?.closeprevious,
+    quote?.prevclose,
+    quote?.previousClose,
+    ohlc.close,
+  );
+  const last = firstNum(
+    quote?.ltp,
+    quote?.lasttradedprice,
+    quote?.last_traded_price,
+    quote?.lastPrice,
+    quote?.last_price,
+  );
   const ready = open > 0 && prevClose > 0;
   const gapPts = ready ? round2(open - prevClose) : null;
   const gapPct = ready ? round2(((open - prevClose) / prevClose) * 100) : null;
@@ -174,6 +249,7 @@ module.exports = {
   MIN_GAP_PCT,
   THEMES,
   num,
+  firstNum,
   round2,
   tokenOf,
   symbolOf,
@@ -181,6 +257,8 @@ module.exports = {
   optionSideOf,
   continuationOf,
   emptyPicks,
+  emptySummary,
+  summarizeStocks,
   pickStocks,
   rowFromQuote,
   splitSides,
