@@ -1,0 +1,541 @@
+'use strict';
+
+const { universe } = require('../gap-scan/universe');
+const { SENSEX, BANKNIFTY } = require('../heatmap/universe');
+const { rowFromQuote, matchQuote, round2 } = require('../gap-scan/gap');
+const {
+  connectedAccount,
+  fetchQuotes,
+  loadMaster,
+  defaultMasterFetcher,
+  withTokens,
+} = require('../gap-scan/scan');
+const { parseExpiry, strikeOf } = require('./paper');
+
+const COMMODITIES = [
+  { id: 'CRUDEOILM', label: 'Crude Mini', names: ['CRUDEOILM'] },
+  { id: 'GOLDM', label: 'Gold Mini', names: ['GOLDM'] },
+  { id: 'SILVERM', label: 'Silver Mini', names: ['SILVERM'] },
+  { id: 'NATURALGAS', label: 'Natural Gas', names: ['NATURALGAS'] },
+  { id: 'COPPER', label: 'Copper', names: ['COPPER'] },
+  { id: 'GOLD', label: 'Gold', names: ['GOLD'] },
+  { id: 'SILVER', label: 'Silver', names: ['SILVER'] },
+  { id: 'CRUDEOIL', label: 'Crude Oil', names: ['CRUDEOIL'] },
+];
+
+const OPTION_UNDERS = [
+  { id: 'NIFTY', label: 'Nifty 50', names: ['NIFTY'] },
+  { id: 'BANKNIFTY', label: 'Bank Nifty', names: ['BANKNIFTY'] },
+  { id: 'SENSEX', label: 'Sensex', names: ['SENSEX'] },
+  { id: 'CRUDEOILM', label: 'Crude Mini', names: ['CRUDEOILM'] },
+];
+
+function upper(v) {
+  return String(v || '')
+    .toUpperCase()
+    .replace(/\s+/g, '');
+}
+
+function exchOf(row) {
+  return String(row?.exch_seg || row?.exchange || '').toUpperCase();
+}
+
+function tokenOf(row) {
+  return String(row?.token || row?.symboltoken || row?.symbolToken || '').trim();
+}
+
+function nameOf(row) {
+  return String(row?.name || '')
+    .toUpperCase()
+    .trim();
+}
+
+function symbolOf(row) {
+  return String(row?.symbol || row?.tradingsymbol || '')
+    .toUpperCase()
+    .trim();
+}
+
+function istDay(d = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d);
+}
+
+function clamp(n) {
+  return Math.max(0, Math.min(99, round2(n)));
+}
+
+function emptyMarket(extra = {}) {
+  return {
+    connected: false,
+    needTotp: false,
+    message: null,
+    asOf: null,
+    indices: [],
+    nse: [],
+    bse: [],
+    commodities: [],
+    options: [],
+    ...extra,
+  };
+}
+
+function fromEq(master, symbol, exchange) {
+  const want = upper(symbol);
+  const rows = (master || []).filter((row) => exchOf(row) === exchange);
+  return (
+    rows.find((row) => {
+      const t = String(row.instrumenttype || '').toUpperCase();
+      if (t.includes('IDX') || t.includes('FUT') || t.includes('OPT')) return false;
+      const s = symbolOf(row);
+      const n = nameOf(row);
+      return s === want || s === `${want}-EQ` || n === want;
+    }) || null
+  );
+}
+
+function frontMonthFut(master, names, today) {
+  const want = names.map(upper);
+  const hits = [];
+  for (const row of master || []) {
+    if (exchOf(row) !== 'MCX') continue;
+    const t = String(row.instrumenttype || '').toUpperCase();
+    if (!t.includes('FUT')) continue;
+    const n = nameOf(row);
+    const s = symbolOf(row);
+    if (!want.some((w) => n === w || s.startsWith(w))) continue;
+    const expiry = parseExpiry(row.expiry);
+    if (expiry && expiry < today) continue;
+    const tok = tokenOf(row);
+    if (!tok) continue;
+    hits.push({
+      row,
+      expiry: expiry || '9999-99-99',
+      name: n,
+      token: tok,
+      symbol: s,
+      exchange: 'MCX',
+    });
+  }
+  hits.sort((a, b) => String(a.expiry).localeCompare(String(b.expiry)));
+  return hits[0] || null;
+}
+
+function rightOfSymbol(symbol) {
+  const s = upper(symbol);
+  if (s.endsWith('CE')) return 'CE';
+  if (s.endsWith('PE')) return 'PE';
+  return '';
+}
+
+function isOptRow(row) {
+  const t = String(row?.instrumenttype || '').toUpperCase();
+  const exch = exchOf(row);
+  if ((exch === 'NFO' || exch === 'BFO') && (t === 'OPTIDX' || t === 'OPTSTK')) return true;
+  return exch === 'MCX' && t.includes('OPT');
+}
+
+function atmOptionLegs(master, under, spot, today) {
+  const name = upper(under);
+  let nearest = '';
+  for (const row of master || []) {
+    if (!isOptRow(row) || nameOf(row) !== name || !tokenOf(row)) continue;
+    const expiry = parseExpiry(row.expiry);
+    if (!expiry || expiry < today) continue;
+    if (!nearest || expiry < nearest) nearest = expiry;
+  }
+  if (!nearest) return null;
+  const byStrike = new Map();
+  let lotSize = 1;
+  for (const row of master || []) {
+    if (!isOptRow(row) || nameOf(row) !== name) continue;
+    if (parseExpiry(row.expiry) !== nearest) continue;
+    const strike = strikeOf(row);
+    const right = rightOfSymbol(symbolOf(row));
+    const tok = tokenOf(row);
+    if (!(strike > 0) || !right || !tok) continue;
+    lotSize = Number(row.lotsize || row.lotSize || lotSize) || lotSize;
+    if (!byStrike.has(strike)) byStrike.set(strike, { strike, ce: null, pe: null });
+    const cell = byStrike.get(strike);
+    const leg = {
+      symbol: symbolOf(row),
+      name: `${name} ${strike} ${right}`,
+      token: tok,
+      exchange: exchOf(row),
+      ltp: null,
+      right,
+    };
+    if (right === 'CE') cell.ce = leg;
+    else cell.pe = leg;
+  }
+  const strikes = [...byStrike.keys()].sort((a, b) => a - b);
+  if (!strikes.length) return null;
+  const px = Number(spot);
+  const atm = px > 0
+    ? strikes.reduce((best, s) => (Math.abs(s - px) < Math.abs(best - px) ? s : best), strikes[0])
+    : strikes[Math.floor(strikes.length / 2)];
+  const cell = byStrike.get(atm);
+  return { under: name, expiry: nearest, strike: atm, lotSize, ce: cell?.ce || null, pe: cell?.pe || null };
+}
+
+function compactRow(row, sleeve) {
+  const last = row.last;
+  const prev = row.prevClose;
+  const changePct = last > 0 && prev > 0 ? round2(((last - prev) / prev) * 100) : row.gapPct;
+  return {
+    id: row.id,
+    symbol: row.symbol,
+    label: row.label || row.symbol,
+    sleeve,
+    exchange: row.exchange,
+    last,
+    open: row.open,
+    prevClose: prev,
+    gapPct: row.gapPct,
+    changePct,
+    vsOpenPct: row.vsOpenPct,
+    state: row.state,
+    side: row.side,
+  };
+}
+
+function extraStocks() {
+  const nifty = new Set(universe().filter((i) => i.kind === 'stock').map((i) => i.symbol));
+  const extra = [];
+  const seen = new Set(nifty);
+  for (const row of [...SENSEX, ...BANKNIFTY]) {
+    if (seen.has(row.symbol)) continue;
+    seen.add(row.symbol);
+    extra.push({
+      id: row.symbol,
+      label: row.symbol,
+      kind: 'stock',
+      exchange: 'NSE',
+      symbol: row.symbol,
+      aliases: [row.symbol, `${row.symbol}-EQ`],
+      token: '',
+      sleeve: SENSEX.some((s) => s.symbol === row.symbol) ? 'BSE' : 'NSE',
+    });
+  }
+  return extra;
+}
+
+function attachEqTokens(master, list) {
+  return list.map((inst) => {
+    const nse = fromEq(master, inst.symbol, 'NSE');
+    const bse = fromEq(master, inst.symbol, 'BSE');
+    const hit = inst.exchange === 'BSE' ? bse || nse : nse || bse;
+    return {
+      ...inst,
+      token: tokenOf(hit) || inst.token || '',
+      exchange: hit ? exchOf(hit) : inst.exchange,
+    };
+  });
+}
+
+function topMoves(rows, n = 5) {
+  const quoted = (rows || []).filter((r) => r.last > 0 && r.changePct != null);
+  const up = [...quoted].sort((a, b) => (b.changePct || 0) - (a.changePct || 0)).slice(0, n);
+  const down = [...quoted].sort((a, b) => (a.changePct || 0) - (b.changePct || 0)).slice(0, n);
+  return { up, down };
+}
+
+function idea(fields) {
+  return {
+    liveTrading: false,
+    paperOnly: true,
+    right: '',
+    instrument: '',
+    ...fields,
+  };
+}
+
+function standDown(ideas) {
+  return idea({
+    id: 'stand-down',
+    title: 'Stand down',
+    sleeve: 'Research',
+    instrument: '—',
+    score: 0,
+    why: [
+      'No sleeve has a clean hold on the Angel tape. Sitting is the research call.',
+      'Live trade is not allowed. Paper-test only if a later scan extends the open.',
+    ],
+    action: 'No paper trade suggested until a sleeve extends the open.',
+  });
+}
+
+function scoreMove(row, extras = 0) {
+  const move = Math.abs(Number(row.changePct) || 0);
+  const vsOpen = Math.abs(Number(row.vsOpenPct) || 0);
+  let s = 38 + move * 10 + vsOpen * 8 + extras;
+  if (row.state === 'extending') s += 16;
+  if (row.state === 'fading') s -= 12;
+  if (row.state === 'filled') s -= 18;
+  return clamp(s);
+}
+
+function rankStrategies({ market, book } = {}) {
+  const indices = market?.indices || [];
+  const nse = market?.nse || [];
+  const bse = market?.bse || [];
+  const cmdty = market?.commodities || [];
+  const options = market?.options || [];
+  const quoted = nse.filter((r) => (r.last || 0) > 0);
+  const up = quoted.filter((r) => (r.changePct || 0) > 0).length;
+  const down = quoted.filter((r) => (r.changePct || 0) < 0).length;
+  const breadthPct = up + down ? round2((up / (up + down)) * 100) : 50;
+  const ideas = [];
+
+  for (const idx of indices) {
+    const opt = options.find((o) => o.under === idx.symbol || o.under === upper(idx.label) || o.id === idx.id);
+    const right = (idx.changePct || 0) >= 0 ? 'CE' : 'PE';
+    const leg = right === 'CE' ? opt?.ce : opt?.pe;
+    let extra = 0;
+    if (upper(idx.symbol).includes('NIFTY') && !upper(idx.symbol).includes('BANK')) {
+      if (right === 'CE' && breadthPct >= 65) extra += 10;
+      if (right === 'PE' && breadthPct <= 35) extra += 10;
+    }
+    const score = scoreMove(idx, extra);
+    ideas.push(
+      idea({
+        id: `${idx.id || idx.symbol}-atm-${right}`,
+        title: `${idx.label} ATM ${right} ${idx.state === 'extending' ? 'continuation' : idx.state === 'fading' ? 'fade watch' : 'day move'}`,
+        sleeve: 'Options',
+        instrument: leg?.name || `${idx.label} ATM ${right}`,
+        symbol: leg?.symbol || '',
+        right,
+        score,
+        under: idx.symbol,
+        strike: opt?.strike || null,
+        expiry: opt?.expiry || '',
+        token: leg?.token || '',
+        exchange: leg?.exchange || '',
+        ltp: leg?.ltp || null,
+        lotSize: opt?.lotSize || 1,
+        why: [
+          `${idx.label} last ${idx.last ?? '—'} vs prev ${idx.prevClose ?? '—'} (${idx.changePct ?? '—'}%). State: ${idx.state}.`,
+          `Nifty 50 breadth ${up} up / ${down} down (${breadthPct}%).`,
+          'Research only. Live trade is not allowed.',
+        ],
+        action: `Paper-test ATM ${right} on ${idx.label}. Do not send a live Angel order.`,
+      }),
+    );
+  }
+
+  for (const c of cmdty) {
+    const opt = options.find((o) => o.under === c.symbol || o.id === c.id);
+    const right = (c.changePct || 0) >= 0 ? 'CE' : 'PE';
+    const leg = right === 'CE' ? opt?.ce : opt?.pe;
+    ideas.push(
+      idea({
+        id: `${c.id || c.symbol}-cmdty-${right}`,
+        title: `${c.label} ${right} ${c.state === 'extending' ? 'hold' : 'day move'}`,
+        sleeve: 'Commodity',
+        instrument: leg?.name || `${c.label} ${right}`,
+        symbol: leg?.symbol || '',
+        right,
+        score: scoreMove(c, 4),
+        under: c.symbol,
+        strike: opt?.strike || null,
+        expiry: opt?.expiry || '',
+        token: leg?.token || '',
+        exchange: leg?.exchange || 'MCX',
+        ltp: leg?.ltp || c.last || null,
+        lotSize: opt?.lotSize || 1,
+        why: [
+          `${c.label} last ${c.last ?? '—'} (${c.changePct ?? '—'}% vs prev). State: ${c.state}.`,
+          'MCX research only. Live trade is not allowed.',
+        ],
+        action: `Paper-test ${c.label} ${right}. Do not send a live Angel order.`,
+      }),
+    );
+  }
+
+  const leaders = [...nse, ...bse]
+    .filter((r) => r.state === 'extending' && Math.abs(r.gapPct || 0) >= 0.4)
+    .sort((a, b) => Math.abs(b.vsOpenPct || 0) - Math.abs(a.vsOpenPct || 0))
+    .slice(0, 4);
+  for (const row of leaders) {
+    const right = (row.changePct || 0) >= 0 ? 'CE' : 'PE';
+    ideas.push(
+      idea({
+        id: `${row.symbol}-stock-${right}`,
+        title: `${row.label} ${row.sleeve} ${right} continuation`,
+        sleeve: row.sleeve === 'BSE' ? 'BSE' : 'NSE',
+        instrument: `${row.label} ${right}`,
+        symbol: row.symbol,
+        right,
+        score: scoreMove(row),
+        under: row.symbol,
+        ltp: row.last,
+        why: [
+          `${row.label} (${row.sleeve}) last ${row.last} · gap ${row.gapPct}% · vs open ${row.vsOpenPct}%.`,
+          'Research only. Live trade is not allowed.',
+        ],
+        action: `Paper-test ${row.label} or its ${right}. Do not send a live Angel order.`,
+      }),
+    );
+  }
+
+  const pePaying = (book?.open || []).filter((p) => p.right === 'PE' && p.pnl > 0);
+  const ceRed = (book?.open || []).filter((p) => p.right === 'CE' && p.pnl < 0);
+  if (pePaying.length && ceRed.length) {
+    ideas.push(
+      idea({
+        id: 'book-do-not-add-ce',
+        title: 'Do not add to the losing CE',
+        sleeve: 'Your book',
+        instrument: pePaying[0].name,
+        right: 'PE',
+        score: 55,
+        why: [
+          `Open PE is paying while open CE is red (net ₹${book.summary?.unrealisedRs ?? '—'}).`,
+          'Research only. Live trade is not allowed — do not average the red CE live or on paper.',
+        ],
+        action: 'Study the paying PE. Do not add to the losing CE. Live trade is not allowed.',
+      }),
+    );
+  }
+
+  ideas.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
+  const best = ideas[0] && ideas[0].score >= 48 ? ideas[0] : standDown(ideas);
+  return {
+    ideas: ideas.slice(0, 8),
+    best,
+    breadth: { up, down, pct: breadthPct },
+  };
+}
+
+async function quoteAtmOptions(account, api, master, spots, today) {
+  const packs = [];
+  const legs = [];
+  for (const under of OPTION_UNDERS) {
+    const spotRow = spots.find((s) => upper(s.symbol) === under.id || upper(s.id) === under.id);
+    const pack = atmOptionLegs(master, under.id, spotRow?.last, today);
+    if (!pack) continue;
+    packs.push({ ...pack, id: under.id, label: under.label });
+    if (pack.ce) legs.push(pack.ce);
+    if (pack.pe) legs.push(pack.pe);
+  }
+  if (account && legs.length && typeof api.getQuotes === 'function') {
+    const quotes = await fetchQuotes(
+      account,
+      legs.map((l) => ({ token: l.token, exchange: l.exchange, symbol: l.symbol })),
+      api,
+    );
+    for (const pack of packs) {
+      for (const side of ['ce', 'pe']) {
+        const leg = pack[side];
+        if (!leg) continue;
+        const quote = (quotes || []).find((q) => matchQuote(leg, q));
+        const ltp = Number(quote?.ltp || quote?.last_traded_price || quote?.lastPrice);
+        if (ltp > 0) leg.ltp = round2(ltp);
+      }
+    }
+  }
+  return packs;
+}
+
+async function scanMarket(opts = {}) {
+  const api = opts.client;
+  const state = opts.store?.load?.() || {};
+  const account = opts.account || connectedAccount(state, opts.accountId);
+  const today = istDay(opts.now);
+  if (!account) {
+    return emptyMarket({
+      needTotp: true,
+      message: 'Connect Angel One first. Research reads quotes only — live trade is not allowed.',
+    });
+  }
+  let master = [];
+  try {
+    master = await loadMaster(opts.loadMaster || defaultMasterFetcher);
+  } catch (err) {
+    return emptyMarket({
+      connected: true,
+      message: err.message || 'Could not load Angel scrip master.',
+    });
+  }
+
+  const base = withTokens(master, universe()).map((i) => ({
+    ...i,
+    sleeve: i.kind === 'index' ? 'Index' : 'NSE',
+  }));
+  const extra = attachEqTokens(master, extraStocks());
+  const cmdtyInst = [];
+  for (const c of COMMODITIES) {
+    const hit = frontMonthFut(master, c.names, today);
+    if (!hit) continue;
+    cmdtyInst.push({
+      id: c.id,
+      label: c.label,
+      kind: 'commodity',
+      exchange: 'MCX',
+      symbol: c.id,
+      aliases: c.names,
+      token: hit.token,
+      sleeve: 'MCX',
+      expiry: hit.expiry === '9999-99-99' ? '' : hit.expiry,
+    });
+  }
+  const instruments = [...base, ...extra, ...cmdtyInst];
+  let quotes = [];
+  try {
+    quotes = await fetchQuotes(account, instruments, api);
+  } catch (err) {
+    if (err.dead || err.code === 'AG8001') throw err;
+    return emptyMarket({
+      connected: true,
+      message: err.message || 'Could not read Angel quotes.',
+    });
+  }
+
+  const rows = instruments.map((inst) => {
+    const quote = (quotes || []).find((q) => matchQuote(inst, q));
+    const raw = rowFromQuote(inst, quote || {});
+    return compactRow({ ...raw, id: inst.id, exchange: inst.exchange }, inst.sleeve);
+  });
+
+  const indices = rows.filter((r) => r.sleeve === 'Index');
+  const nse = rows.filter((r) => r.sleeve === 'NSE');
+  const bseMembers = new Set(SENSEX.map((s) => s.symbol));
+  const bse = rows
+    .filter((r) => r.sleeve === 'BSE' || bseMembers.has(r.symbol))
+    .map((r) => ({ ...r, sleeve: 'BSE' }));
+  const commodities = rows.filter((r) => r.sleeve === 'MCX');
+  const spots = [...indices, ...commodities];
+  let options = [];
+  try {
+    options = await quoteAtmOptions(account, api, master, spots, today);
+  } catch (err) {
+    if (err.dead || err.code === 'AG8001') throw err;
+    options = [];
+  }
+
+  const nseMoves = topMoves(nse, 6);
+  const bseMoves = topMoves(bse, 5);
+  return {
+    connected: true,
+    needTotp: false,
+    message: null,
+    asOf: new Date().toISOString(),
+    indices,
+    nse,
+    nseUp: nseMoves.up,
+    nseDown: nseMoves.down,
+    bse,
+    bseUp: bseMoves.up,
+    bseDown: bseMoves.down,
+    commodities,
+    options,
+  };
+}
+
+module.exports = {
+  scanMarket,
+  rankStrategies,
+  atmOptionLegs,
+  frontMonthFut,
+  emptyMarket,
+  COMMODITIES,
+};

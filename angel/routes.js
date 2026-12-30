@@ -4,6 +4,8 @@ const store = require('./store');
 const client = require('./client');
 const { scanGaps } = require('../gap-scan/scan');
 const paper = require('./paper');
+const research = require('./research');
+const researchAsk = require('./research-ask');
 
 function money(v) {
   const n = Number(v);
@@ -66,6 +68,8 @@ function attachAngel(router, opts = {}) {
   const runSearch = opts.searchPaper || paper.searchPaper;
   const runChain = opts.optionChain || paper.optionChain;
   const runQuotes = opts.quoteLegs || paper.quoteLegs;
+  const runResearch = opts.runResearch || research.runResearch;
+  const runAsk = opts.runAsk || researchAsk.runAsk;
   router.get('/angel/gaps', async (req, res, next) => {
     try {
       const view = await runScan({
@@ -116,6 +120,41 @@ function attachAngel(router, opts = {}) {
       res.json({ status: 'ok', ...view });
     } catch (err) {
       sendAngelErr(res, err, 'Option chain failed');
+    }
+  });
+
+  router.get('/angel/research', async (req, res, next) => {
+    try {
+      const view = await runResearch({
+        store,
+        client,
+        accountId: String(req.query.accountId || '').trim(),
+      });
+      res.json({ status: 'ok', liveTrading: false, paperOnly: true, ...view });
+    } catch (err) {
+      sendAngelErr(res, err, 'Research failed');
+    }
+  });
+
+  router.post('/angel/research/ask', async (req, res, next) => {
+    try {
+      const body = req.body || {};
+      const view = await runAsk({
+        store,
+        client,
+        accountId: String(body.accountId || req.query.accountId || '').trim(),
+        question: String(body.question || ''),
+        paper: body.paper || null,
+        snapshot: body.snapshot || null,
+        loadMaster: opts.loadMaster,
+        runResearch,
+        optionChain: opts.optionChain || paper.optionChain,
+        searchPaper: opts.searchPaper || paper.searchPaper,
+        scanMarket: opts.scanMarket,
+      });
+      res.json({ status: 'ok', liveTrading: false, paperOnly: true, ...view });
+    } catch (err) {
+      sendAngelErr(res, err, 'Research ask failed');
     }
   });
 
