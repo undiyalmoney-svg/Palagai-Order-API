@@ -1,0 +1,360 @@
+'use strict';
+
+const { runResearch } = require('./research');
+
+const LIVE_REFUSE =
+  'Live trade is not allowed. This bot only reads Angel One data, answers research questions, and paper-trades.';
+
+function wantsLiveTrade(q) {
+  const s = String(q || '').toLowerCase();
+  if (!s.trim()) return false;
+  if (/\blive trade is not allowed\b/.test(s)) return false;
+  const live = /\b(live|real[- ]?time|real money|real order)\b/.test(s);
+  const paper = /\bpaper\b/.test(s);
+  const place = /\bplace\s+(an?\s+)?(live\s+)?order\b/.test(s);
+  const action = /\b(buy|sell|short|long|entry|exit|execute|order|trade)\b/.test(s);
+  const readOnly = /\b(position|positions|book|pnl|trade book|fills?|research|analy[sz]e|scan|how is|what is)\b/.test(s);
+  if (place && !paper) return true;
+  if (live && action && paper) return true;
+  if (live && action && !readOnly) return true;
+  if (/\b(buy|sell)\s+(it\s+)?live\b/.test(s)) return true;
+  return false;
+}
+
+function rupee(n) {
+  const x = Number(n);
+  if (!Number.isFinite(x)) return '—';
+  return x.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+}
+
+function describeBest(best) {
+  if (!best) return 'No ranked setup yet. Run research first. Live trade is not allowed.';
+  const why = (best.why || []).join(' ');
+  return [
+    `Highest-scoring tape: ${best.title} (score ${best.score}).`,
+    best.instrument && best.instrument !== '—' ? `Instrument: ${best.instrument}.` : '',
+    why,
+    best.action,
+    'Live trade is not allowed.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+function describeBook(snap) {
+  const s = snap?.summary || {};
+  const open = snap?.open || [];
+  const lines = [
+    `Angel book: ${s.fillCount || 0} fills, ${s.openCount || 0} open, realized ₹${rupee(s.realizedRs)}, unrealised ₹${rupee(s.unrealisedRs)}, net ₹${rupee(s.netRs)}.`,
+  ];
+  for (const row of open.slice(0, 6)) {
+    lines.push(`${row.name}: ${row.qty} @ ${rupee(row.avg)} · LTP ${rupee(row.ltp)} · P&L ₹${rupee(row.pnl)}.`);
+  }
+  if (!open.length) lines.push('No open Angel positions.');
+  lines.push('Live trade is not allowed.');
+  return lines.join(' ');
+}
+
+function describePaper(paper) {
+  if (!paper) {
+    return 'No paper book yet. Ask me to paper-buy a setup. Live trade is not allowed.';
+  }
+  const pos = paper.positions || [];
+  const fills = paper.fills || [];
+  const lines = [
+    `Paper book: cash ₹${rupee(paper.cashRs)} · unrealised ₹${rupee(paper.unrealisedRs)} · realized ₹${rupee(paper.realizedRs)} · total ₹${rupee(paper.totalRs)}.`,
+  ];
+  if (!pos.length) lines.push('No open paper positions.');
+  for (const row of pos.slice(0, 8)) {
+    lines.push(`Paper ${row.symbol}: ${row.qty} @ ${rupee(row.avg)}.`);
+  }
+  const last = fills[fills.length - 1];
+  if (last) {
+    lines.push(
+      `Last paper fill: ${last.side} ${last.qty} ${last.symbol} @ ${rupee(last.px)}${last.realizedRs ? ` · realized ₹${rupee(last.realizedRs)}` : ''}.`,
+    );
+  }
+  lines.push('Live trade is not allowed.');
+  return lines.join(' ');
+}
+
+function describeSleeve(q, snap) {
+  const s = q.toLowerCase();
+  const market = snap?.market || {};
+  const pick = (rows, label) => {
+    const list = rows || [];
+    if (!list.length) return `${label}: no Angel quotes yet.`;
+    return `${label}: ${list
+      .slice(0, 6)
+      .map((r) => `${r.label || r.symbol} ${r.changePct ?? '—'}% (${r.state || '—'})`)
+      .join('; ')}.`;
+  };
+  if (/crude|gold|silver|copper|nat(?:ural)?\s*gas|commodit/.test(s)) {
+    return `${pick(market.commodities, 'Commodities')} ${describeBest(snap?.best)}`;
+  }
+  if (/bank\s*nifty|banknifty/.test(s)) {
+    const idx = (market.indices || []).find((i) => /bank/i.test(i.label || i.symbol));
+    return `${idx ? `${idx.label} last ${idx.last} (${idx.changePct}%).` : 'Bank Nifty not in this scan.'} ${describeBest(snap?.best)}`;
+  }
+  if (/sensex|bse/.test(s)) {
+    return `${pick(market.bseUp || market.bse, 'BSE / Sensex names')} ${describeBest(snap?.best)}`;
+  }
+  if (/nifty|nse/.test(s)) {
+    return `${pick(market.nseUp || market.nse, 'NSE leaders')} ${describeBest(snap?.best)}`;
+  }
+  if (/option|ce|pe/.test(s)) {
+    const opts = market.options || [];
+    const bits = opts
+      .slice(0, 4)
+      .map((o) => `${o.under || o.id} ATM ${o.strike} CE ${o.ce?.ltp ?? '—'} / PE ${o.pe?.ltp ?? '—'}`);
+    return `ATM options: ${bits.join('; ') || 'none yet'}. ${describeBest(snap?.best)}`;
+  }
+  return '';
+}
+
+function paperQty(raw) {
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : 1;
+}
+
+function parsePaperIntent(q, snap) {
+  const s = String(q || '').trim();
+  if (/\breset\s+paper\b/i.test(s)) {
+    return { action: 'reset' };
+  }
+  if (/\bpaper\s+(results?|pnl|book|positions?)\b/i.test(s) || /\bhow did (the )?paper\b/i.test(s)) {
+    return { action: 'results' };
+  }
+  const sell = /\bpaper\s+(sell|close|exit)\s+(.+)/i.exec(s);
+  if (sell) {
+    return { action: 'sell', query: String(sell[2] || '').trim() };
+  }
+  const buyBest = /\bpaper\s+(the\s+)?(best|setup|idea)\b/i.test(s);
+  if (buyBest) {
+    return { action: 'buy-best' };
+  }
+  const buy = /\bpaper\s+(buy|long)\s+(?:(\d+)\s*(lots?|qty|shares?)?\s+)?(.+)/i.exec(s);
+  if (buy) {
+    return {
+      action: 'buy',
+      qty: paperQty(buy[2]),
+      lots: /lot/i.test(buy[3] || '') ? paperQty(buy[2]) : 1,
+      query: String(buy[4] || '').trim(),
+    };
+  }
+  return null;
+}
+
+function underFromQuery(query) {
+  const s = String(query || '')
+    .toUpperCase()
+    .replace(/\s+/g, '');
+  if (/BANKNIFTY|BANKNIF/.test(s)) return { under: 'BANKNIFTY', kind: 'option' };
+  if (/SENSEX/.test(s)) return { under: 'SENSEX', kind: 'option' };
+  if (/NIFTY/.test(s)) return { under: 'NIFTY', kind: 'option' };
+  if (/CRUDE/.test(s)) return { under: 'CRUDEOILM', kind: 'option' };
+  if (/GOLD/.test(s)) return { under: 'GOLDM', kind: 'option' };
+  if (/SILVER/.test(s)) return { under: 'SILVERM', kind: 'option' };
+  return { under: s.replace(/(CE|PE)$/, ''), kind: /CE|PE/.test(s) ? 'option' : 'stock', raw: s };
+}
+
+function rightFromQuery(query, fallback) {
+  const s = String(query || '').toUpperCase();
+  if (s.includes('PE')) return 'PE';
+  if (s.includes('CE')) return 'CE';
+  return fallback || '';
+}
+
+function fillFromBest(best, lots) {
+  if (!best || best.id === 'stand-down') return null;
+  const lotSize = Number(best.lotSize) || 1;
+  const n = lots > 0 ? lots : 1;
+  const px = Number(best.ltp);
+  if (!(px > 0) && best.sleeve !== 'NSE' && best.sleeve !== 'BSE') return null;
+  const isOpt = best.sleeve === 'Options' || best.sleeve === 'Commodity' || !!best.right;
+  const symbol = String(best.symbol || best.instrument || best.under || '')
+    .toUpperCase()
+    .replace(/\s+/g, '');
+  if (!symbol) return null;
+  return {
+    action: 'buy',
+    symbol,
+    name: best.instrument || best.title,
+    kind: isOpt ? 'option' : 'stock',
+    qty: isOpt ? n * lotSize : n,
+    lots: isOpt ? n : undefined,
+    lotSize: isOpt ? lotSize : 1,
+    px: px > 0 ? px : null,
+    right: best.right || undefined,
+    strike: best.strike || undefined,
+    expiry: best.expiry || undefined,
+    under: best.under || undefined,
+    token: best.token || undefined,
+    exchange: best.exchange || undefined,
+  };
+}
+
+async function resolvePaperBuy(intent, snap, opts) {
+  if (intent.action === 'buy-best') {
+    const fill = fillFromBest(snap?.best, intent.lots || 1);
+    if (!fill) {
+      return { paperIntent: null, note: 'No paper fill from the best setup — missing LTP or stand-down. Live trade is not allowed.' };
+    }
+    return { paperIntent: fill, note: '' };
+  }
+  const parsed = underFromQuery(intent.query);
+  const right = rightFromQuery(intent.query, snap?.best?.right);
+  if (parsed.kind === 'option' || right) {
+    const under = parsed.under || 'NIFTY';
+    const runChain = opts.optionChain;
+    if (typeof runChain === 'function') {
+      const chain = await runChain({
+        store: opts.store,
+        client: opts.client,
+        accountId: opts.accountId,
+        symbol: under,
+        loadMaster: opts.loadMaster,
+      });
+      const atm = Number(chain?.atm);
+      const row = (chain?.rows || []).find((r) => r.strike === atm) || (chain?.rows || [])[0];
+      const side = right === 'PE' ? 'pe' : 'ce';
+      const leg = row?.[side];
+      const px = Number(leg?.ltp);
+      const lotSize = Number(chain?.lotSize) || 1;
+      const lots = intent.lots || intent.qty || 1;
+      if (!leg || !(px > 0)) {
+        return { paperIntent: null, note: `No Angel LTP for ${under} ATM ${right || 'CE'}. Live trade is not allowed.` };
+      }
+      return {
+        paperIntent: {
+          action: 'buy',
+          symbol: leg.symbol,
+          name: `${under} ${atm} ${right || 'CE'}`,
+          kind: 'option',
+          qty: lots * lotSize,
+          lots,
+          lotSize,
+          px,
+          right: right || 'CE',
+          strike: atm,
+          expiry: chain.expiry,
+          under,
+          token: leg.token,
+          exchange: leg.exchange,
+        },
+        note: '',
+      };
+    }
+  }
+  const runSearch = opts.searchPaper;
+  if (typeof runSearch === 'function') {
+    const view = await runSearch({
+      store: opts.store,
+      client: opts.client,
+      accountId: opts.accountId,
+      kind: 'stock',
+      q: parsed.under || intent.query,
+      loadMaster: opts.loadMaster,
+    });
+    const hit = (view?.hits || []).find((h) => h.kind === 'stock' && h.ltp > 0) || (view?.hits || [])[0];
+    const px = Number(hit?.ltp);
+    if (!hit || !(px > 0)) {
+      return { paperIntent: null, note: `No Angel last price for ${intent.query}. Live trade is not allowed.` };
+    }
+    return {
+      paperIntent: {
+        action: 'buy',
+        symbol: hit.symbol,
+        name: hit.name || hit.symbol,
+        kind: 'stock',
+        qty: intent.qty || 1,
+        px,
+        token: hit.token,
+        exchange: hit.exchange,
+      },
+      note: '',
+    };
+  }
+  return { paperIntent: null, note: 'Could not resolve a paper fill. Live trade is not allowed.' };
+}
+
+async function runAsk(opts = {}) {
+  const q = String(opts.question || '').trim();
+  const base = {
+    liveTrading: false,
+    paperOnly: true,
+    refusedLive: false,
+    paperIntent: null,
+  };
+  if (!q) {
+    return { ...base, answer: 'Ask a market, book, or paper question. Live trade is not allowed.' };
+  }
+  if (wantsLiveTrade(q)) {
+    return { ...base, refusedLive: true, answer: LIVE_REFUSE };
+  }
+
+  let snap = opts.snapshot && typeof opts.snapshot === 'object' ? opts.snapshot : null;
+  if (!snap || (!snap.market && !snap.best && !snap.open)) {
+    snap = await (opts.runResearch || runResearch)({
+      store: opts.store,
+      client: opts.client,
+      accountId: opts.accountId,
+      loadMaster: opts.loadMaster,
+      scanMarket: opts.scanMarket,
+    });
+  }
+
+  const intent = parsePaperIntent(q, snap);
+  if (intent?.action === 'reset') {
+    return {
+      ...base,
+      answer: 'Paper book will reset to ₹1,00,000. Live trade is not allowed.',
+      paperIntent: { action: 'reset' },
+    };
+  }
+  if (intent?.action === 'results') {
+    return { ...base, answer: describePaper(opts.paper), paperIntent: { action: 'results' } };
+  }
+  if (intent?.action === 'sell') {
+    return {
+      ...base,
+      answer: `Paper close requested for ${intent.query}. Live trade is not allowed.`,
+      paperIntent: { action: 'sell', query: intent.query },
+    };
+  }
+  if (intent?.action === 'buy' || intent?.action === 'buy-best') {
+    try {
+      const resolved = await resolvePaperBuy(intent, snap, opts);
+      if (!resolved.paperIntent) {
+        return { ...base, answer: resolved.note || LIVE_REFUSE };
+      }
+      return {
+        ...base,
+        answer: `Paper ${resolved.paperIntent.kind} buy ${resolved.paperIntent.qty} ${resolved.paperIntent.name || resolved.paperIntent.symbol} @ ${rupee(resolved.paperIntent.px)}. Live trade is not allowed.`,
+        paperIntent: resolved.paperIntent,
+      };
+    } catch (err) {
+      if (err.dead || err.code === 'AG8001') throw err;
+      return { ...base, answer: err.message || 'Could not paper that fill. Live trade is not allowed.' };
+    }
+  }
+
+  const sleeve = describeSleeve(q, snap);
+  if (sleeve) {
+    return { ...base, answer: `${sleeve} Live trade is not allowed.` };
+  }
+  if (/\b(my|book|position|pnl|tata|fill|trade)\b/i.test(q)) {
+    return { ...base, answer: describeBook(snap) };
+  }
+  return { ...base, answer: `${describeBest(snap?.best)} ${describeBook(snap)}` };
+}
+
+module.exports = {
+  runAsk,
+  wantsLiveTrade,
+  parsePaperIntent,
+  describeBest,
+  describeBook,
+  describePaper,
+  LIVE_REFUSE,
+};
