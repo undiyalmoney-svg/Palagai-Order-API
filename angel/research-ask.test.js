@@ -78,6 +78,7 @@ test('runAsk names F&O stocks suitable for a straddle', async () => {
             kind: 'long',
             score: 78,
             costPct: 5.1,
+            movePct: 2.2,
             ce: { ltp: 42 },
             pe: { ltp: 40 },
           },
@@ -87,8 +88,28 @@ test('runAsk names F&O stocks suitable for a straddle', async () => {
   });
   assert.equal(out.liveTrading, false);
   assert.equal(out.refusedLive, false);
-  assert.match(out.answer, /RELIANCE/i);
-  assert.match(out.answer, /straddle/i);
+  assert.match(out.answer, /Best stock for a straddle: RELIANCE/i);
+  assert.match(out.answer, /Buy the 1600 call/i);
+  assert.match(out.answer, /1600 put/i);
+  assert.doesNotMatch(out.answer, /Highest-scoring tape/i);
+  assert.match(out.answer, /live trade is not allowed/i);
+});
+
+test('runAsk answers what it found in plain words', async () => {
+  const out = await runAsk({
+    question: 'What did you find?',
+    snapshot: {
+      best: { title: 'Nifty 50 ATM CE continuation', instrument: 'NIFTY 26200 CE', score: 82, id: 'nifty-atm-CE' },
+      market: {
+        indices: [{ symbol: 'NIFTY', label: 'Nifty 50', last: 26240, changePct: 0.92 }],
+        straddles: [{ under: 'RELIANCE', label: 'RELIANCE', strike: 1600, kind: 'long' }],
+      },
+    },
+  });
+  assert.equal(out.liveTrading, false);
+  assert.match(out.answer, /I am reading live Angel data/i);
+  assert.match(out.answer, /What I found/i);
+  assert.match(out.answer, /Best straddle: RELIANCE/i);
   assert.match(out.answer, /live trade is not allowed/i);
 });
 

@@ -28,17 +28,65 @@ function rupee(n) {
 }
 
 function describeBest(best) {
-  if (!best) return 'No ranked setup yet. Run research first. Live trade is not allowed.';
-  const why = (best.why || []).join(' ');
+  if (!best || best.id === 'stand-down') {
+    return 'I have not found a clean setup yet. Press Start. Live trade is not allowed.';
+  }
   return [
-    `Highest-scoring tape: ${best.title} (score ${best.score}).`,
-    best.instrument && best.instrument !== '—' ? `Instrument: ${best.instrument}.` : '',
-    why,
+    `I found: ${best.title}.`,
+    best.instrument && best.instrument !== '—' ? `The paper-test is ${best.instrument}.` : '',
     best.action,
     'Live trade is not allowed.',
   ]
     .filter(Boolean)
     .join(' ');
+}
+
+function describeFound(snap) {
+  const looking =
+    'I am reading live Angel data: Nifty, NSE stocks, BSE, commodities, ATM options, F&O straddles, and your Angel book.';
+  const best = snap?.best;
+  const found =
+    best && best.id !== 'stand-down'
+      ? `What I found: ${best.title}. Paper-test ${best.instrument || 'this setup'}.`
+      : 'What I found: no clean setup yet.';
+  const top = (snap?.market?.straddles || [])[0];
+  let straddle = ' No straddle pick yet.';
+  if (top) {
+    const name = top.label || top.under;
+    straddle =
+      top.kind === 'short'
+        ? ` Best straddle study: ${name} (quiet — do not sell live).`
+        : ` Best straddle: ${name} — buy the ${top.strike ?? 'ATM'} call and put.`;
+  }
+  const idx = (snap?.market?.indices || [])[0];
+  const market = idx ? ` Market: ${idx.label || idx.symbol} ${idx.changePct ?? '—'}%.` : '';
+  return `${looking} ${found}${straddle}${market} Live trade is not allowed.`;
+}
+
+function describeStraddle(snap) {
+  const list = snap?.market?.straddles || [];
+  if (!list.length) {
+    return 'I looked at F&O stocks for a straddle (buy a call and a put at the same strike). None have both quotes yet. Live trade is not allowed.';
+  }
+  const top = list[0];
+  const name = top.label || top.under;
+  const strike = top.strike ?? 'ATM';
+  const ce = top.ce?.ltp ?? '—';
+  const pe = top.pe?.ltp ?? '—';
+  const moveBit =
+    Number(top.movePct) > 0
+      ? ` The stock moved ${top.movePct}% today, so buying both sides is the research pick.`
+      : ' Buying both the call and the put is the research pick.';
+  const lead =
+    top.kind === 'short'
+      ? `Best quiet name: ${name}. Call ₹${ce}, put ₹${pe}. This is study-only — do not sell a short straddle live.`
+      : `Best stock for a straddle: ${name}. Buy the ${strike} call (₹${ce}) and the ${strike} put (₹${pe}).${moveBit}`;
+  const others = list
+    .slice(1, 6)
+    .map((row) => row.label || row.under)
+    .filter(Boolean);
+  const rest = others.length ? ` Other names: ${others.join(', ')}.` : '';
+  return `${lead}${rest} Paper-test only. Live trade is not allowed.`;
 }
 
 function describeBook(snap) {
@@ -103,16 +151,10 @@ function describeSleeve(q, snap) {
     return `${pick(market.nseUp || market.nse, 'NSE leaders')} ${describeBest(snap?.best)}`;
   }
   if (/straddle/.test(s)) {
-    const list = market.straddles || [];
-    if (!list.length) {
-      return 'No F&O stock yet has both ATM CE and PE quotes for a straddle. Live trade is not allowed.';
-    }
-    const bits = list.slice(0, 8).map((row) => {
-      const kind = row.kind === 'short' ? 'short' : 'long';
-      return `${row.label || row.under} ATM ${row.strike} ${kind} · CE ₹${row.ce?.ltp ?? '—'} PE ₹${row.pe?.ltp ?? '—'} · cost ${row.costPct ?? '—'}% · score ${row.score}`;
-    });
-    const top = list[0];
-    return `Straddle scan (F&O ATM CE+PE): ${bits.join('; ')}. Best: ${top.label || top.under} ${top.kind === 'short' ? 'short' : 'long'} straddle. ${describeBest(snap?.best)}`;
+    return describeStraddle(snap);
+  }
+  if (/what did you find|what (are you|is (the |this )?bot) (looking|research)|in short|summary/.test(s)) {
+    return describeFound(snap);
   }
   if (/option|ce|pe/.test(s)) {
     const opts = market.options || [];
@@ -358,7 +400,7 @@ async function runAsk(opts = {}) {
   if (/\b(my|book|position|pnl|tata|fill|trade)\b/i.test(q)) {
     return { ...base, answer: describeBook(snap) };
   }
-  return { ...base, answer: `${describeBest(snap?.best)} ${describeBook(snap)}` };
+  return { ...base, answer: describeFound(snap) };
 }
 
 module.exports = {
@@ -367,6 +409,8 @@ module.exports = {
   parsePaperIntent,
   describeBest,
   describeBook,
+  describeFound,
+  describeStraddle,
   describePaper,
   LIVE_REFUSE,
 };
