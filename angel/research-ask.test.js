@@ -95,6 +95,39 @@ test('runAsk names F&O stocks suitable for a straddle', async () => {
   assert.match(out.answer, /live trade is not allowed/i);
 });
 
+test('runAsk names paper-test margin and profit', async () => {
+  const paper = {
+    cashRs: 80000,
+    marginRs: 20500,
+    profitRs: 250,
+    unrealisedRs: 250,
+    realizedRs: 0,
+    positions: [{ symbol: 'RELIANCE', qty: 1, avg: 1600 }],
+    tests: [{ kind: 'straddle', title: 'RELIANCE 1600 straddle', marginRs: 20500, pnlRs: 250 }],
+    fills: [],
+  };
+  const found = await runAsk({
+    question: 'What did you find?',
+    snapshot: {
+      best: { title: 'RELIANCE ATM long straddle', instrument: 'RELIANCE 1600 CE+PE', id: 'reliance-straddle' },
+      market: { straddles: [{ under: 'RELIANCE', label: 'RELIANCE', strike: 1600, kind: 'long' }] },
+    },
+    paper,
+  });
+  assert.match(found.answer, /Paper tests: margin ₹20,500/i);
+  assert.match(found.answer, /profit ₹250/i);
+
+  const book = await runAsk({
+    question: 'Paper tests profit?',
+    snapshot: { best: { title: 'x', id: 'stand-down' } },
+    paper,
+  });
+  assert.match(book.answer, /margin used ₹20,500/i);
+  assert.match(book.answer, /RELIANCE 1600 straddle/i);
+  assert.match(book.answer, /P&L ₹250/i);
+  assert.match(book.answer, /live trade is not allowed/i);
+});
+
 test('runAsk answers what it found in plain words', async () => {
   const out = await runAsk({
     question: 'What did you find?',
