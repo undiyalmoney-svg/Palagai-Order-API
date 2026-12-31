@@ -64,6 +64,34 @@ test('runAsk paper-buys ATM CE from the chain without placing a live order', asy
   assert.match(out.answer, /live trade is not allowed/i);
 });
 
+test('runAsk names F&O stocks suitable for a straddle', async () => {
+  const out = await runAsk({
+    question: 'which stock is suitable for straddle',
+    snapshot: {
+      best: { title: 'RELIANCE ATM long straddle', score: 78, why: ['Live trade is not allowed.'], action: 'Paper-test' },
+      market: {
+        straddles: [
+          {
+            under: 'RELIANCE',
+            label: 'RELIANCE',
+            strike: 1600,
+            kind: 'long',
+            score: 78,
+            costPct: 5.1,
+            ce: { ltp: 42 },
+            pe: { ltp: 40 },
+          },
+        ],
+      },
+    },
+  });
+  assert.equal(out.liveTrading, false);
+  assert.equal(out.refusedLive, false);
+  assert.match(out.answer, /RELIANCE/i);
+  assert.match(out.answer, /straddle/i);
+  assert.match(out.answer, /live trade is not allowed/i);
+});
+
 test('parsePaperIntent reads results, reset, and close', () => {
   assert.equal(parsePaperIntent('paper results').action, 'results');
   assert.equal(parsePaperIntent('reset paper').action, 'reset');

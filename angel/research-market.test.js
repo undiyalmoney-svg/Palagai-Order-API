@@ -2,7 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { rankStrategies, atmOptionLegs, frontMonthFut } = require('./research-market');
+const { rankStrategies, atmOptionLegs, frontMonthFut, scoreStraddle, fnoNames } = require('./research-market');
 
 test('ranks Nifty ATM CE continuation from an extending gap and never wants live', () => {
   const ranked = rankStrategies({
@@ -78,4 +78,64 @@ test('picks nearest live MCX future and ATM option legs from master', () => {
   assert.equal(atm.strike, 26200);
   assert.equal(atm.ce.token, '3');
   assert.equal(atm.pe.token, '4');
+});
+
+test('scores a balanced stock ATM as a long straddle and skips one-sided CE', () => {
+  const long = scoreStraddle({ ceLtp: 42, peLtp: 40, spot: 1600, movePct: 2.1 });
+  assert.equal(long.kind, 'long');
+  assert.ok(long.ratio >= 0.9);
+  assert.ok(long.score >= 60);
+  const quiet = scoreStraddle({ ceLtp: 28, peLtp: 30, spot: 900, movePct: 0.2 });
+  assert.equal(quiet.kind, 'short');
+  assert.equal(scoreStraddle({ ceLtp: 80, peLtp: 8, spot: 1600, movePct: 3 }), null);
+});
+
+test('ranks F&O stock straddles without live trading', () => {
+  const ranked = rankStrategies({
+    market: {
+      indices: [],
+      nse: [{ symbol: 'RELIANCE', label: 'RELIANCE', last: 1600, changePct: 2.2, sleeve: 'NSE' }],
+      bse: [],
+      commodities: [],
+      options: [],
+      straddles: [
+        {
+          under: 'RELIANCE',
+          label: 'RELIANCE',
+          strike: 1600,
+          expiry: '2026-01-02',
+          lotSize: 250,
+          spot: 1600,
+          ce: { symbol: 'RELIANCE02JAN261600CE', ltp: 42, token: '21', exchange: 'NFO' },
+          pe: { symbol: 'RELIANCE02JAN261600PE', ltp: 40, token: '22', exchange: 'NFO' },
+          combined: 82,
+          costPct: 5.13,
+          ratio: 0.95,
+          movePct: 2.2,
+          kind: 'long',
+          score: 78,
+        },
+      ],
+    },
+    book: { open: [], summary: {} },
+  });
+  const hit = ranked.ideas.find((i) => i.sleeve === 'Straddle');
+  assert.ok(hit);
+  assert.equal(hit.liveTrading, false);
+  assert.equal(hit.right, 'STRADDLE');
+  assert.match(hit.title, /RELIANCE ATM long straddle/i);
+  assert.match(hit.action, /buy CE and PE/i);
+  assert.ok(ranked.best.score >= 48);
+  assert.equal(ranked.best.liveTrading, false);
+});
+
+test('fnoNames only lists OPTSTK names', () => {
+  const names = fnoNames([
+    { name: 'RELIANCE', exch_seg: 'NFO', instrumenttype: 'OPTSTK' },
+    { name: 'NIFTY', exch_seg: 'NFO', instrumenttype: 'OPTIDX' },
+    { name: 'TCS', exch_seg: 'NSE', instrumenttype: 'EQ' },
+  ]);
+  assert.equal(names.has('RELIANCE'), true);
+  assert.equal(names.has('NIFTY'), false);
+  assert.equal(names.has('TCS'), false);
 });
