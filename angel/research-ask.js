@@ -41,7 +41,7 @@ function describeBest(best) {
     .join(' ');
 }
 
-function describeFound(snap) {
+function describeFound(snap, paper) {
   const looking =
     'I am reading live Angel data: Nifty, NSE stocks, BSE, commodities, ATM options, F&O straddles, and your Angel book.';
   const best = snap?.best;
@@ -60,7 +60,10 @@ function describeFound(snap) {
   }
   const idx = (snap?.market?.indices || [])[0];
   const market = idx ? ` Market: ${idx.label || idx.symbol} ${idx.changePct ?? '—'}%.` : '';
-  return `${looking} ${found}${straddle}${market} Live trade is not allowed.`;
+  const tests = paper && ((paper.positions || []).length || Number(paper.marginRs) > 0)
+    ? ` Paper tests: margin ₹${rupee(paper.marginRs)} · profit ₹${rupee(paper.profitRs)}.`
+    : '';
+  return `${looking} ${found}${straddle}${market}${tests} Live trade is not allowed.`;
 }
 
 function describeStraddle(snap) {
@@ -110,11 +113,15 @@ function describePaper(paper) {
   const pos = paper.positions || [];
   const fills = paper.fills || [];
   const lines = [
-    `Paper book: cash ₹${rupee(paper.cashRs)} · unrealised ₹${rupee(paper.unrealisedRs)} · realized ₹${rupee(paper.realizedRs)} · total ₹${rupee(paper.totalRs)}.`,
+    `Paper tests: cash ₹${rupee(paper.cashRs)} · margin used ₹${rupee(paper.marginRs)} · profit ₹${rupee(paper.profitRs)} · unrealised ₹${rupee(paper.unrealisedRs)} · realized ₹${rupee(paper.realizedRs)}.`,
   ];
-  if (!pos.length) lines.push('No open paper positions.');
-  for (const row of pos.slice(0, 8)) {
-    lines.push(`Paper ${row.symbol}: ${row.qty} @ ${rupee(row.avg)}.`);
+  if (!pos.length) lines.push('No open paper tests.');
+  for (const row of (paper.tests || pos).slice(0, 8)) {
+    if (row.title) {
+      lines.push(`${row.kind || 'test'} ${row.title}: margin ₹${rupee(row.marginRs)} · P&L ₹${rupee(row.pnlRs)}.`);
+    } else {
+      lines.push(`Paper ${row.symbol}: ${row.qty} @ ${rupee(row.avg)}.`);
+    }
   }
   const last = fills[fills.length - 1];
   if (last) {
@@ -126,7 +133,7 @@ function describePaper(paper) {
   return lines.join(' ');
 }
 
-function describeSleeve(q, snap) {
+function describeSleeve(q, snap, paper) {
   const s = q.toLowerCase();
   const market = snap?.market || {};
   const pick = (rows, label) => {
@@ -154,9 +161,9 @@ function describeSleeve(q, snap) {
     return describeStraddle(snap);
   }
   if (/what did you find|what (are you|is (the |this )?bot) (looking|research)|in short|summary/.test(s)) {
-    return describeFound(snap);
+    return describeFound(snap, paper || snap?.paper);
   }
-  if (/option|ce|pe/.test(s)) {
+  if (/\boptions?\b|\b(ce|pe)\b/.test(s)) {
     const opts = market.options || [];
     const bits = opts
       .slice(0, 4)
@@ -393,14 +400,17 @@ async function runAsk(opts = {}) {
     }
   }
 
-  const sleeve = describeSleeve(q, snap);
+  if (/\b(paper|margin|profit)\b/i.test(q)) {
+    return { ...base, answer: describePaper(opts.paper) };
+  }
+  const sleeve = describeSleeve(q, snap, opts.paper);
   if (sleeve) {
     return { ...base, answer: `${sleeve} Live trade is not allowed.` };
   }
   if (/\b(my|book|position|pnl|tata|fill|trade)\b/i.test(q)) {
-    return { ...base, answer: describeBook(snap) };
+    return { ...base, answer: `${describeBook(snap)} ${describePaper(opts.paper)}` };
   }
-  return { ...base, answer: describeFound(snap) };
+  return { ...base, answer: describeFound(snap, opts.paper) };
 }
 
 module.exports = {
