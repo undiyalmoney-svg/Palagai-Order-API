@@ -75,6 +75,7 @@ function emptyMarket(extra = {}) {
     bse: [],
     commodities: [],
     options: [],
+    straddles: [],
     ...extra,
   };
 }
@@ -132,6 +133,44 @@ function isOptRow(row) {
   const exch = exchOf(row);
   if ((exch === 'NFO' || exch === 'BFO') && (t === 'OPTIDX' || t === 'OPTSTK')) return true;
   return exch === 'MCX' && t.includes('OPT');
+}
+
+function fnoNames(master) {
+  const names = new Set();
+  for (const row of master || []) {
+    if (exchOf(row) !== 'NFO') continue;
+    if (String(row.instrumenttype || '').toUpperCase() !== 'OPTSTK') continue;
+    const n = nameOf(row);
+    if (n) names.add(n);
+  }
+  return names;
+}
+
+function scoreStraddle({ ceLtp, peLtp, spot, movePct } = {}) {
+  const ce = Number(ceLtp);
+  const pe = Number(peLtp);
+  const px = Number(spot);
+  if (!(ce > 0) || !(pe > 0) || !(px > 0)) return null;
+  const combined = round2(ce + pe);
+  const costPct = round2((combined / px) * 100);
+  const hi = Math.max(ce, pe);
+  const lo = Math.min(ce, pe);
+  const ratio = round2(lo / hi);
+  if (!(ratio >= 0.45)) return null;
+  const move = Math.abs(Number(movePct) || 0);
+  const kind = move >= 1.2 || move >= costPct * 0.55 ? 'long' : 'short';
+  let score = 42 + ratio * 28 + Math.min(move, 5) * 6;
+  if (kind === 'long') score += Math.min(move, 4) * 5;
+  else score += Math.min(costPct, 5) * 3 - move * 3;
+  score -= Math.max(0, costPct - 3.5) * 4;
+  return {
+    combined,
+    costPct,
+    ratio,
+    movePct: round2(move),
+    kind,
+    score: clamp(score),
+  };
 }
 
 function atmOptionLegs(master, under, spot, today) {
@@ -377,6 +416,42 @@ function rankStrategies({ market, book } = {}) {
     );
   }
 
+  for (const s of market?.straddles || []) {
+    const long = s.kind !== 'short';
+    ideas.push(
+      idea({
+        id: `${s.under || s.id}-straddle`,
+        title: `${s.label || s.under} ATM ${long ? 'long' : 'short'} straddle`,
+        sleeve: 'Straddle',
+        instrument: `${s.label || s.under} ${s.strike} CE+PE`,
+        symbol: s.ce?.symbol || '',
+        peSymbol: s.pe?.symbol || '',
+        right: 'STRADDLE',
+        score: Number(s.score) || 0,
+        under: s.under || s.id,
+        strike: s.strike || null,
+        expiry: s.expiry || '',
+        token: s.ce?.token || '',
+        exchange: s.ce?.exchange || 'NFO',
+        ltp: s.combined || null,
+        lotSize: s.lotSize || 1,
+        ce: s.ce || null,
+        pe: s.pe || null,
+        why: [
+          `${s.label || s.under} spot ${s.spot ?? '—'} · ATM ${s.strike} CE ₹${s.ce?.ltp ?? '—'} PE ₹${s.pe?.ltp ?? '—'} (ratio ${s.ratio ?? '—'}).`,
+          `Straddle cost ₹${s.combined ?? '—'} (${s.costPct ?? '—'}% of spot). Day move ${s.movePct ?? '—'}%.`,
+          long
+            ? 'Tape is moving enough that a long straddle (buy CE+PE) is the research pick.'
+            : 'Tape is quiet vs premium — short-straddle study only, not a live sell.',
+          'Research only. Live trade is not allowed.',
+        ],
+        action: long
+          ? `Paper-test long straddle on ${s.label || s.under} ATM ${s.strike} (buy CE and PE). Do not send a live Angel order.`
+          : `Study short straddle on ${s.label || s.under}. Do not sell live. Live trade is not allowed.`,
+      }),
+    );
+  }
+
   const pePaying = (book?.open || []).filter((p) => p.right === 'PE' && p.pnl > 0);
   const ceRed = (book?.open || []).filter((p) => p.right === 'CE' && p.pnl < 0);
   if (pePaying.length && ceRed.length) {
@@ -434,6 +509,63 @@ async function quoteAtmOptions(account, api, master, spots, today) {
     }
   }
   return packs;
+}
+
+async function quoteStockStraddles(account, api, master, stocks, today) {
+  const fno = fnoNames(master);
+  const packs = [];
+  const legs = [];
+  for (const row of stocks || []) {
+    const id = upper(row.symbol);
+    if (!fno.has(id) || !(row.last > 0)) continue;
+    const pack = atmOptionLegs(master, id, row.last, today);
+    if (!pack?.ce || !pack?.pe) continue;
+    const move = Math.max(
+      Math.abs(Number(row.changePct) || 0),
+      Math.abs(Number(row.gapPct) || 0),
+      Math.abs(Number(row.vsOpenPct) || 0),
+    );
+    packs.push({
+      ...pack,
+      id,
+      label: row.label || id,
+      spot: row.last,
+      movePct: round2(move),
+      changePct: row.changePct,
+      gapPct: row.gapPct,
+      state: row.state,
+    });
+    legs.push(pack.ce, pack.pe);
+  }
+  if (account && legs.length && typeof api.getQuotes === 'function') {
+    const quotes = await fetchQuotes(
+      account,
+      legs.map((l) => ({ token: l.token, exchange: l.exchange, symbol: l.symbol })),
+      api,
+    );
+    for (const pack of packs) {
+      for (const side of ['ce', 'pe']) {
+        const leg = pack[side];
+        if (!leg) continue;
+        const quote = (quotes || []).find((q) => matchQuote(leg, q));
+        const ltp = Number(quote?.ltp || quote?.last_traded_price || quote?.lastPrice);
+        if (ltp > 0) leg.ltp = round2(ltp);
+      }
+    }
+  }
+  const out = [];
+  for (const pack of packs) {
+    const scored = scoreStraddle({
+      ceLtp: pack.ce?.ltp,
+      peLtp: pack.pe?.ltp,
+      spot: pack.spot,
+      movePct: pack.movePct,
+    });
+    if (!scored) continue;
+    out.push({ ...pack, ...scored });
+  }
+  out.sort((a, b) => b.score - a.score || String(a.under).localeCompare(String(b.under)));
+  return out.slice(0, 12);
 }
 
 async function scanMarket(opts = {}) {
@@ -511,6 +643,13 @@ async function scanMarket(opts = {}) {
     if (err.dead || err.code === 'AG8001') throw err;
     options = [];
   }
+  let straddles = [];
+  try {
+    straddles = await quoteStockStraddles(account, api, master, [...nse, ...bse], today);
+  } catch (err) {
+    if (err.dead || err.code === 'AG8001') throw err;
+    straddles = [];
+  }
 
   const nseMoves = topMoves(nse, 6);
   const bseMoves = topMoves(bse, 5);
@@ -528,6 +667,7 @@ async function scanMarket(opts = {}) {
     bseDown: bseMoves.down,
     commodities,
     options,
+    straddles,
   };
 }
 
@@ -536,6 +676,8 @@ module.exports = {
   rankStrategies,
   atmOptionLegs,
   frontMonthFut,
+  scoreStraddle,
+  fnoNames,
   emptyMarket,
   COMMODITIES,
 };

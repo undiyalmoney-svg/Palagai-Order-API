@@ -102,6 +102,18 @@ function describeSleeve(q, snap) {
   if (/nifty|nse/.test(s)) {
     return `${pick(market.nseUp || market.nse, 'NSE leaders')} ${describeBest(snap?.best)}`;
   }
+  if (/straddle/.test(s)) {
+    const list = market.straddles || [];
+    if (!list.length) {
+      return 'No F&O stock yet has both ATM CE and PE quotes for a straddle. Live trade is not allowed.';
+    }
+    const bits = list.slice(0, 8).map((row) => {
+      const kind = row.kind === 'short' ? 'short' : 'long';
+      return `${row.label || row.under} ATM ${row.strike} ${kind} · CE ₹${row.ce?.ltp ?? '—'} PE ₹${row.pe?.ltp ?? '—'} · cost ${row.costPct ?? '—'}% · score ${row.score}`;
+    });
+    const top = list[0];
+    return `Straddle scan (F&O ATM CE+PE): ${bits.join('; ')}. Best: ${top.label || top.under} ${top.kind === 'short' ? 'short' : 'long'} straddle. ${describeBest(snap?.best)}`;
+  }
   if (/option|ce|pe/.test(s)) {
     const opts = market.options || [];
     const bits = opts
