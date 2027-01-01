@@ -5,6 +5,7 @@
 'use strict';
 
 const { barsFromAngel, paperQtyForStock } = require('./research-lab');
+const { roundTripCharges } = require('../research/costs');
 const tape = require('./research-tape');
 
 function round2(n) {
@@ -565,21 +566,38 @@ function playTenK(candlesByUnder) {
     if (c.tEnter < busyUntil) continue;
     const qty = Math.floor(cash / c.entry);
     if (qty < 1) continue;
-    const net = round2((c.exit - c.entry) * qty);
+    const charges = Number(roundTripCharges(c.entry, c.exit, qty).totalRs) || 0;
+    const net = round2((c.exit - c.entry) * qty - charges);
     cash = round2(cash + net);
     busyUntil = c.tExit;
     taken.push({
       ...c,
       qty,
+      charges: round2(charges),
       net,
       win: net > 0,
       cash,
       notional: round2(qty * c.entry),
     });
   }
-  const daily = dailyOf(taken);
+  const by = {};
+  for (const f of taken) {
+    const d = f.date || 'na';
+    if (!by[d]) by[d] = { date: d, netRs: 0, chargesRs: 0, trades: 0, wins: 0, names: [], green: false };
+    by[d].netRs = round2(by[d].netRs + f.net);
+    by[d].chargesRs = round2(by[d].chargesRs + f.charges);
+    by[d].trades += 1;
+    if (f.win) by[d].wins += 1;
+    if (f.symbol && !by[d].names.includes(f.symbol)) by[d].names.push(f.symbol);
+    by[d].green = by[d].netRs > 0;
+  }
+  const dayRows = Object.values(by)
+    .filter((row) => row.date && row.date !== 'na')
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const greenDays = dayRows.filter((d) => d.green).length;
   const names = [...new Set(taken.map((t) => t.symbol))];
   const netRs = round2(cash - TENK_RS);
+  const chargesRs = round2(taken.reduce((s, t) => s + t.charges, 0));
   return {
     capitalRs: TENK_RS,
     endRs: cash,
@@ -587,14 +605,15 @@ function playTenK(candlesByUnder) {
     trades: taken.length,
     wins: taken.filter((t) => t.win).length,
     netRs,
-    days: daily.days,
-    greenDays: daily.greenDays,
-    redDays: daily.redDays,
-    greenPct: daily.greenPct,
-    avgDayRs: daily.avgDayRs,
-    dayRows: daily.dayRows,
+    chargesRs,
+    days: dayRows.length,
+    greenDays,
+    redDays: dayRows.length - greenDays,
+    greenPct: dayRows.length ? round2((100 * greenDays) / dayRows.length) : 0,
+    avgDayRs: dayRows.length ? round2(netRs / dayRows.length) : 0,
+    dayRows,
     fills: taken.slice(0, 80),
-    text: `₹10,000 book: after buyers entered, buy, exit at the opposite open. ${names.join(', ') || 'no names'}. ${daily.greenDays} of ${daily.days} days green · net ₹${netRs} · end ₹${cash}. One stock at a time. Not a guaranteed live profit.`,
+    text: `₹10,000 book: after buyers entered, buy, exit at the opposite open, after MIS equity charges. ${names.join(', ') || 'no names'}. ${greenDays} of ${dayRows.length} days green · net ₹${netRs} · end ₹${cash}. One stock at a time. Not a guaranteed live profit.`,
   };
 }
 

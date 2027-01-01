@@ -464,6 +464,7 @@ function slimMaker(pack) {
           names: pack.tenK.names || [],
           trades: pack.tenK.trades,
           wins: pack.tenK.wins,
+          chargesRs: pack.tenK.chargesRs,
           netRs: pack.tenK.netRs,
           days: pack.tenK.days,
           greenDays: pack.tenK.greenDays,

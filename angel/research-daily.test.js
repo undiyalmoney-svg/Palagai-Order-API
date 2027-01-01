@@ -175,6 +175,9 @@ test('₹10,000 book plays buyer-entry with opposite-open exit one stock at a ti
   assert.ok(book.trades >= 1, JSON.stringify(book));
   assert.ok(book.dayRows.length >= 1, JSON.stringify(book.dayRows));
   assert.equal(book.netRs, Math.round((book.endRs - 10_000) * 100) / 100);
+  assert.ok(book.chargesRs > 0, JSON.stringify(book));
+  assert.ok(Array.isArray(book.dayRows[0].names), JSON.stringify(book.dayRows[0]));
   assert.match(book.text, /₹10,000 book/i);
+  assert.match(book.text, /after MIS equity charges/i);
   assert.match(book.text, /Not a guaranteed live profit/i);
 });
