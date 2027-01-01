@@ -202,6 +202,52 @@ function rankLab({ market, candlesByUnder } = {}) {
   };
 }
 
+function paperQtyForStock(px) {
+  const n = Number(px);
+  if (!(n > 0)) return 1;
+  return Math.max(1, Math.floor(10_000 / n));
+}
+
+/** Stocks, single-leg options, or two-leg straddle/strangle. Never a live sell. */
+function paperIntentFromTape(idea) {
+  if (!idea || idea.id === 'stand-down' || idea.liveTrading) return null;
+  if (idea.right === 'STRADDLE' || idea.right === 'STRANGLE') {
+    if (/short/i.test(idea.title || '') || /do not sell live/i.test(idea.action || '')) return null;
+    return paperIntentFromIdea({
+      ...idea,
+      long: true,
+      chargesEat: false,
+      kind: String(idea.right).toLowerCase(),
+      lotSize: idea.lotSize,
+    });
+  }
+  const px = Number(idea.ltp);
+  const symbol = String(idea.symbol || '')
+    .toUpperCase()
+    .trim();
+  if (!symbol || !(px > 0)) return null;
+  const isOpt = idea.sleeve === 'Options' || idea.sleeve === 'Commodity';
+  const lot = Math.max(1, Math.floor(Number(idea.lotSize) || 1));
+  const qty = isOpt ? lot : paperQtyForStock(px);
+  return {
+    action: 'buy',
+    strategyId: idea.id,
+    kind: isOpt ? 'option' : 'stock',
+    symbol,
+    name: idea.instrument || idea.title,
+    qty,
+    lots: isOpt ? 1 : undefined,
+    lotSize: isOpt ? lot : 1,
+    px,
+    right: isOpt && (idea.right === 'CE' || idea.right === 'PE') ? idea.right : undefined,
+    strike: idea.strike || undefined,
+    expiry: idea.expiry || undefined,
+    under: idea.under,
+    token: idea.token,
+    exchange: idea.exchange || (isOpt ? 'NFO' : 'NSE'),
+  };
+}
+
 function paperIntentFromIdea(row) {
   if (!row || !row.long || row.chargesEat) return null;
   const ce = row.ce;
@@ -263,5 +309,7 @@ module.exports = {
   rankLab,
   scoreIdea,
   paperIntentFromIdea,
+  paperIntentFromTape,
+  paperQtyForStock,
   marketMoveOf,
 };

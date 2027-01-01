@@ -93,6 +93,16 @@ test('runAsk names F&O stocks suitable for a straddle', async () => {
   assert.match(out.answer, /1600 put/i);
   assert.doesNotMatch(out.answer, /Highest-scoring tape/i);
   assert.match(out.answer, /live trade is not allowed/i);
+  assert.equal((out.answer.match(/live trade is not allowed/gi) || []).length, 1);
+});
+
+test('empty straddle answer does not repeat live-trade ban', async () => {
+  const out = await runAsk({
+    question: 'Suggest straddle stocks',
+    snapshot: { market: { straddles: [] }, best: { id: 'stand-down', title: 'Stand down' } },
+  });
+  assert.match(out.answer, /None have both quotes yet/i);
+  assert.equal((out.answer.match(/live trade is not allowed/gi) || []).length, 1);
 });
 
 test('runAsk ranks 1h ideas after charges and does not promise live profit', async () => {

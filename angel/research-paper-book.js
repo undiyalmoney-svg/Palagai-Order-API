@@ -34,8 +34,9 @@ function buyLeg(paper, leg, extra = {}, now) {
   const cost = qty * px;
   const positions = [...(paper.positions || [])];
   const hit = positions.findIndex((p) => p.symbol === symbol);
+  const kind = extra.kind || leg.kind || 'option';
   const meta = {
-    kind: 'option',
+    kind,
     name: leg.name,
     lots: leg.lots,
     lotSize: leg.lotSize,
@@ -62,7 +63,7 @@ function buyLeg(paper, leg, extra = {}, now) {
     symbol,
     qty,
     px,
-    kind: 'option',
+    kind,
     realizedRs: 0,
     chargesRs: 0,
     note: `Paper bought ${qty} ${leg.name || symbol} @ ${px}`,
@@ -77,13 +78,28 @@ function buyLeg(paper, leg, extra = {}, now) {
 }
 
 function applyIntent(paper, intent, now) {
-  if (!intent || intent.action !== 'straddle') return paper;
+  if (!intent) return paper;
   if (hasStrategy(paper, intent.strategyId)) return paper;
   if ((paper.positions || []).length >= MAX_OPEN) return paper;
+  if (intent.action === 'buy') {
+    return buyLeg(
+      paper,
+      intent,
+      {
+        strategyId: intent.strategyId,
+        strategyKind: intent.kind || 'stock',
+        under: intent.under,
+        kind: intent.kind || 'stock',
+      },
+      now,
+    );
+  }
+  if (intent.action !== 'straddle') return paper;
   const extra = {
     strategyId: intent.strategyId,
     strategyKind: intent.right === 'STRANGLE' ? 'strangle' : 'straddle',
     under: intent.under,
+    kind: 'option',
   };
   let next = paper;
   for (const leg of intent.legs || []) {
@@ -210,6 +226,15 @@ function quotesFromMarket(market) {
   for (const pack of [...(market?.straddles || []), ...(market?.strangles || []), ...(market?.options || [])]) {
     put(pack.ce?.symbol, pack.ce?.ltp);
     put(pack.pe?.symbol, pack.pe?.ltp);
+  }
+  for (const row of [
+    ...(market?.nse || []),
+    ...(market?.bse || []),
+    ...(market?.indices || []),
+    ...(market?.commodities || []),
+  ]) {
+    put(row.symbol, row.last);
+    put(row.id, row.last);
   }
   return out;
 }

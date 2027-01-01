@@ -2,7 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { rankLab, paperIntentFromIdea, hourStats } = require('./research-lab');
+const { rankLab, paperIntentFromIdea, paperIntentFromTape, hourStats } = require('./research-lab');
 
 function pack(over = {}) {
   return {
@@ -80,4 +80,44 @@ test('paper intent is a two-leg buy, never a live sell', () => {
   assert.equal(intent.action, 'straddle');
   assert.equal(intent.legs.length, 2);
   assert.ok(intent.legs.every((l) => l.action === 'buy'));
+});
+
+test('paperIntentFromTape papers a stock and a single option, not only a straddle', () => {
+  const stock = paperIntentFromTape({
+    id: 'RELIANCE-stock-CE',
+    title: 'RELIANCE NSE CE continuation',
+    sleeve: 'NSE',
+    instrument: 'RELIANCE CE',
+    symbol: 'RELIANCE',
+    ltp: 1600,
+    under: 'RELIANCE',
+  });
+  assert.equal(stock.action, 'buy');
+  assert.equal(stock.kind, 'stock');
+  assert.equal(stock.symbol, 'RELIANCE');
+  assert.ok(stock.qty >= 1);
+  const opt = paperIntentFromTape({
+    id: 'nifty-atm-CE',
+    title: 'Nifty 50 ATM CE continuation',
+    sleeve: 'Options',
+    instrument: 'NIFTY 26200 CE',
+    symbol: 'NIFTY01JAN2626200CE',
+    right: 'CE',
+    ltp: 118,
+    lotSize: 65,
+    under: 'NIFTY',
+  });
+  assert.equal(opt.kind, 'option');
+  assert.equal(opt.qty, 65);
+  assert.equal(opt.right, 'CE');
+  assert.equal(
+    paperIntentFromTape({
+      id: 'x-straddle',
+      title: 'RELIANCE ATM short straddle',
+      sleeve: 'Straddle',
+      right: 'STRADDLE',
+      action: 'Study short straddle. Do not sell live. Live trade is not allowed.',
+    }),
+    null,
+  );
 });

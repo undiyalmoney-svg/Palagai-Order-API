@@ -96,9 +96,45 @@ test('arm then tick papers a long straddle after charges and stop keeps snapshot
     assert.ok((st.lab?.ranked || []).length >= 2, JSON.stringify(st.lab || st.lastError));
     assert.ok(st.paper.positions.length >= 2);
     assert.ok(st.lastMessage.match(/Chrome/i));
+    assert.ok(st.lastMessage.match(/stocks, options and straddles/i));
     const stopped = worker.stop();
     assert.equal(stopped.dropletPlacing, false);
     assert.ok(stopped.paper.positions.length >= 2);
+  } finally {
+    worker.halt();
+  }
+});
+
+test('worker papers a moving stock when no straddle quotes exist', async () => {
+  store.save(store.empty(store.todayIst()));
+  worker.setAccountLookup(() => ({ jwtToken: 't', apiKey: 'k' }));
+  worker.setClient({ getCandleData: async () => [] });
+  worker.setRunResearch(async () => ({
+    paperOnly: true,
+    liveTrading: false,
+    connected: true,
+    needTotp: false,
+    fills: [],
+    closed: [],
+    open: [],
+    notes: [],
+    summary: { fillCount: 0, closedCount: 0, openCount: 0, wins: 0, losses: 0, winPct: 0, realizedRs: 0, unrealisedRs: 0, netRs: 0 },
+    market: {
+      indices: [{ id: 'nifty', symbol: 'NIFTY', label: 'Nifty 50', last: 26100, changePct: 0.4, prevClose: 26000, open: 26050, state: 'extending' }],
+      nse: [{ symbol: 'RELIANCE', label: 'RELIANCE', last: 1405, changePct: 2.2, gapPct: 2.1, vsOpenPct: 0.4, state: 'extending', sleeve: 'NSE' }],
+      bse: [],
+      commodities: [],
+      options: [],
+      straddles: [],
+      strangles: [],
+    },
+  }));
+  try {
+    worker.arm({ accountId: 'mine' });
+    await worker.tick();
+    const st = worker.status();
+    assert.equal(st.liveTrading, false);
+    assert.ok(st.paper.positions.some((p) => p.symbol === 'RELIANCE' && p.kind === 'stock'), JSON.stringify(st.paper.positions));
   } finally {
     worker.halt();
   }

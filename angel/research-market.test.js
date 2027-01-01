@@ -2,7 +2,11 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { rankStrategies, atmOptionLegs, strangleOptionLegs, frontMonthFut, scoreStraddle, scoreStrangle, fnoNames } = require('./research-market');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { rankStrategies, atmOptionLegs, strangleOptionLegs, frontMonthFut, scoreStraddle, scoreStrangle, fnoNames, scanMarket } = require('./research-market');
+const { resetMasterCache } = require('../gap-scan/scan');
 
 test('ranks Nifty ATM CE continuation from an extending gap and never wants live', () => {
   const ranked = rankStrategies({
@@ -185,6 +189,59 @@ test('ranks F&O stock strangles without live trading', () => {
   assert.equal(hit.right, 'STRANGLE');
   assert.match(hit.title, /INFY long strangle/i);
   assert.match(hit.action, /OTM CE and PE/i);
+});
+
+test('scanMarket still quotes cash and builds F&O from searchScrip when the public master 403s', async () => {
+  const cache = path.join(os.tmpdir(), `scrip-master-${process.pid}.json`);
+  process.env.ANGEL_SCRIP_MASTER = cache;
+  try {
+    fs.unlinkSync(cache);
+  } catch {
+    // first run
+  }
+  resetMasterCache();
+  const view = await scanMarket({
+    store: {
+      load: () => ({ accounts: { mine: { id: 'mine', jwtToken: 'jwt', apiKey: 'k' } } }),
+    },
+    client: {
+      getQuotes: async (_account, map) => {
+        const nse = (map.NSE || []).map(String);
+        if (nse.includes('2885')) {
+          return [{ symbolToken: '2885', tradingSymbol: 'RELIANCE-EQ', open: 1400, close: 1370, ltp: 1405 }];
+        }
+        const nfo = (map.NFO || []).map(String);
+        return nfo.map((tok) => ({
+          symbolToken: tok,
+          tradingSymbol: tok === 'ce1' ? 'RELIANCE23FEB271400CE' : 'RELIANCE23FEB271400PE',
+          ltp: 40,
+        }));
+      },
+      searchScrip: async (_account, exchange, q) => {
+        if (exchange !== 'NFO' || q !== 'RELIANCE') return [];
+        return [
+          { exchange: 'NFO', tradingsymbol: 'RELIANCE23FEB271400CE', symboltoken: 'ce1' },
+          { exchange: 'NFO', tradingsymbol: 'RELIANCE23FEB271400PE', symboltoken: 'pe1' },
+        ];
+      },
+    },
+    loadMaster: async () => {
+      throw new Error('Request failed with status code 403');
+    },
+  });
+  try {
+    assert.equal(view.connected, true);
+    assert.ok(view.nse.some((r) => r.symbol === 'RELIANCE' && r.last > 0));
+    assert.ok(view.straddles.some((s) => s.under === 'RELIANCE' && s.ce?.ltp > 0 && s.pe?.ltp > 0));
+  } finally {
+    resetMasterCache();
+    try {
+      fs.unlinkSync(cache);
+    } catch {
+      // ignore
+    }
+    delete process.env.ANGEL_SCRIP_MASTER;
+  }
 });
 
 test('fnoNames only lists OPTSTK names', () => {
