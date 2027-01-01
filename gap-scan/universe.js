@@ -1,6 +1,60 @@
 'use strict';
 
-/** Nifty 50 cash names (NSE EQ) as of the Dec 2025 review. */
+/** NSE EQ tokens so Gap still quotes when the public scrip master is blocked. */
+const NIFTY_50_TOKENS = {
+  ADANIENT: '25',
+  ADANIPORTS: '15083',
+  APOLLOHOSP: '157',
+  ASIANPAINT: '236',
+  AXISBANK: '5900',
+  'BAJAJ-AUTO': '16669',
+  BAJFINANCE: '317',
+  BAJAJFINSV: '16675',
+  BEL: '383',
+  BHARTIARTL: '10604',
+  BRITANNIA: '547',
+  CIPLA: '694',
+  COALINDIA: '20374',
+  DRREDDY: '881',
+  EICHERMOT: '910',
+  ETERNAL: '5097',
+  GRASIM: '1232',
+  HCLTECH: '7229',
+  HDFCBANK: '1333',
+  HDFCLIFE: '467',
+  HINDALCO: '1363',
+  HINDUNILVR: '1394',
+  ICICIBANK: '4963',
+  INFY: '1594',
+  ITC: '1660',
+  JIOFIN: '18143',
+  JSWSTEEL: '11723',
+  KOTAKBANK: '1922',
+  LT: '11483',
+  'M&M': '2031',
+  MARUTI: '10999',
+  MAXHEALTH: '22377',
+  NESTLEIND: '17963',
+  NTPC: '11630',
+  ONGC: '2475',
+  POWERGRID: '14977',
+  RELIANCE: '2885',
+  SBILIFE: '21808',
+  SBIN: '3045',
+  SHRIRAMFIN: '4306',
+  SUNPHARMA: '3351',
+  TATACONSUM: '3432',
+  TATAMOTORS: '3456',
+  TATASTEEL: '3499',
+  TCS: '11536',
+  TECHM: '13538',
+  TITAN: '3506',
+  TRENT: '1964',
+  ULTRACEMCO: '11532',
+  WIPRO: '3787',
+};
+
+/** Nifty 50 cash names (NSE EQ) as of the Dec 2025 review. TATAMOTORS quotes as TMPV. */
 const NIFTY_50_STOCKS = [
   'ADANIENT',
   'ADANIPORTS',
@@ -80,7 +134,7 @@ const INDICES = [
     exchange: 'BSE',
     symbol: 'SENSEX',
     aliases: ['SENSEX'],
-    token: '1',
+    token: '99919000',
   },
 ];
 
@@ -91,8 +145,11 @@ function stocks() {
     kind: 'stock',
     exchange: 'NSE',
     symbol,
-    aliases: [symbol, `${symbol}-EQ`],
-    token: '',
+    aliases:
+      symbol === 'TATAMOTORS'
+        ? ['TATAMOTORS', 'TATAMOTORS-EQ', 'TMPV', 'TMPV-EQ']
+        : [symbol, `${symbol}-EQ`],
+    token: NIFTY_50_TOKENS[symbol] || '',
   }));
 }
 
@@ -100,4 +157,4 @@ function universe() {
   return [...INDICES, ...stocks()];
 }
 
-module.exports = { NIFTY_50_STOCKS, INDICES, universe };
+module.exports = { NIFTY_50_STOCKS, NIFTY_50_TOKENS, INDICES, universe };

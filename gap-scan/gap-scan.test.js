@@ -4,9 +4,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const express = require('express');
-const { NIFTY_50_STOCKS, universe } = require('./universe');
+const { NIFTY_50_STOCKS, NIFTY_50_TOKENS, universe } = require('./universe');
 const { rowFromQuote, splitSides, matchQuote, pickStocks, continuationOf, summarizeStocks, num } = require('./gap');
-const { fromMaster, rowsFromQuotes, scanGaps, resetMasterCache } = require('./scan');
+const { fromMaster, rowsFromQuotes, scanGaps, resetMasterCache, withTokens, fillMissingTokens } = require('./scan');
 const { attachAngel } = require('../angel/routes');
 
 test('Nifty 50 universe is 50 cash names plus three indices', () => {
@@ -211,6 +211,71 @@ test('one IT name per side when several still extend', () => {
   const picks = pickStocks(rows);
   assert.equal(picks.down.length, 1);
   assert.equal(picks.down[0].id, 'INFY');
+});
+
+test('universe bakes NSE EQ tokens so Gap does not need the public scrip master', () => {
+  assert.equal(NIFTY_50_TOKENS.RELIANCE, '2885');
+  assert.equal(NIFTY_50_TOKENS.TCS, '11536');
+  assert.equal(NIFTY_50_TOKENS.TATAMOTORS, '3456');
+  const reliance = universe().find((r) => r.id === 'RELIANCE');
+  assert.equal(reliance.token, '2885');
+  const motors = universe().find((r) => r.id === 'TATAMOTORS');
+  assert.equal(motors.token, '3456');
+  assert.ok(motors.aliases.includes('TMPV-EQ'));
+  const sensex = universe().find((r) => r.id === 'sensex');
+  assert.equal(sensex.token, '99919000');
+});
+
+test('withTokens keeps baked tokens when the scrip master is empty', () => {
+  const list = universe().filter((r) => r.id === 'RELIANCE' || r.id === 'nifty');
+  const rows = withTokens([], list);
+  assert.equal(rows.find((r) => r.id === 'RELIANCE').token, '2885');
+  assert.equal(rows.find((r) => r.id === 'nifty').token, '99926000');
+});
+
+test('scanGaps still quotes when the scrip master download fails', async () => {
+  resetMasterCache();
+  const view = await scanGaps({
+    store: {
+      load: () => ({
+        accounts: { mine: { id: 'mine', jwtToken: 'jwt', apiKey: 'k' } },
+      }),
+    },
+    client: {
+      getQuotes: async (_account, map) => {
+        const tokens = Object.values(map || {}).flat().map(String);
+        if (!tokens.includes('2885')) return [];
+        return [{ symbolToken: '2885', tradingSymbol: 'RELIANCE-EQ', open: 1400, close: 1370, ltp: 1405 }];
+      },
+    },
+    loadMaster: async () => {
+      const err = new Error('Request failed with status code 403');
+      err.code = 'ERR_BAD_REQUEST';
+      throw err;
+    },
+  });
+  assert.equal(view.connected, true);
+  assert.equal(view.needTotp, false);
+  assert.equal(view.stocks.up[0].id, 'RELIANCE');
+});
+
+test('fillMissingTokens uses searchScrip only for names without a token', async () => {
+  const filled = await fillMissingTokens(
+    { id: 'mine' },
+    {
+      searchScrip: async (_account, exchange, q) => {
+        assert.equal(exchange, 'NSE');
+        assert.equal(q, 'FOO');
+        return [{ exchange: 'NSE', tradingsymbol: 'FOO-EQ', symboltoken: '9' }];
+      },
+    },
+    [
+      { id: 'RELIANCE', symbol: 'RELIANCE', exchange: 'NSE', token: '2885' },
+      { id: 'FOO', symbol: 'FOO', exchange: 'NSE', token: '' },
+    ],
+  );
+  assert.equal(filled[0].token, '2885');
+  assert.equal(filled[1].token, '9');
 });
 
 test('GET /angel/gaps returns the scan payload', async () => {

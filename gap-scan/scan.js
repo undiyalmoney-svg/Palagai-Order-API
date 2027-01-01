@@ -5,7 +5,16 @@ const { universe } = require('./universe');
 const { rowFromQuote, splitSides, matchQuote, pickStocks, emptyPicks, emptySummary, summarizeStocks } = require('./gap');
 
 const MASTER_URL =
-  'https://margincalculator.angelbroking.com/OpenAPI_File/files/OpenAPIScripMaster.json';
+  'https://margincalculator.angelone.in/OpenAPI_File/files/OpenAPIScripMaster.json';
+const MASTER_URLS = [
+  MASTER_URL,
+  'https://margincalculator.angelbroking.com/OpenAPI_File/files/OpenAPIScripMaster.json',
+];
+const MASTER_HEADERS = {
+  Accept: 'application/json',
+  'User-Agent':
+    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+};
 
 let masterMemo = null;
 let masterAt = 0;
@@ -70,8 +79,52 @@ async function loadMaster(fetcher) {
   return masterMemo;
 }
 
-function defaultMasterFetcher() {
-  return axios.get(MASTER_URL, { timeout: 30_000 }).then((res) => res.data);
+async function defaultMasterFetcher() {
+  let lastErr;
+  for (const url of MASTER_URLS) {
+    try {
+      const res = await axios.get(url, {
+        timeout: 30_000,
+        headers: MASTER_HEADERS,
+        maxContentLength: 80 * 1024 * 1024,
+      });
+      if (Array.isArray(res.data) && res.data.length) return res.data;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('Could not load Angel scrip master.');
+}
+
+function eqSymbol(inst) {
+  const raw = String(inst?.symbol || inst?.id || '')
+    .toUpperCase()
+    .trim();
+  if (!raw) return '';
+  return raw.endsWith('-EQ') ? raw : `${raw}-EQ`;
+}
+
+async function fillMissingTokens(account, api, instruments) {
+  if (!account || typeof api?.searchScrip !== 'function') return instruments;
+  const out = [];
+  for (const inst of instruments || []) {
+    if (String(inst.token || '').trim()) {
+      out.push(inst);
+      continue;
+    }
+    try {
+      const rows = await api.searchScrip(account, inst.exchange || 'NSE', inst.symbol || inst.id);
+      const want = eqSymbol(inst);
+      const hit =
+        (rows || []).find((r) => String(r.tradingsymbol || r.symbol || '').toUpperCase() === want) ||
+        (rows || []).find((r) => String(r.tradingsymbol || r.symbol || '').toUpperCase().endsWith('-EQ'));
+      const token = String(hit?.symboltoken || hit?.token || '').trim();
+      out.push(token ? { ...inst, token } : inst);
+    } catch {
+      out.push(inst);
+    }
+  }
+  return out;
 }
 
 function chunk(arr, n) {
@@ -125,8 +178,16 @@ async function scanGaps(opts = {}) {
     };
   }
   const list = universe();
-  const master = await loadMaster(opts.loadMaster || defaultMasterFetcher);
-  const instruments = withTokens(master, list);
+  let master = [];
+  try {
+    master = await loadMaster(opts.loadMaster || defaultMasterFetcher);
+  } catch {
+    master = [];
+  }
+  let instruments = withTokens(master, list);
+  if (instruments.some((i) => !String(i.token || '').trim())) {
+    instruments = await fillMissingTokens(account, api, instruments);
+  }
   const quotes = await fetchQuotes(account, instruments, api);
   const rows = rowsFromQuotes(instruments, quotes);
   const stockRows = rows.filter((r) => r.kind === 'stock');
@@ -159,8 +220,10 @@ module.exports = {
   fetchQuotes,
   rowsFromQuotes,
   scanGaps,
+  fillMissingTokens,
   resetMasterCache,
   loadMaster,
   defaultMasterFetcher,
   MASTER_URL,
+  MASTER_URLS,
 };
