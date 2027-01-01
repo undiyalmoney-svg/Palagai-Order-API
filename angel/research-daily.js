@@ -529,8 +529,78 @@ function auditLossCalc(candlesByUnder, pack) {
   return { missed: missed ? slimMark(missed) : null, marks: marks.map(slimMark), text };
 }
 
+const TENK_RS = 10_000;
+
+function playTenK(candlesByUnder) {
+  const candidates = [];
+  for (const [symbol, candles] of Object.entries(candlesByUnder || {})) {
+    const bars = barsFromAngel(candles);
+    if (bars.length < tape.LOOK + 4) continue;
+    for (let i = tape.LOOK; i < bars.length - 2; i++) {
+      const ev = tape.tagBar(bars, i);
+      if (!ev || ev.side !== 'buy' || ev.type !== 'buyer-entry') continue;
+      const fill = tape.takeTrade(bars, i, 'buy', 'opposite', { exitAt: 'open' });
+      if (!fill || !(fill.exit > 0)) continue;
+      const start = i + 1;
+      const exitI = start + fill.bars;
+      const tEnter = bars[start]?.t || 0;
+      const tExit = bars[exitI]?.t || tEnter;
+      const date = istParts(tExit)?.date || istParts(tEnter)?.date || '';
+      candidates.push({
+        symbol,
+        tEnter,
+        tExit,
+        date,
+        entry: fill.entry,
+        exit: fill.exit,
+        hold: fill.bars,
+      });
+    }
+  }
+  candidates.sort((a, b) => a.tEnter - b.tEnter || a.symbol.localeCompare(b.symbol));
+  let cash = TENK_RS;
+  let busyUntil = 0;
+  const taken = [];
+  for (const c of candidates) {
+    if (c.tEnter < busyUntil) continue;
+    const qty = Math.floor(cash / c.entry);
+    if (qty < 1) continue;
+    const net = round2((c.exit - c.entry) * qty);
+    cash = round2(cash + net);
+    busyUntil = c.tExit;
+    taken.push({
+      ...c,
+      qty,
+      net,
+      win: net > 0,
+      cash,
+      notional: round2(qty * c.entry),
+    });
+  }
+  const daily = dailyOf(taken);
+  const names = [...new Set(taken.map((t) => t.symbol))];
+  const netRs = round2(cash - TENK_RS);
+  return {
+    capitalRs: TENK_RS,
+    endRs: cash,
+    names,
+    trades: taken.length,
+    wins: taken.filter((t) => t.win).length,
+    netRs,
+    days: daily.days,
+    greenDays: daily.greenDays,
+    redDays: daily.redDays,
+    greenPct: daily.greenPct,
+    avgDayRs: daily.avgDayRs,
+    dayRows: daily.dayRows,
+    fills: taken.slice(0, 80),
+    text: `₹10,000 book: after buyers entered, buy, exit at the opposite open. ${names.join(', ') || 'no names'}. ${daily.greenDays} of ${daily.days} days green · net ₹${netRs} · end ₹${cash}. One stock at a time. Not a guaranteed live profit.`,
+  };
+}
+
 module.exports = {
   SLICES,
+  TENK_RS,
   istParts,
   collectSymbol,
   collectAll,
@@ -538,6 +608,7 @@ module.exports = {
   pickMaker,
   learnFromLossDays,
   auditLossCalc,
+  playTenK,
   labelSetup,
   textOf,
 };

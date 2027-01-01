@@ -39,6 +39,7 @@ function buyLeg(paper, leg, extra = {}, now) {
   const px = Number(leg.px);
   if (!symbol || qty < 1 || !(px > 0)) return paper;
   const cost = qty * px;
+  if (cost > Number(paper.cashRs || 0) + 1e-9) return paper;
   const positions = [...(paper.positions || [])];
   const hit = positions.findIndex((p) => p.symbol === symbol);
   const kind = extra.kind || leg.kind || 'option';
