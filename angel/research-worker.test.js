@@ -19,6 +19,7 @@ try {
 const { attachAngel } = require('./routes');
 const worker = require('./research-worker');
 const store = require('./research-store');
+const hist = require('./research-hist');
 const book = require('./research-paper-book');
 const { twoLegRoundTripCharges } = require('./option-charges');
 
@@ -340,5 +341,51 @@ test('POST start/stop are paper-only and do not live-trade', async () => {
     assert.equal(stopBody.liveTrading, false);
   } finally {
     await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+function hourBars(start, end, n = 12) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const o = start + ((end - start) * i) / n;
+    const c = start + ((end - start) * (i + 1)) / n;
+    out.push([i, o, Math.max(o, c) + 0.3, Math.min(o, c) - 0.3, c, 10]);
+  }
+  return out;
+}
+
+test('empty tape replays 5m candles into a sleeve and does not sit dump', async () => {
+  process.env.ANGEL_RESEARCH_HIST_DELAY = '0';
+  store.save(store.empty(store.todayIst()));
+  hist.resetClock();
+  const up = [...hourBars(1400, 1430), ...hourBars(1430, 1460), ...hourBars(1460, 1490)];
+  worker.setAccountLookup(() => ({ jwtToken: 't', apiKey: 'k' }));
+  worker.setClient({
+    searchScrip: async (_acc, _ex, name) => [{ tradingsymbol: name, symboltoken: '2885' }],
+    getCandleData: async () => up,
+  });
+  worker.setRunResearch(async () => ({
+    paperOnly: true,
+    liveTrading: false,
+    connected: true,
+    needTotp: false,
+    fills: [],
+    closed: [],
+    open: [],
+    notes: [],
+    summary: { fillCount: 0, closedCount: 0, openCount: 0, wins: 0, losses: 0, winPct: 0, realizedRs: 0, unrealisedRs: 0, netRs: 0 },
+    market: { nse: [], bse: [], commodities: [], options: [], straddles: [], strangles: [], indices: [] },
+  }));
+  try {
+    worker.arm({ accountId: 'mine' });
+    await worker.tick();
+    const st = worker.status();
+    assert.equal(st.histActive, true);
+    assert.ok(st.tested.length > 0, JSON.stringify(st.tested.slice(0, 3)));
+    assert.ok(st.strategy?.confirmed || (st.strategy?.ruledOut || []).length, JSON.stringify(st.strategy));
+    assert.match(st.lastMessage || '', /5-minute candles/i);
+    assert.equal((st.paper.positions || []).length, 0);
+  } finally {
+    worker.halt();
   }
 });

@@ -196,6 +196,14 @@ function publicLab(state) {
 function publicView(state) {
   const paper = state.paper || emptyPaper();
   const invested = (paper.positions || []).reduce((sum, p) => sum + Number(p.qty || 0) * Number(p.avg || 0), 0);
+  const hist = require('./research-hist');
+  const histOn = hist.histActive(state);
+  const stats = histOn ? state.hist.stats : state.stats;
+  const strategy = histOn && state.hist.strategy ? state.hist.strategy : state.strategy;
+  const lastMessage = histOn && state.hist.message ? state.hist.message : state.lastMessage;
+  const plans = histOn
+    ? hist.histPlans(state.hist)
+    : planRows(state.lab, state.stats, paper, state.tapeIdeas);
   return {
     paperOnly: true,
     liveTrading: false,
@@ -204,10 +212,14 @@ function publicView(state) {
     ticks: Number(state.ticks) || 0,
     lastTick: state.lastTick || null,
     lastError: state.lastError || null,
-    lastMessage: state.lastMessage || null,
-    strategy: state.strategy || null,
-    tested: testedRows(state.stats),
-    plans: planRows(state.lab, state.stats, paper, state.tapeIdeas),
+    lastMessage: lastMessage || null,
+    strategy: strategy || null,
+    tested: testedRows(stats),
+    plans,
+    histActive: histOn,
+    hist: histOn
+      ? { names: state.hist.names || [], hours: Number(state.hist.hours) || 0, at: state.hist.at || null }
+      : null,
     accountId: state.accountId || 'mine',
     paper: {
       cashRs: Number(paper.cashRs) || 0,
