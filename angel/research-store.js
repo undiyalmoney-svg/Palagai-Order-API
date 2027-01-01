@@ -216,6 +216,7 @@ function publicView(state) {
     strategy: strategy || null,
     histCheck: (strategy && strategy.histCheck) || state.hist?.check || null,
     tapeFinding: (strategy && strategy.tapeFinding) || state.hist?.finding || null,
+    dailyMaker: (strategy && strategy.dailyMaker) || state.hist?.maker?.maker || null,
     tested: testedRows(stats),
     plans,
     histActive: histOn,
