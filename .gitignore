@@ -1,4 +1,6 @@
 node_modules/
+__pycache__/
+*.pyc
 .env
 logs/
 *.log
@@ -51,6 +53,9 @@ data/angel/
 
 # Angel research paper worker (runtime)
 data/angel-research/
+
+# Nifty discovery sqlite (runtime)
+nifty-discovery/*.sqlite
 
 # Angel One Crude Mini live fills (runtime)
 data/angel-live/
