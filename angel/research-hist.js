@@ -194,16 +194,36 @@ function replayAll(candlesByUnder) {
       };
     }
   }
+  if (makerPack.learner) {
+    strategy.lossLearner = makerPack.learner;
+    const book = makerPack.learner.learned;
+    if (book && book.netRs > 0 && book.days >= 3 && book.greenPct >= (makerPack.maker?.greenPct || 0)) {
+      strategy.rule = makerPack.learner.text;
+    }
+  }
   return { stats, hours, names, strategy, finding, tape: tapeRun, maker: makerPack };
 }
 
 function messageOf(result) {
   const n = (result.names || []).length;
   const h = Number(result.hours) || 0;
-  const finding = result.maker?.maker?.text || result.finding?.text || '';
-  const extra = finding ? ` ${finding}` : '';
-  const rule = result.strategy?.rule || 'No sleeve confirmed from 5m candles yet.';
-  return `From last sessions of 5-minute candles (${n} names, ${h} hour windows). Holiday tape empty — not sitting dump.${extra} ${rule}`;
+  const bits = [
+    `From last sessions of 5-minute candles (${n} names, ${h} hour windows). Holiday tape empty — not sitting dump.`,
+    result.maker?.learner?.text,
+    result.maker?.maker?.text,
+    result.finding?.text,
+    result.strategy?.rule,
+  ].filter(Boolean);
+  const seen = new Set();
+  const unique = [];
+  for (const bit of bits) {
+    if (seen.has(bit)) continue;
+    seen.add(bit);
+    unique.push(bit);
+  }
+  let msg = unique.join(' ');
+  if (!/Not a guaranteed live profit/i.test(msg)) msg += ' Not a guaranteed live profit.';
+  return msg;
 }
 
 function checkIdentified(confirmed, histResult) {
@@ -384,11 +404,44 @@ function applyEmptyTape(next, tokens, result, now) {
   return next;
 }
 
+function slimScore(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    label: row.label,
+    days: row.days,
+    greenDays: row.greenDays,
+    redDays: row.redDays,
+    greenPct: row.greenPct,
+    trades: row.trades,
+    wins: row.wins,
+    winPct: row.winPct,
+    netRs: row.netRs,
+    avgDayRs: row.avgDayRs,
+    text: row.text,
+    dayRows: (row.dayRows || []).slice(0, 20),
+  };
+}
+
+function slimLearner(row) {
+  if (!row) return null;
+  return {
+    redDates: (row.redDates || []).slice(0, 20),
+    redDays: row.redDays || 0,
+    lesson: slimScore(row.lesson),
+    warn: row.warn || null,
+    learned: slimScore(row.learned),
+    others: (row.others || []).slice(0, 6).map(slimScore),
+    text: row.text || '',
+  };
+}
+
 function slimMaker(pack) {
   if (!pack) return null;
   return {
     locked: pack.locked || null,
     maker: pack.maker || null,
+    learner: slimLearner(pack.learner),
     slices: (pack.slices || []).slice(0, 8),
     setups: (pack.setups || []).slice(0, 8),
   };
@@ -396,15 +449,22 @@ function slimMaker(pack) {
 
 function applyMaker(next, pack) {
   const maker = pack?.maker;
-  if (!maker || !next.strategy) return next;
-  next.strategy = {
-    ...next.strategy,
-    dailyMaker: maker,
-    tapeFinding: { ...(next.strategy.tapeFinding || {}), dailyMaker: maker },
-  };
+  const learner = pack?.learner;
+  if (!next.strategy) return next;
+  if (maker) {
+    next.strategy = {
+      ...next.strategy,
+      dailyMaker: maker,
+      tapeFinding: { ...(next.strategy.tapeFinding || {}), dailyMaker: maker },
+    };
+  }
+  if (learner) {
+    next.strategy = { ...next.strategy, lossLearner: learner };
+  }
   const live = String(next.lastMessage || '');
-  if (maker.text && !/Daily profit maker:|Daily scan:/i.test(live)) {
-    next.lastMessage = `${live} ${maker.text}`.trim();
+  const add = learner?.text || maker?.text;
+  if (add && !/Loss-day lesson:|Daily profit maker:|Daily scan:/i.test(live)) {
+    next.lastMessage = `${live} ${add}`.trim();
   }
   return next;
 }
