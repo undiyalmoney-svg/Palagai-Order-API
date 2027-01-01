@@ -214,6 +214,7 @@ function publicView(state) {
     lastError: state.lastError || null,
     lastMessage: lastMessage || null,
     strategy: strategy || null,
+    histCheck: (strategy && strategy.histCheck) || state.hist?.check || null,
     tested: testedRows(stats),
     plans,
     histActive: histOn,

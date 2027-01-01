@@ -186,7 +186,7 @@ async function tick() {
     state.lastMessage = `${lab.marketMove?.text || 'Tape read.'} ${strategy.rule} ${
       mtm.profitRs >= 0 ? 'Paper net' : 'Paper loss'
     } ₹${mtm.profitRs}. Chrome can close — this droplet keeps going.`;
-    await hist.runIfTapeEmpty({ account, api, state, market, now });
+    await hist.runHistory({ account, api, state, market, now });
     researchStore.save(state);
   } catch (err) {
     const next = researchStore.load();

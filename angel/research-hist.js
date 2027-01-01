@@ -1,13 +1,14 @@
 /**
  * Replay last sessions of 5-minute NSE candles into paper sleeve stats.
- * Used when the live tape is empty (holiday / stale quotes) so research
- * does not sit dump. Never places an Angel order.
+ * When the live tape is empty, discover a sleeve from candles.
+ * Once paper identifies a sleeve, check that same sleeve against history.
+ * Never places an Angel order.
  */
 'use strict';
 
 const { hourStats, paperQtyForStock, barsFromAngel } = require('./research-lab');
 const { optionRoundTripCharges, twoLegRoundTripCharges } = require('./option-charges');
-const { learnLesson } = require('./research-strategy');
+const { learnLesson, sleevesFromStats } = require('./research-strategy');
 
 const UNIVERSE = [
   'RELIANCE',
@@ -182,6 +183,52 @@ function messageOf(result) {
   return `From last sessions of 5-minute candles (${n} names, ${h} hour windows). Holiday tape empty — not sitting dump. Option and both-sides P&L from spot range after F&O charges. ${rule}`;
 }
 
+function checkIdentified(confirmed, histResult) {
+  const kind = String(confirmed?.kind || '').toLowerCase();
+  if (!kind) return null;
+  const sleeve = (sleevesFromStats(histResult?.stats) || []).find((row) => row.kind === kind) || null;
+  const hours = Number(histResult?.hours) || 0;
+  const names = histResult?.names || [];
+  if (!sleeve) {
+    return {
+      kind,
+      label: confirmed.label || kind,
+      agree: false,
+      netRs: 0,
+      trades: 0,
+      wins: 0,
+      hours,
+      names,
+      text: `History check: not enough 5m hour windows yet for ${confirmed.label || kind}. Still checking. Not a guaranteed live profit.`,
+    };
+  }
+  const agree = Number(sleeve.netRs) > 0;
+  const name = sleeve.bestName ? ` (${sleeve.bestName})` : '';
+  return {
+    kind: sleeve.kind,
+    label: sleeve.label,
+    agree,
+    netRs: sleeve.netRs,
+    trades: sleeve.trades,
+    wins: sleeve.wins,
+    bestName: sleeve.bestName || '',
+    hours,
+    names,
+    text: agree
+      ? `History check: last sessions of 5m candles agree — ${sleeve.label}${name} paid ₹${sleeve.netRs} after brokerage (${sleeve.wins} of ${sleeve.trades} hour windows). Not a guaranteed live profit.`
+      : `History check: last sessions of 5m candles do not agree — ${sleeve.label}${name} ₹${sleeve.netRs} after brokerage (${sleeve.wins} of ${sleeve.trades} hour windows). Keep discovering. Not a guaranteed live profit.`,
+  };
+}
+
+function attachCheck(next, check) {
+  if (!check || !next?.strategy) return next;
+  next.strategy = { ...next.strategy, histCheck: check };
+  const live = String(next.lastMessage || '').trim();
+  if (live && !/History check:/i.test(live)) next.lastMessage = `${live} ${check.text}`;
+  else if (!live) next.lastMessage = check.text;
+  return next;
+}
+
 function pickEquity(hits, name) {
   const rows = Array.isArray(hits) ? hits : [];
   const want = String(name || '')
@@ -272,22 +319,15 @@ function hasStats(hist) {
   return hist && hist.stats && Object.keys(hist.stats).length > 0;
 }
 
-async function runIfTapeEmpty({ account, api, state, market, now = new Date() } = {}) {
-  const next = state || {};
-  if (!tapeEmpty(market)) {
-    if (next.hist) next.hist = { ...next.hist, active: false };
-    return next;
-  }
-  if (stale(now) && hasStats(next.hist)) {
-    next.hist = { ...next.hist, active: true };
-    if (next.hist.strategy) next.strategy = next.hist.strategy;
-    if (next.hist.message) next.lastMessage = next.hist.message;
-    return next;
-  }
-  const tokens = await resolveTokens(account, api, next.hist?.tokens || {});
+async function fetchReplay(account, api, state, now) {
+  const tokens = await resolveTokens(account, api, state?.hist?.tokens || {});
   const candles = await fetchCandles(account, api, tokens, now);
   const result = replayAll(candles);
   lastHistAt = now.getTime();
+  return { tokens, result };
+}
+
+function applyEmptyTape(next, tokens, result, now) {
   if (!result.names.length) {
     const emptyMsg =
       'Holiday tape empty. Angel 5m candles did not return enough bars yet. Still discovering a sleeve — not sitting dump. Live trade is not allowed.';
@@ -316,6 +356,53 @@ async function runIfTapeEmpty({ account, api, state, market, now = new Date() } 
   next.strategy = result.strategy;
   next.lastMessage = next.hist.message;
   return next;
+}
+
+function applyIdentifiedCheck(next, tokens, result, now) {
+  const check = checkIdentified(next.strategy?.confirmed, result);
+  if (!check) return next;
+  next.hist = {
+    ...(next.hist || {}),
+    active: false,
+    at: now.toISOString(),
+    names: result.names,
+    hours: result.hours,
+    stats: result.stats,
+    strategy: result.strategy,
+    check,
+    tokens: Object.fromEntries(tokens.map((t) => [t.symbol, t.token])),
+    message: check.text,
+  };
+  return attachCheck(next, check);
+}
+
+async function runHistory({ account, api, state, market, now = new Date() } = {}) {
+  const next = state || {};
+  const empty = tapeEmpty(market);
+  const confirmed = next.strategy?.confirmed;
+  if (!empty && !confirmed?.kind) {
+    if (next.hist) next.hist = { ...next.hist, active: false };
+    return next;
+  }
+  if (stale(now) && hasStats(next.hist)) {
+    if (empty) {
+      next.hist = { ...next.hist, active: true };
+      if (next.hist.strategy) next.strategy = next.hist.strategy;
+      if (next.hist.message) next.lastMessage = next.hist.message;
+    } else if (next.hist.check) {
+      attachCheck(next, next.hist.check);
+      if (next.hist) next.hist = { ...next.hist, active: false };
+    }
+    return next;
+  }
+  const { tokens, result } = await fetchReplay(account, api, next, now);
+  if (empty) return applyEmptyTape(next, tokens, result, now);
+  if (!result.names.length) return next;
+  return applyIdentifiedCheck(next, tokens, result, now);
+}
+
+async function runIfTapeEmpty(args) {
+  return runHistory(args);
 }
 
 function histPlans(hist) {
@@ -349,6 +436,8 @@ module.exports = {
   resolveTokens,
   fetchCandles,
   runIfTapeEmpty,
+  runHistory,
+  checkIdentified,
   histPlans,
   histActive,
   resetClock,
