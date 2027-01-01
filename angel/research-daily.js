@@ -178,13 +178,17 @@ function textOf(row) {
 }
 
 function rank(rows) {
-  return [...rows].sort(
-    (a, b) =>
+  return [...rows].sort((a, b) => {
+    const aPay = Number(a.netRs) > 0 ? 1 : 0;
+    const bPay = Number(b.netRs) > 0 ? 1 : 0;
+    return (
+      bPay - aPay ||
       Number(b.greenPct) - Number(a.greenPct) ||
       Number(b.netRs) - Number(a.netRs) ||
-      Number(b.winPct) - Number(a.winPct) ||
-      Number(b.days) - Number(a.days),
-  );
+      Number(b.avgDayRs) - Number(a.avgDayRs) ||
+      Number(b.days) - Number(a.days)
+    );
+  });
 }
 
 function pickMaker(fills) {
@@ -197,7 +201,7 @@ function pickMaker(fills) {
     Object.entries(bySetup).map(([k, list]) => scoreRow(k, labelSetup(k), list)),
   );
   const locked =
-    setupRows.find((r) => r.days >= 3 && r.netRs > 0 && r.greenPct >= 60) || setupRows[0] || null;
+    setupRows.find((r) => r.days >= 3 && r.netRs > 0) || setupRows[0] || null;
   if (!locked) return { locked: null, slices: [], maker: null, setups: setupRows };
   const lockedFills = bySetup[locked.id] || [];
   const slices = rank(
@@ -206,8 +210,8 @@ function pickMaker(fills) {
     ),
   );
   const maker =
-    slices.find((r) => r.days >= 3 && r.netRs > 0 && r.greenPct >= 60 && r.id !== `${locked.id}+all`) ||
-    slices.find((r) => r.days >= 3 && r.netRs > 0 && r.greenPct >= 60) ||
+    slices.find((r) => r.days >= 3 && r.netRs > 0 && r.id !== `${locked.id}+all`) ||
+    slices.find((r) => r.days >= 3 && r.netRs > 0) ||
     slices[0] ||
     locked;
   return { locked, slices: slices.slice(0, 8), maker, setups: setupRows.slice(0, 8) };
