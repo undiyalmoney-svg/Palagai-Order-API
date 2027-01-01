@@ -10,7 +10,7 @@ const research = require('./research');
 const researchStore = require('./research-store');
 const { rankLab, paperIntentFromIdea, paperIntentFromTape } = require('./research-lab');
 const { rankStrategies } = require('./research-market');
-const { learnLesson, kindFromIntent } = require('./research-strategy');
+const { learnLesson, kindFromIntent, kindOf } = require('./research-strategy');
 const book = require('./research-paper-book');
 
 const TICK_MS = 1_000;
@@ -164,13 +164,16 @@ async function tick() {
     const lab = rankLab({ market, candlesByUnder });
     const tape = rankStrategies({ market, book: snapshot });
     const quotes = book.quotesFromMarket(market);
-    const closed = book.closeExpired(state.paper, quotes, state.stats || {}, now);
+    const closed = book.closeExpired(state.paper, quotes, researchStore.backfillStats(state.stats || {}), now);
     const lesson = learnLesson(closed.stats, closed.paper, lab, now);
     const paper = openPass(closed.paper, lab, tape.ideas, now, lesson);
     const mtm = book.markToMarket(paper, quotes);
     const strategy = learnLesson(closed.stats, paper, lab, now);
     state.snapshot = snapshot;
     state.lab = lab;
+    state.tapeIdeas = (tape.ideas || [])
+      .filter((row) => row && row.id && row.id !== 'stand-down' && !strategy.skip[kindOf(row.id, row)])
+      .slice(0, 80);
     state.paper = paper;
     state.stats = closed.stats;
     state.strategy = strategy;

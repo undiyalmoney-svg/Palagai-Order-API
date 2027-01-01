@@ -114,8 +114,22 @@ function save(state) {
   fs.renameSync(tmp, file);
 }
 
+function backfillStats(stats) {
+  const { kindOf } = require('./research-strategy');
+  const next = { ...(stats || {}) };
+  for (const [id, row] of Object.entries(next)) {
+    if (!row || typeof row !== 'object') continue;
+    next[id] = {
+      ...row,
+      kind: kindOf(id, row),
+      title: String(row.title || id.split('-')[0] || id),
+    };
+  }
+  return next;
+}
+
 function testedRows(stats) {
-  return Object.entries(stats || {})
+  return Object.entries(backfillStats(stats))
     .filter(([, row]) => row && Number(row.trades) > 0)
     .map(([id, row]) => ({
       id,
@@ -130,19 +144,20 @@ function testedRows(stats) {
     .sort((a, b) => b.netRs - a.netRs);
 }
 
-function planRows(lab, stats, paper) {
+function planRows(lab, stats, paper, tapeIdeas) {
   const seen = new Set(Object.keys(stats || {}));
   for (const p of paper?.positions || []) {
     const id = String(p.strategyId || '').trim();
     if (id) seen.add(id);
   }
-  return (lab?.ranked || [])
+  const { kindOf } = require('./research-strategy');
+  return [...(lab?.ranked || []), ...(tapeIdeas || [])]
     .filter((row) => row && row.id && !seen.has(row.id) && row.chargesEat !== true && row.long !== false)
     .slice(0, 12)
     .map((row) => ({
       id: row.id,
-      title: row.title,
-      kind: row.kind,
+      title: row.title || row.instrument || row.id.split('-')[0],
+      kind: row.kind || kindOf(row.id, row),
       expectedNetRs: row.expectedNetRs ?? null,
       chargesRs: row.chargesRs ?? null,
       hourMovePct: row.hourMovePct ?? null,
@@ -192,7 +207,7 @@ function publicView(state) {
     lastMessage: state.lastMessage || null,
     strategy: state.strategy || null,
     tested: testedRows(state.stats),
-    plans: planRows(state.lab, state.stats, paper),
+    plans: planRows(state.lab, state.stats, paper, state.tapeIdeas),
     accountId: state.accountId || 'mine',
     paper: {
       cashRs: Number(paper.cashRs) || 0,
@@ -220,5 +235,6 @@ module.exports = {
   publicLab,
   testedRows,
   planRows,
+  backfillStats,
   todayIst,
 };
