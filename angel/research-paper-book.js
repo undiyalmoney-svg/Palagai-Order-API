@@ -24,6 +24,13 @@ function hasStrategy(paper, strategyId) {
   return (paper.positions || []).some((p) => p.strategyId === id);
 }
 
+function alreadyTested(paper, strategyId) {
+  const id = String(strategyId || '');
+  if (!id) return false;
+  if (hasStrategy(paper, id)) return true;
+  return (paper.fills || []).some((f) => f.strategyId === id && f.side === 'SELL');
+}
+
 function buyLeg(paper, leg, extra = {}, now) {
   const symbol = String(leg.symbol || '')
     .toUpperCase()
@@ -79,7 +86,7 @@ function buyLeg(paper, leg, extra = {}, now) {
 
 function applyIntent(paper, intent, now) {
   if (!intent) return paper;
-  if (hasStrategy(paper, intent.strategyId)) return paper;
+  if (alreadyTested(paper, intent.strategyId)) return paper;
   if ((paper.positions || []).length >= MAX_OPEN) return paper;
   if (intent.action === 'buy') {
     return buyLeg(
@@ -149,7 +156,7 @@ function closeGroup(paper, group, quotes, stats, now, reason) {
       symbol: p.symbol,
       qty: p.qty,
       px,
-      kind: 'option',
+      kind: p.kind || 'option',
       realizedRs: round2(g),
       chargesRs: 0,
       note: `Paper sold ${p.qty} ${p.symbol} @ ${px} · ${reason}`,
@@ -185,14 +192,30 @@ function closeGroup(paper, group, quotes, stats, now, reason) {
   };
 }
 
+function unsoundOption(p) {
+  if ((p.kind || 'option') !== 'option') return false;
+  const strike = Number(p.strike);
+  const avg = Number(p.avg);
+  return strike > 0 && avg >= strike;
+}
+
 function closeExpired(paper, quotes, stats, now = new Date()) {
   let next = paper;
   let nextStats = { ...stats };
   const groups = groupByStrategy(next.positions);
   for (const group of groups.values()) {
+    const bad = group.some(unsoundOption);
     const opened = Math.min(...group.map((p) => Date.parse(p.openedAt || 0) || 0));
-    if (!opened || now.getTime() - opened < HORIZON_MS) continue;
-    const closed = closeGroup(next, group, quotes, nextStats, now, '1h paper close');
+    const aged = opened && now.getTime() - opened >= HORIZON_MS;
+    if (!bad && !aged) continue;
+    const closed = closeGroup(
+      next,
+      group,
+      quotes,
+      nextStats,
+      now,
+      bad ? 'bad option quote' : '1h paper close',
+    );
     next = closed.paper;
     nextStats = closed.stats;
   }
@@ -244,6 +267,7 @@ module.exports = {
   MAX_OPEN,
   emptyPaper,
   hasStrategy,
+  alreadyTested,
   applyIntent,
   closeExpired,
   closeGroup,

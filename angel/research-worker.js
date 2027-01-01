@@ -102,11 +102,12 @@ async function fetchCandles(account, market, now = new Date()) {
 
 function openPass(paper, lab, tapeIdeas, now) {
   let next = paper;
-  const intents = [
-    ...(lab.pass || []).map((idea) => paperIntentFromIdea(idea)),
-    ...(tapeIdeas || []).map((idea) => paperIntentFromTape(idea)),
-  ].filter(Boolean);
-  for (const intent of intents) {
+  const labIntents = (lab.pass || []).map((idea) => paperIntentFromIdea(idea)).filter(Boolean);
+  const tapeIntents = (tapeIdeas || [])
+    .map((idea) => paperIntentFromTape(idea))
+    .filter(Boolean)
+    .slice(0, 2);
+  for (const intent of [...labIntents, ...tapeIntents]) {
     next = book.applyIntent(next, intent, now);
   }
   return next;
@@ -147,7 +148,6 @@ async function tick() {
     const closed = book.closeExpired(state.paper, quotes, state.stats || {}, now);
     const paper = openPass(closed.paper, lab, tape.ideas, now);
     const mtm = book.markToMarket(paper, quotes);
-    const wins = (lab.pass?.length || 0) + (tape.ideas || []).filter((i) => i.id !== 'stand-down').length;
     state.snapshot = snapshot;
     state.lab = lab;
     state.paper = paper;
@@ -157,9 +157,13 @@ async function tick() {
     state.lastError = null;
     state.sessionOk = true;
     const kinds = [...new Set((paper.positions || []).map((p) => p.kind || p.strategyKind).filter(Boolean))];
-    state.lastMessage = `${lab.marketMove?.text || 'Tape read.'} Paper-tested stocks, options and straddles${
-      kinds.length ? ` (${kinds.join(', ')})` : ''
-    }. ${mtm.profitRs >= 0 ? 'Paper net' : 'Paper loss'} ₹${mtm.profitRs}. Chrome can close — this droplet keeps going. Not a guaranteed live profit.`;
+    const chop = lab.marketMove?.side === 'chop' && !(lab.pass || []).length;
+    const action = chop
+      ? 'Standing down — chop, and charges eat the straddles'
+      : `Paper-tested stocks, options and straddles${kinds.length ? ` (${kinds.join(', ')})` : ''}`;
+    state.lastMessage = `${lab.marketMove?.text || 'Tape read.'} ${action}. ${
+      mtm.profitRs >= 0 ? 'Paper net' : 'Paper loss'
+    } ₹${mtm.profitRs}. Chrome can close — this droplet keeps going. Not a guaranteed live profit.`;
     researchStore.save(state);
   } catch (err) {
     const next = researchStore.load();
