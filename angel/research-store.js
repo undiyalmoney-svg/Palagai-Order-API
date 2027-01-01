@@ -114,6 +114,42 @@ function save(state) {
   fs.renameSync(tmp, file);
 }
 
+function testedRows(stats) {
+  return Object.entries(stats || {})
+    .filter(([, row]) => row && Number(row.trades) > 0)
+    .map(([id, row]) => ({
+      id,
+      title: String(row.title || id.split('-')[0] || id),
+      kind: String(row.kind || ''),
+      trades: Number(row.trades) || 0,
+      wins: Number(row.wins) || 0,
+      losses: Number(row.losses) || 0,
+      netRs: Number(row.netRs) || 0,
+      chargesRs: Number(row.chargesRs) || 0,
+    }))
+    .sort((a, b) => b.netRs - a.netRs);
+}
+
+function planRows(lab, stats, paper) {
+  const seen = new Set(Object.keys(stats || {}));
+  for (const p of paper?.positions || []) {
+    const id = String(p.strategyId || '').trim();
+    if (id) seen.add(id);
+  }
+  return (lab?.ranked || [])
+    .filter((row) => row && row.id && !seen.has(row.id) && row.chargesEat !== true && row.long !== false)
+    .slice(0, 12)
+    .map((row) => ({
+      id: row.id,
+      title: row.title,
+      kind: row.kind,
+      expectedNetRs: row.expectedNetRs ?? null,
+      chargesRs: row.chargesRs ?? null,
+      hourMovePct: row.hourMovePct ?? null,
+      hourSide: row.hourSide || '',
+    }));
+}
+
 function publicLab(state) {
   const lab = state.lab || { ranked: [], pass: [], best: null, marketMove: null, disclaimer: '' };
   const stats = state.stats || {};
@@ -155,6 +191,8 @@ function publicView(state) {
     lastError: state.lastError || null,
     lastMessage: state.lastMessage || null,
     strategy: state.strategy || null,
+    tested: testedRows(state.stats),
+    plans: planRows(state.lab, state.stats, paper),
     accountId: state.accountId || 'mine',
     paper: {
       cashRs: Number(paper.cashRs) || 0,
@@ -180,5 +218,7 @@ module.exports = {
   save,
   publicView,
   publicLab,
+  testedRows,
+  planRows,
   todayIst,
 };
