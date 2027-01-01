@@ -368,6 +368,8 @@ function applyEmptyTape(next, tokens, result, now) {
     hours: result.hours,
     stats: result.stats,
     strategy: result.strategy,
+    finding: result.finding || null,
+    tape: { setups: result.tape?.setups || [], events: result.tape?.events || 0, names: result.tape?.names || [] },
     tokens: Object.fromEntries(tokens.map((t) => [t.symbol, t.token])),
     message: messageOf(result),
   };
