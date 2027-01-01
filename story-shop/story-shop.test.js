@@ -8,6 +8,7 @@ const path = require('path');
 const http = require('http');
 const express = require('express');
 const { validateBook } = require('./validate');
+const { parsePreview, pagesOf, seedPages } = require('./preview');
 const store = require('./store');
 const { payStatus, createOrder } = require('./razorpay');
 const { createStoryShopRouter } = require('./routes');
@@ -86,6 +87,23 @@ test('catalog stores files on disk, not inside the JSON row', () => {
   assert.equal(store.listPublic()[0].description.includes('night sky'), true);
 });
 
+test('preview is the first five pages, split on ---', () => {
+  const pages = parsePreview({
+    preview: 'Page one has enough letters to pass the forty-character rule for a short.\n---\nPage two also has enough letters to stand as the next leaf of the story.',
+  });
+  assert.equal(pages.length, 2);
+  assert.match(pages[0], /Page one/);
+});
+
+test('The Brass Lamp seed is a five-page short', () => {
+  const pages = seedPages('the-brass-lamp');
+  assert.equal(pages.length, 5);
+  assert.match(pages[0], /Mylapore/);
+  assert.match(pages[4], /preview goes/);
+  assert.equal(pagesOf({ slug: 'the-brass-lamp' }).length, 5);
+  assert.equal(pagesOf({ slug: 'the-brass-lamp', previewPages: ['Custom page with plenty of letters to keep as the stored preview.'] }).length, 1);
+});
+
 test('unpublished stories stay off the public shelf', () => {
   process.env.STORY_SHOP_DIR = tmpRoot();
   store.createBook(
@@ -140,6 +158,28 @@ test('admin create and public list over HTTP, pay endpoint is ready-but-off', as
   const listed = await fetch(`http://127.0.0.1:${port}/shop/books`).then((r) => r.json());
   assert.equal(listed.books.length, 1);
   assert.equal(listed.pay.ready, false);
+  const lampForm = new FormData();
+  lampForm.set('title', 'The Brass Lamp');
+  lampForm.set(
+    'description',
+    'Meera finds a small brass lamp in a Mylapore window and tells it one true thing every night.',
+  );
+  lampForm.set('priceRs', '99');
+  lampForm.set('published', 'true');
+  lampForm.set('cover', new Blob([PNG], { type: 'image/png' }), 'cover.png');
+  lampForm.set('pdf', new Blob([PDF], { type: 'application/pdf' }), 'story.pdf');
+  const lamp = await fetch(`http://127.0.0.1:${port}/shop/admin/books`, {
+    method: 'POST',
+    body: lampForm,
+  }).then((r) => r.json());
+  assert.equal(lamp.status, 'ok');
+  assert.equal(lamp.book.previewPages.length, 5);
+  const preview = await fetch(`http://127.0.0.1:${port}/shop/books/the-brass-lamp`).then((r) => r.json());
+  assert.equal(preview.status, 'ok');
+  assert.equal(preview.pages.length, 5);
+  assert.match(preview.pages[0], /Mylapore/);
+  const missingStory = await fetch(`http://127.0.0.1:${port}/shop/books/no-such-story`);
+  assert.equal(missingStory.status, 404);
   const missing = await fetch(`http://127.0.0.1:${port}/shop/admin/books`, {
     method: 'POST',
     body: (() => {

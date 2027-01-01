@@ -54,6 +54,16 @@ function createStoryShopRouter(opts = {}) {
     res.sendFile(file);
   });
 
+  router.get('/books/:id', (req, res) => {
+    const book = catalog.byId(req.params.id) || catalog.bySlug(req.params.id);
+    if (!book || !book.published) {
+      res.status(404).json({ status: 'error', message: 'Story not found.' });
+      return;
+    }
+    const detail = catalog.publicDetail ? catalog.publicDetail(book) : catalog.publicBook(book);
+    res.json({ status: 'ok', book: detail, pages: detail.pages || [], pay: pay.payStatus() });
+  });
+
   router.get('/pay', (_req, res) => {
     res.json({ status: 'ok', pay: pay.payStatus() });
   });

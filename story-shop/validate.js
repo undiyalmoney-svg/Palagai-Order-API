@@ -1,5 +1,7 @@
 'use strict';
 
+const { parsePreview } = require('./preview');
+
 const COVER_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const COVER_EXT = {
   'image/jpeg': 'jpg',
@@ -65,6 +67,13 @@ function validateBook(input, files = {}, opts = {}) {
     if (!pdf?.buffer?.length) why.push('Story PDF is required.');
     else if (!isPdf(pdf)) why.push('Story file must be a PDF.');
   }
+  const previewPages = parsePreview(input);
+  if (previewPages.some((p) => p.length < 40)) {
+    why.push('Each preview page needs at least 40 characters.');
+  }
+  if (previewPages.length > 5) {
+    why.push('Preview is the first 5 pages only.');
+  }
   return {
     ok: why.length === 0,
     why,
@@ -73,6 +82,7 @@ function validateBook(input, files = {}, opts = {}) {
     priceRs,
     published: String(input.published) === 'true' || input.published === true,
     slug: slugify(title),
+    previewPages,
   };
 }
 
