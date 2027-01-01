@@ -254,9 +254,18 @@ def signal(bars: list[dict], i: int, entry: str, spec: dict | None = None) -> st
         if (b["h"] - max(b["o"], b["c"])) >= 0.66 * b["range"]:
             return "sell"
     elif e == "marubozu" and b["range"] > 0:
+        after = spec.get("entry_after_hm")
+        if after is not None and b["hm"] < int(after):
+            return None
         body_pct = float(spec.get("body_pct") or 0.85)
-        if b["body"] >= body_pct * b["range"]:
-            return "buy" if b["bull"] else "sell"
+        if b["body"] < body_pct * b["range"]:
+            return None
+        max_wick = spec.get("max_wick")
+        if max_wick is not None:
+            wick = b["range"] - b["body"]
+            if wick > float(max_wick) * b["range"]:
+                return None
+        return "buy" if b["bull"] else "sell"
     elif e == "liq_sweep" and i >= 8:
         sh, slv = b["swing_h"], b["swing_l"]
         if b["h"] > sh and b["c"] < sh and b["bear"]:
@@ -440,6 +449,33 @@ def signal(bars: list[dict], i: int, entry: str, spec: dict | None = None) -> st
         if prev_exp and expand and b["bull"] and p["bull"]:
             return "buy"
         if prev_exp and expand and b["bear"] and p["bear"]:
+            return "sell"
+    elif e == "gap_fill" and b.get("gap_pct") is not None and b.get("pdc") and b["hm"] >= 9 * 60 + 30:
+        if b["gap_pct"] >= 0.3 and b["c"] < b["day_open"] and b["bear"]:
+            return "sell"
+        if b["gap_pct"] <= -0.3 and b["c"] > b["day_open"] and b["bull"]:
+            return "buy"
+    elif e == "ib_fade" and b["or30_h"] and b["hm"] >= 10 * 60 + 15 and b["vwap"]:
+        if b["h"] >= b["or30_h"] and b["c"] < b["or30_h"] and b["c"] < b["vwap"] and b["bear"]:
+            return "sell"
+        if b["or30_l"] and b["l"] <= b["or30_l"] and b["c"] > b["or30_l"] and b["c"] > b["vwap"] and b["bull"]:
+            return "buy"
+    elif e == "failed_orb" and b["or15_h"] and b["hm"] >= 9 * 60 + 45:
+        if p and p["c"] > p["or15_h"] and b["c"] < b["or15_h"] and b["bear"]:
+            return "sell"
+        if p and b["or15_l"] and p["c"] < p["or15_l"] and b["c"] > b["or15_l"] and b["bull"]:
+            return "buy"
+    elif e == "stall_run" and i >= 3:
+        prev3 = bars[i - 3 : i]
+        if all(x["bull"] for x in prev3) and b["bear"] and b["c"] < prev3[-1]["o"]:
+            return "sell"
+        if all(x["bear"] for x in prev3) and b["bull"] and b["c"] > prev3[-1]["o"]:
+            return "buy"
+    elif e == "vwap_hold" and b["vwap"] and i >= 3:
+        window = bars[i - 3 : i + 1]
+        if all(x.get("vwap") and x["l"] <= x["vwap"] <= x["h"] for x in window) and b["bull"] and b["c"] > b["vwap"]:
+            return "buy"
+        if all(x.get("vwap") and x["l"] <= x["vwap"] <= x["h"] for x in window) and b["bear"] and b["c"] < b["vwap"]:
             return "sell"
     return None
 
