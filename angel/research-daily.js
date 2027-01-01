@@ -531,6 +531,7 @@ function auditLossCalc(candlesByUnder, pack) {
 }
 
 const TENK_RS = 10_000;
+const TENK_MIN_IMPULSE = 2.4;
 
 function playTenK(candlesByUnder) {
   const candidates = [];
@@ -539,8 +540,10 @@ function playTenK(candlesByUnder) {
     if (bars.length < tape.LOOK + 4) continue;
     for (let i = tape.LOOK; i < bars.length - 2; i++) {
       const ev = tape.tagBar(bars, i);
-      if (!ev || ev.side !== 'sell' || ev.type !== 'trap-buyers') continue;
-      const fill = tape.takeTrade(bars, i, 'sell', 'opposite', { exitAt: 'open' });
+      if (!ev || ev.side !== 'buy' || ev.type !== 'buyer-entry') continue;
+      const meta = metricsAt(bars, i);
+      if (meta.impulseX < TENK_MIN_IMPULSE) continue;
+      const fill = tape.takeTrade(bars, i, 'buy', 'opposite', { exitAt: 'open' });
       if (!fill || !(fill.exit > 0)) continue;
       const start = i + 1;
       const exitI = start + fill.bars;
@@ -552,7 +555,7 @@ function playTenK(candlesByUnder) {
         tEnter,
         tExit,
         date,
-        side: 'sell',
+        side: 'buy',
         entry: fill.entry,
         exit: fill.exit,
         hold: fill.bars,
@@ -615,13 +618,14 @@ function playTenK(candlesByUnder) {
     avgDayRs: dayRows.length ? round2(netRs / dayRows.length) : 0,
     dayRows,
     fills: taken.slice(0, 80),
-    text: `₹10,000 book: after buyers got trapped, sell, exit at the opposite open, after MIS equity charges. ${names.join(', ') || 'no names'}. ${greenDays} of ${dayRows.length} days green · avg ₹${dayRows.length ? round2(netRs / dayRows.length) : 0}/day · net ₹${netRs} · end ₹${cash}. ₹250/day is not the gate. One stock at a time. Not a guaranteed live profit.`,
+    text: `₹10,000 book: after buyers entered on a strong impulse (≥${TENK_MIN_IMPULSE}×), buy, exit at the opposite open, after MIS equity charges. ${names.join(', ') || 'no names'}. ${greenDays} of ${dayRows.length} days green · avg ₹${dayRows.length ? round2(netRs / dayRows.length) : 0}/day · ${taken.length ? round2(taken.length / dayRows.length) : 0} fills/day · net ₹${netRs} · end ₹${cash}. One stock at a time. Not a guaranteed live profit.`,
   };
 }
 
 module.exports = {
   SLICES,
   TENK_RS,
+  TENK_MIN_IMPULSE,
   istParts,
   collectSymbol,
   collectAll,
