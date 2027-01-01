@@ -63,6 +63,27 @@ test('replayAll learns a sleeve from several names', () => {
   assert.match(hist.messageOf(result), /Not a guaranteed live profit/i);
 });
 
+test('history check agrees when the identified stock sleeve paid on 5m candles', () => {
+  const up = [...hourBars(1500, 1530), ...hourBars(1530, 1560), ...hourBars(1560, 1590)];
+  const result = hist.replayAll({ RELIANCE: up, TCS: up });
+  const check = hist.checkIdentified({ kind: 'stock', label: 'NSE stock longs' }, result);
+  assert.equal(check.agree, true);
+  assert.equal(check.kind, 'stock');
+  assert.ok(check.netRs > 0, JSON.stringify(check));
+  assert.match(check.text, /History check/i);
+  assert.match(check.text, /agree/i);
+});
+
+test('history check disagrees when the identified stock sleeve lost on 5m candles', () => {
+  const down = [...hourBars(1500, 1530), ...hourBars(1530, 1500), ...hourBars(1500, 1470)];
+  const result = hist.replayAll({ INFY: down });
+  const check = hist.checkIdentified({ kind: 'stock', label: 'NSE stock longs' }, result);
+  assert.equal(check.kind, 'stock');
+  assert.equal(check.agree, false);
+  assert.ok(check.netRs <= 0, JSON.stringify(check));
+  assert.match(check.text, /do not agree/i);
+});
+
 test('public view overlays hist tests when the tape is empty', () => {
   const state = store.empty();
   state.stats = {

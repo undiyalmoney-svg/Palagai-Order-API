@@ -10,6 +10,7 @@ const express = require('express');
 
 const tmp = path.join(os.tmpdir(), `angel-research-${process.pid}.json`);
 process.env.ANGEL_RESEARCH_STATE = tmp;
+process.env.ANGEL_RESEARCH_HIST_DELAY = '0';
 try {
   fs.unlinkSync(tmp);
 } catch {
@@ -353,6 +354,54 @@ function hourBars(start, end, n = 12) {
   }
   return out;
 }
+
+test('identified stock sleeve is checked against 5m history even when quotes remain', async () => {
+  process.env.ANGEL_RESEARCH_HIST_DELAY = '0';
+  const empty = store.empty(store.todayIst());
+  empty.stats = {
+    'EICHERMOT-stock-CE': { trades: 9, wins: 9, losses: 0, netRs: 167.55, kind: 'stock', title: 'EICHERMOT EQ' },
+  };
+  store.save(empty);
+  hist.resetClock();
+  const up = [...hourBars(1400, 1430), ...hourBars(1430, 1460), ...hourBars(1460, 1490)];
+  worker.setAccountLookup(() => ({ jwtToken: 't', apiKey: 'k' }));
+  worker.setClient({
+    searchScrip: async (_acc, _ex, name) => [{ tradingsymbol: name, symboltoken: '2885' }],
+    getCandleData: async () => up,
+  });
+  worker.setRunResearch(async () => ({
+    paperOnly: true,
+    liveTrading: false,
+    connected: true,
+    needTotp: false,
+    fills: [],
+    closed: [],
+    open: [],
+    notes: [],
+    summary: { fillCount: 0, closedCount: 0, openCount: 0, wins: 0, losses: 0, winPct: 0, realizedRs: 0, unrealisedRs: 0, netRs: 0 },
+    market: {
+      nse: [{ symbol: 'EICHERMOT', last: 7100, changePct: 0.1, token: '910' }],
+      bse: [],
+      commodities: [],
+      options: [],
+      straddles: [],
+      strangles: [],
+      indices: [],
+    },
+  }));
+  try {
+    worker.arm({ accountId: 'mine' });
+    await worker.tick();
+    const st = worker.status();
+    assert.equal(st.strategy?.confirmed?.kind, 'stock');
+    assert.equal(st.strategy?.histCheck?.agree, true, JSON.stringify(st.strategy?.histCheck));
+    assert.match(st.lastMessage || '', /History check/i);
+    assert.match(st.lastMessage || '', /agree/i);
+    assert.equal(st.histActive, false);
+  } finally {
+    worker.halt();
+  }
+});
 
 test('empty tape replays 5m candles into a sleeve and does not sit dump', async () => {
   process.env.ANGEL_RESEARCH_HIST_DELAY = '0';

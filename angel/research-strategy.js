@@ -150,4 +150,5 @@ module.exports = {
   learnLesson,
   learnHuntStrategy: (lab, mtm, now) => learnLesson({}, { positions: [] }, lab, now),
   describeStrategy,
+  sleevesFromStats,
 };
