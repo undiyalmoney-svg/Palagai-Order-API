@@ -10,6 +10,7 @@ const { hourStats, paperQtyForStock, barsFromAngel } = require('./research-lab')
 const { optionRoundTripCharges, twoLegRoundTripCharges } = require('./option-charges');
 const { learnLesson, sleevesFromStats } = require('./research-strategy');
 const tape = require('./research-tape');
+const daily = require('./research-daily');
 
 const UNIVERSE = [
   'RELIANCE',
@@ -68,7 +69,7 @@ const TOKEN_FALLBACK = {
   NESTLEIND: '17963',
 };
 
-const HIST_DAYS = 10;
+const HIST_DAYS = 20;
 const HIST_EVERY_MS = 30 * 60 * 1000;
 const HORIZON_BARS = 12;
 function delayMs() {
@@ -175,30 +176,34 @@ function replayAll(candlesByUnder) {
   }
   const tapeRun = tape.replayAll(candlesByUnder);
   const finding = tape.bestSetup(tapeRun.setups);
+  const makerPack = daily.pickMaker(daily.collectAll(candlesByUnder));
   const strategy = learnLesson(stats, { positions: [] }, { marketMove: { side: 'hist' }, pass: [] }, new Date());
-  if (finding) {
-    strategy.tapeFinding = finding;
-    if (finding.netRs > 0 && finding.trades >= 8 && finding.winPct >= 50) {
-      strategy.rule = finding.text;
+  if (finding) strategy.tapeFinding = finding;
+  if (makerPack.maker) {
+    strategy.dailyMaker = makerPack.maker;
+    strategy.tapeFinding = { ...(strategy.tapeFinding || {}), dailyMaker: makerPack.maker };
+    if (makerPack.maker.netRs > 0 && makerPack.maker.greenPct >= 60 && makerPack.maker.days >= 3) {
+      strategy.rule = makerPack.maker.text;
       strategy.confirmed = {
-        kind: finding.side,
-        label: finding.label === 'buyer-side' ? 'buyer-side entries' : 'seller-side entries',
-        netRs: finding.netRs,
-        wins: finding.wins,
-        trades: finding.trades,
-        bestName: `${finding.setup} · exit ${finding.exit}`,
+        kind: (makerPack.locked?.id || '').startsWith('buy') ? 'buy' : 'sell',
+        label: makerPack.maker.label,
+        netRs: makerPack.maker.netRs,
+        wins: makerPack.maker.wins,
+        trades: makerPack.maker.trades,
+        bestName: `${makerPack.maker.greenDays}/${makerPack.maker.days} green days`,
       };
     }
   }
-  return { stats, hours, names, strategy, finding, tape: tapeRun };
+  return { stats, hours, names, strategy, finding, tape: tapeRun, maker: makerPack };
 }
 
 function messageOf(result) {
   const n = (result.names || []).length;
   const h = Number(result.hours) || 0;
-  const finding = result.finding?.text ? ` ${result.finding.text}` : '';
+  const finding = result.maker?.maker?.text || result.finding?.text || '';
+  const extra = finding ? ` ${finding}` : '';
   const rule = result.strategy?.rule || 'No sleeve confirmed from 5m candles yet.';
-  return `From last sessions of 5-minute candles (${n} names, ${h} hour windows). Holiday tape empty — not sitting dump.${finding} ${rule}`;
+  return `From last sessions of 5-minute candles (${n} names, ${h} hour windows). Holiday tape empty — not sitting dump.${extra} ${rule}`;
 }
 
 function checkIdentified(confirmed, histResult) {
@@ -369,6 +374,7 @@ function applyEmptyTape(next, tokens, result, now) {
     stats: result.stats,
     strategy: result.strategy,
     finding: result.finding || null,
+    maker: slimMaker(result.maker),
     tape: { setups: result.tape?.setups || [], events: result.tape?.events || 0, names: result.tape?.names || [] },
     tokens: Object.fromEntries(tokens.map((t) => [t.symbol, t.token])),
     message: messageOf(result),
@@ -378,9 +384,35 @@ function applyEmptyTape(next, tokens, result, now) {
   return next;
 }
 
+function slimMaker(pack) {
+  if (!pack) return null;
+  return {
+    locked: pack.locked || null,
+    maker: pack.maker || null,
+    slices: (pack.slices || []).slice(0, 8),
+    setups: (pack.setups || []).slice(0, 8),
+  };
+}
+
+function applyMaker(next, pack) {
+  const maker = pack?.maker;
+  if (!maker || !next.strategy) return next;
+  next.strategy = {
+    ...next.strategy,
+    dailyMaker: maker,
+    tapeFinding: { ...(next.strategy.tapeFinding || {}), dailyMaker: maker },
+  };
+  const live = String(next.lastMessage || '');
+  if (maker.text && !/Daily profit maker:|Daily scan:/i.test(live)) {
+    next.lastMessage = `${live} ${maker.text}`.trim();
+  }
+  return next;
+}
+
 function applyIdentifiedCheck(next, tokens, result, now) {
   const check = checkIdentified(next.strategy?.confirmed, result);
   const finding = result.finding || null;
+  const makerPack = slimMaker(result.maker);
   next.hist = {
     ...(next.hist || {}),
     active: false,
@@ -391,9 +423,10 @@ function applyIdentifiedCheck(next, tokens, result, now) {
     strategy: result.strategy,
     check,
     finding,
-    tape: result.tape || null,
+    maker: makerPack,
+    tape: { setups: result.tape?.setups || [], events: result.tape?.events || 0, names: result.tape?.names || [] },
     tokens: Object.fromEntries(tokens.map((t) => [t.symbol, t.token])),
-    message: [check?.text, finding?.text].filter(Boolean).join(' '),
+    message: [check?.text, makerPack?.maker?.text || finding?.text].filter(Boolean).join(' '),
   };
   if (check) attachCheck(next, check);
   if (finding && next.strategy) {
@@ -403,7 +436,7 @@ function applyIdentifiedCheck(next, tokens, result, now) {
       next.lastMessage = `${live} ${finding.text}`.trim();
     }
   }
-  return next;
+  return applyMaker(next, makerPack);
 }
 
 async function runHistory({ account, api, state, market, now = new Date() } = {}) {
@@ -424,6 +457,7 @@ async function runHistory({ account, api, state, market, now = new Date() } = {}
       if (next.hist.finding && next.strategy) {
         next.strategy = { ...next.strategy, tapeFinding: next.hist.finding };
       }
+      if (next.hist.maker) applyMaker(next, next.hist.maker);
       if (next.hist) next.hist = { ...next.hist, active: false };
     }
     return next;

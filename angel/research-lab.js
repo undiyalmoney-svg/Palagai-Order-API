@@ -17,6 +17,25 @@ function clamp(n, lo = 0, hi = 100) {
   return Math.max(lo, Math.min(hi, n));
 }
 
+function timeMs(raw) {
+  if (raw == null || raw === '') return 0;
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    if (raw > 1e12) return raw;
+    if (raw > 1e9) return raw * 1000;
+    return 0;
+  }
+  const s = String(raw).trim();
+  const n = Number(s);
+  if (n > 1e9) return n > 1e12 ? n : n * 1000;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s) && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(s)) {
+    const iso = s.includes('T') ? s : s.replace(' ', 'T');
+    const d = Date.parse(/^\d{4}-\d{2}-\d{2}T/.test(iso) ? `${iso}+05:30` : `${iso}T00:00:00+05:30`);
+    if (Number.isFinite(d)) return d;
+  }
+  const d = Date.parse(s);
+  return Number.isFinite(d) ? d : 0;
+}
+
 function barsFromAngel(rows) {
   return (rows || [])
     .map((row) => {
@@ -25,7 +44,9 @@ function barsFromAngel(rows) {
       const l = Number(Array.isArray(row) ? row[3] : row.low);
       const c = Number(Array.isArray(row) ? row[4] : row.close);
       if (!(o > 0 && c > 0 && h > 0 && l > 0)) return null;
-      return { o, h, l, c, range: h - l };
+      const t = timeMs(Array.isArray(row) ? row[0] : row.time || row.timestamp);
+      const v = Number(Array.isArray(row) ? row[5] : row.volume);
+      return { o, h, l, c, range: h - l, t, v: v > 0 ? v : 0 };
     })
     .filter(Boolean);
 }
@@ -298,6 +319,7 @@ function paperIntentFromIdea(row) {
 module.exports = {
   HORIZON_MIN,
   barsFromAngel,
+  timeMs,
   hourStats,
   fallbackHour,
   rankLab,

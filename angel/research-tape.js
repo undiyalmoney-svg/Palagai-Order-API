@@ -189,6 +189,7 @@ function bestSetup(statsOrSetups) {
 module.exports = {
   SETUPS,
   EXITS,
+  LOOK,
   tagBar,
   takeTrade,
   replaySymbol,
