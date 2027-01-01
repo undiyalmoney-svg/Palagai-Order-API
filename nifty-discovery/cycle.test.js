@@ -16,7 +16,7 @@ test('discovery engine source never places Angel orders', () => {
 });
 
 test('python unit tests cover 100 unique fingerprints', () => {
-  const r = spawnSync('python3', ['-m', 'unittest', 'test_engine', 'test_option_exec', 'test_phase4'], {
+  const r = spawnSync('python3', ['-m', 'unittest', 'test_engine', 'test_option_exec', 'test_phase4', 'test_phase5'], {
     cwd: __dirname,
     encoding: 'utf8',
   });

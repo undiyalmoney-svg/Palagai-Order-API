@@ -527,6 +527,78 @@ def signal(bars: list[dict], i: int, entry: str, spec: dict | None = None) -> st
             return "sell"
         if b["bees_z"] <= -1.4 and b["bull"]:
             return "buy"
+    elif e == "vwap_reclaim" and b.get("vwap") and i >= 4:
+        prev = bars[i - 4 : i]
+        if all(x.get("vwap") and x["h"] < x["vwap"] for x in prev) and b["c"] > b["vwap"] and b["bull"]:
+            return "buy"
+        if all(x.get("vwap") and x["l"] > x["vwap"] for x in prev) and b["c"] < b["vwap"] and b["bear"]:
+            return "sell"
+    elif e == "pd_sweep_displace" and p and b.get("pdh") and b.get("pdl"):
+        vw = b.get("vwap")
+        if p["h"] > p["pdh"] and p["c"] < p["pdh"] and vw and b["c"] < vw and b["bear"]:
+            return "sell"
+        if p["l"] < p["pdl"] and p["c"] > p["pdl"] and vw and b["c"] > vw and b["bull"]:
+            return "buy"
+    elif e == "ema_stack_pb" and b.get("ema9") and b.get("ema21") and b.get("ema50") and p:
+        stacked_up = b["ema9"] > b["ema21"] > b["ema50"]
+        stacked_dn = b["ema9"] < b["ema21"] < b["ema50"]
+        if stacked_up and p["l"] > p["ema21"] and b["l"] <= b["ema21"] and b["c"] > b["ema9"] and b["bull"]:
+            return "buy"
+        if stacked_dn and p["h"] < p["ema21"] and b["h"] >= b["ema21"] and b["c"] < b["ema9"] and b["bear"]:
+            return "sell"
+    elif e == "gap_hold" and b.get("gap_pct") is not None and b.get("pdc") and b["hm"] >= 9 * 60 + 45:
+        if b["gap_pct"] >= 0.25 and b["c"] > b["pdc"] and b["bull"] and expand:
+            return "buy"
+        if b["gap_pct"] <= -0.25 and b["c"] < b["pdc"] and b["bear"] and expand:
+            return "sell"
+    elif e == "open_atr_fade" and b.get("day_open") and atr and b["hm"] >= 10 * 60:
+        dist = b["c"] - b["day_open"]
+        if dist >= 1.5 * atr and b["bear"]:
+            return "sell"
+        if dist <= -1.5 * atr and b["bull"]:
+            return "buy"
+    elif e == "range_fail" and i >= 13 and p:
+        hi = max(x["h"] for x in bars[i - 12 : i - 1])
+        lo = min(x["l"] for x in bars[i - 12 : i - 1])
+        if p["c"] > hi and b["c"] < hi and b["bear"]:
+            return "sell"
+        if p["c"] < lo and b["c"] > lo and b["bull"]:
+            return "buy"
+    elif e == "bbw_nr_expand" and i >= 21 and b.get("bb_w") is not None and atr:
+        widths = [x["bb_w"] for x in bars[i - 20 : i] if x.get("bb_w") is not None]
+        if widths and b["bb_w"] <= min(widths) * 1.02 and b["range"] >= 1.6 * atr:
+            return "buy" if b["bull"] else "sell"
+    elif e == "mtf_align" and b.get("htf_up") is not None and b.get("vwap") and b.get("ema21"):
+        if b["htf_up"] and b["c"] > b["vwap"] and b["l"] <= b["ema21"] <= b["h"] and b["bull"]:
+            return "buy"
+        if (not b["htf_up"]) and b["c"] < b["vwap"] and b["l"] <= b["ema21"] <= b["h"] and b["bear"]:
+            return "sell"
+    elif e == "fut_price_vol" and b.get("fut_vol") and b.get("fut_vol_med") and b.get("fut_c") is not None:
+        if b["fut_vol"] < 1.8 * b["fut_vol_med"]:
+            return None
+        fut_up = b["fut_c"] > (b.get("fut_o") or b["fut_c"])
+        if expand and fut_up and b["bull"] and b["c"] > (b["ema21"] or 0):
+            return "buy"
+        if expand and (not fut_up) and b["bear"] and b["c"] < (b["ema21"] or 1e12):
+            return "sell"
+    elif e == "pivot_rej" and b.get("or30_h") and b.get("or30_l") and b["range"] > 0 and b["hm"] >= 10 * 60:
+        up_wick = b["h"] - max(b["o"], b["c"])
+        lo_wick = min(b["o"], b["c"]) - b["l"]
+        if b["h"] >= b["or30_h"] and up_wick >= 0.5 * b["range"] and b["c"] < b["or30_h"] and b["bear"]:
+            return "sell"
+        if b["l"] <= b["or30_l"] and lo_wick >= 0.5 * b["range"] and b["c"] > b["or30_l"] and b["bull"]:
+            return "buy"
+    elif e == "climax_reverse" and i >= 4 and atr:
+        prev4 = bars[i - 4 : i]
+        if all(x["bull"] and x.get("atr") and x["range"] >= 1.4 * x["atr"] for x in prev4) and b["bear"] and b["c"] < prev4[-1]["o"]:
+            return "sell"
+        if all(x["bear"] and x.get("atr") and x["range"] >= 1.4 * x["atr"] for x in prev4) and b["bull"] and b["c"] > prev4[-1]["o"]:
+            return "buy"
+    elif e == "regime_switch":
+        adx = b.get("adx") or 0
+        if adx >= 25:
+            return signal(bars, i, "ema_stack_pb", spec)
+        return signal(bars, i, "open_atr_fade", spec)
     return None
 
 
