@@ -184,6 +184,55 @@ function pdfPath(book) {
   return fs.existsSync(p) ? p : null;
 }
 
+function ordersFile() {
+  return path.join(rootDir(), 'orders.json');
+}
+
+function loadOrders() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(ordersFile(), 'utf8'));
+    return Array.isArray(raw?.orders) ? raw.orders : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveOrders(orders) {
+  fs.mkdirSync(rootDir(), { recursive: true });
+  const tmp = `${ordersFile()}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify({ orders }, null, 2));
+  fs.renameSync(tmp, ordersFile());
+}
+
+function saveCheckout(order) {
+  const orders = loadOrders();
+  orders.push(order);
+  saveOrders(orders);
+  return order;
+}
+
+function markPaid({ razorpayOrderId, paymentId, downloadToken }) {
+  const orders = loadOrders();
+  const row = orders.find((o) => o.razorpayOrderId === razorpayOrderId);
+  if (!row) {
+    const err = new Error('Order not found.');
+    err.code = 'NOT_FOUND';
+    throw err;
+  }
+  row.status = 'paid';
+  row.paymentId = paymentId;
+  row.downloadToken = downloadToken;
+  row.paidAt = new Date().toISOString();
+  saveOrders(orders);
+  return row;
+}
+
+function byDownloadToken(token) {
+  const want = String(token || '').trim();
+  if (!want) return null;
+  return loadOrders().find((o) => o.downloadToken === want && o.status === 'paid') || null;
+}
+
 module.exports = {
   rootDir,
   load,
@@ -198,4 +247,7 @@ module.exports = {
   bySlug,
   coverPath,
   pdfPath,
+  saveCheckout,
+  markPaid,
+  byDownloadToken,
 };

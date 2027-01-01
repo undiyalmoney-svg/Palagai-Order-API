@@ -4,7 +4,7 @@ const express = require('express');
 const multer = require('multer');
 const siteAuth = require('../auth/auth.middleware');
 const store = require('./store');
-const { payStatus, createOrder } = require('./razorpay');
+const { payStatus, createOrder, verifyPayment, downloadToken } = require('./razorpay');
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -21,7 +21,14 @@ function filesOf(req) {
 
 function sendErr(res, err) {
   const code = err.code;
-  const status = code === 'NOT_FOUND' ? 404 : code === 'PAY_NOT_READY' || code === 'PAY_STUB' ? 503 : 400;
+  const status =
+    code === 'NOT_FOUND'
+      ? 404
+      : code === 'PAY_NOT_READY' || code === 'PAY_STUB'
+        ? 503
+        : code === 'PAY_UPSTREAM'
+          ? 502
+          : 400;
   res.status(status).json({
     status: 'error',
     code: code || 'SHOP',
@@ -33,7 +40,7 @@ function sendErr(res, err) {
 function createStoryShopRouter(opts = {}) {
   const { requireAdmin } = opts.auth || siteAuth;
   const catalog = opts.store || store;
-  const pay = opts.pay || { payStatus, createOrder };
+  const pay = opts.pay || { payStatus, createOrder, verifyPayment, downloadToken };
   const router = express.Router();
 
   router.get('/health', (_req, res) => {
@@ -58,18 +65,56 @@ function createStoryShopRouter(opts = {}) {
     res.json({ status: 'ok', pay: pay.payStatus() });
   });
 
-  router.post('/orders', (req, res) => {
+  router.post('/orders', async (req, res) => {
     try {
       const book = catalog.byId(String(req.body?.bookId || '')) || catalog.bySlug(String(req.body?.bookId || ''));
       if (!book || !book.published) {
         res.status(404).json({ status: 'error', message: 'Story not found.' });
         return;
       }
-      pay.createOrder(book);
-      res.json({ status: 'ok' });
+      const order = await pay.createOrder(book);
+      catalog.saveCheckout({
+        bookId: book.id,
+        razorpayOrderId: order.orderId,
+        amount: order.amount,
+        currency: order.currency,
+        status: 'created',
+        createdAt: new Date().toISOString(),
+      });
+      res.json({ status: 'ok', order, pay: pay.payStatus() });
     } catch (err) {
       sendErr(res, err);
     }
+  });
+
+  router.post('/orders/verify', (req, res) => {
+    try {
+      const verified = pay.verifyPayment(req.body || {});
+      const token = pay.downloadToken();
+      catalog.markPaid({
+        razorpayOrderId: verified.orderId,
+        paymentId: verified.paymentId,
+        downloadToken: token,
+      });
+      res.json({
+        status: 'ok',
+        downloadUrl: `/shop/download/${token}`,
+      });
+    } catch (err) {
+      sendErr(res, err);
+    }
+  });
+
+  router.get('/download/:token', (req, res) => {
+    const order = catalog.byDownloadToken(req.params.token);
+    const book = order ? catalog.byId(order.bookId) : null;
+    const file = book ? catalog.pdfPath(book) : null;
+    if (!file) {
+      res.status(404).json({ status: 'error', message: 'Download not found.' });
+      return;
+    }
+    const name = `${book.slug || 'story'}.pdf`;
+    res.download(file, name);
   });
 
   router.get('/admin/books', requireAdmin, (_req, res) => {
