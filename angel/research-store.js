@@ -218,6 +218,7 @@ function publicView(state) {
     tapeFinding: (strategy && strategy.tapeFinding) || state.hist?.finding || null,
     dailyMaker: (strategy && strategy.dailyMaker) || state.hist?.maker?.maker || null,
     lossLearner: (strategy && strategy.lossLearner) || state.hist?.maker?.learner || null,
+    lossCalc: (strategy && strategy.lossCalc) || state.hist?.maker?.calc || null,
     tested: testedRows(stats),
     plans,
     histActive: histOn,

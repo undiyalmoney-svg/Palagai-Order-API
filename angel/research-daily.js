@@ -76,12 +76,17 @@ function collectSymbol(symbol, candles) {
       const fill = tape.takeTrade(bars, i, ev.side, exitMode);
       if (!fill || !(fill.exit > 0)) continue;
       const qty = paperQtyForStock(fill.entry);
-      const gross = ev.side === 'buy' ? (fill.exit - fill.entry) * qty : (fill.entry - fill.exit) * qty;
+      const points = ev.side === 'buy' ? fill.exit - fill.entry : fill.entry - fill.exit;
+      const gross = points * qty;
       fills.push({
         symbol,
         side: ev.side,
         setup: ev.type,
         exit: exitMode,
+        entry: fill.entry,
+        exitPx: fill.exit,
+        qty,
+        points: round2(points),
         net: round2(gross),
         win: gross > 0,
         hold: fill.bars,
@@ -355,6 +360,161 @@ function learnFromLossDays(fills, pack) {
   };
 }
 
+function parseLocked(id) {
+  const m = /^(buy|sell)-(buyer-entry|seller-entry|trap-buyers|trap-sellers)-exit-(opposite|3bar)$/.exec(
+    String(id || ''),
+  );
+  if (!m) return null;
+  return { side: m[1], setup: m[2], exit: m[3] };
+}
+
+function walkLocked(candlesByUnder, spec, opts = {}) {
+  const out = [];
+  for (const [symbol, candles] of Object.entries(candlesByUnder || {})) {
+    const bars = barsFromAngel(candles);
+    if (bars.length < tape.LOOK + 4) continue;
+    let busyUntil = -1;
+    for (let i = tape.LOOK; i < bars.length - 2; i++) {
+      const ev = tape.tagBar(bars, i);
+      if (!ev || ev.side !== spec.side || ev.type !== spec.setup) continue;
+      if (opts.onePos && i <= busyUntil) continue;
+      const fill = tape.takeTrade(bars, i, ev.side, spec.exit, opts);
+      if (!fill || !(fill.exit > 0)) continue;
+      const start = i + 1;
+      const exitI = start + fill.bars;
+      const qty = opts.oneShare ? 1 : paperQtyForStock(fill.entry);
+      const points = ev.side === 'buy' ? fill.exit - fill.entry : fill.entry - fill.exit;
+      let mfe = 0;
+      for (let j = start; j <= exitI && bars[j]; j++) {
+        const fav = ev.side === 'sell' ? fill.entry - bars[j].l : bars[j].h - fill.entry;
+        if (fav > mfe) mfe = fav;
+      }
+      const date = istParts(bars[i]?.t)?.date || '';
+      out.push({
+        symbol,
+        date,
+        side: ev.side,
+        setup: ev.type,
+        exit: spec.exit,
+        net: round2(points * qty),
+        win: points * qty > 0,
+        points: round2(points),
+        mfe: round2(mfe),
+        gaveBack: points < 0 && mfe > 0,
+        hold: fill.bars,
+        qty,
+      });
+      busyUntil = exitI;
+    }
+  }
+  return out;
+}
+
+function slimMark(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    label: row.label,
+    days: row.days,
+    greenDays: row.greenDays,
+    redDays: row.redDays,
+    greenPct: row.greenPct,
+    trades: row.trades,
+    wins: row.wins,
+    winPct: row.winPct,
+    netRs: row.netRs,
+    avgDayRs: row.avgDayRs,
+    recovered: row.recovered,
+    recoveredDates: (row.recoveredDates || []).slice(0, 14),
+    gaveBackOnRed: row.gaveBackOnRed,
+    neverGreenOnRed: row.neverGreenOnRed,
+    dayRows: (row.dayRows || []).slice(0, 20),
+  };
+}
+
+function auditLossCalc(candlesByUnder, pack) {
+  const locked = pack?.locked;
+  const spec = parseLocked(locked?.id);
+  if (!spec) {
+    return {
+      missed: null,
+      marks: [],
+      text: 'Loss calc: no locked pair to recompute. Not a prediction. Not a guaranteed live profit.',
+    };
+  }
+  const markedFills = walkLocked(candlesByUnder, spec, spec.exit === '3bar' ? { maxHold: 2 } : {});
+  const hold20Fills = spec.exit === '3bar' ? walkLocked(candlesByUnder, spec, { maxHold: 3 }) : markedFills;
+  const onePosFills = walkLocked(candlesByUnder, spec, {
+    onePos: true,
+    ...(spec.exit === '3bar' ? { maxHold: 2 } : {}),
+  });
+  const oneShareFills = walkLocked(candlesByUnder, spec, {
+    oneShare: true,
+    ...(spec.exit === '3bar' ? { maxHold: 2 } : {}),
+  });
+  const markedDaily = dailyOf(markedFills);
+  const redMarked = new Set(redDatesOf(markedDaily));
+  const redFills = markedFills.filter((f) => redMarked.has(f.date));
+  const gaveBackOnRed = redFills.filter((f) => f.gaveBack).length;
+  const neverGreenOnRed = redFills.filter((f) => !(f.mfe > 0)).length;
+
+  function asMark(id, label, fills) {
+    const daily = dailyOf(fills);
+    const stillRed = new Set(redDatesOf(daily));
+    const recoveredDates = [...redMarked].filter((d) => !stillRed.has(d)).sort();
+    return {
+      id,
+      label,
+      ...daily,
+      recovered: recoveredDates.length,
+      recoveredDates,
+      gaveBackOnRed: id === 'marked' ? gaveBackOnRed : undefined,
+      neverGreenOnRed: id === 'marked' ? neverGreenOnRed : undefined,
+    };
+  }
+
+  const marks = [
+    asMark('marked', 'marked book: 15-minute close, stacked signals, ₹10,000 notional', markedFills),
+    asMark('hold20', '20-minute close — one extra 5m bar after 15 minutes', hold20Fills),
+    asMark('one-pos', 'one open trade at a time — overlapping signals were extra P&L', onePosFills),
+    asMark('one-share', '1 share each name, not ₹10,000 notional', oneShareFills),
+  ];
+  const hold20 = marks.find((m) => m.id === 'hold20');
+  const marked = marks.find((m) => m.id === 'marked');
+  const extraRed20 = Math.max(0, Number(hold20?.redDays || 0) - Number(marked?.redDays || 0));
+  const alts = marks.filter((m) => m.id !== 'marked');
+  const bestAlt = [...alts].sort(
+    (a, b) => Number(b.recovered) - Number(a.recovered) || Number(b.netRs) - Number(a.netRs),
+  )[0];
+  let missed = null;
+  if (extraRed20 > 0 && (!bestAlt || extraRed20 >= Number(bestAlt.recovered || 0))) {
+    missed = {
+      id: 'hold20',
+      label: '15 minutes was marked as 20 minutes (one extra 5m bar)',
+      recovered: extraRed20,
+      netRs: marked.netRs,
+      redDays: marked.redDays,
+      days: marked.days,
+    };
+  } else if (bestAlt && bestAlt.recovered > 0) {
+    missed = bestAlt;
+  }
+
+  const pathBit =
+    redFills.length > 0
+      ? ` On the marked red days, ${gaveBackOnRed} of ${redFills.length} fills were green inside the window then closed red; ${neverGreenOnRed} never went green.`
+      : '';
+  let text;
+  if (missed && missed.id === 'hold20') {
+    text = `Loss calc: the red days are a mark, not a new entry. 15 minutes was scored as 20 minutes (one extra 5m bar). Recalculated 15-minute close: ${marked.greenDays} of ${marked.days} days green, net ₹${marked.netRs} vs 20-minute net ₹${hold20.netRs}. ${pathBit} Not a prediction. Not a guaranteed live profit.`;
+  } else if (missed && missed.recovered > 0) {
+    text = `Loss calc: the red days are a mark, not a new entry. Missed formula: ${missed.label}. Recovers ${missed.recovered} of ${redMarked.size} loss days. Recalculated net ₹${missed.netRs} vs marked ₹${marked.netRs}. ${pathBit} Not a prediction. Not a guaranteed live profit.`;
+  } else {
+    text = `Loss calc: marked P&L matches the path. ${redMarked.size} red days of ${locked.label} are not a missing formula — the close was actually against the trade.${pathBit} Not a prediction. Not a guaranteed live profit.`;
+  }
+  return { missed: missed ? slimMark(missed) : null, marks: marks.map(slimMark), text };
+}
+
 module.exports = {
   SLICES,
   istParts,
@@ -363,6 +523,7 @@ module.exports = {
   dailyOf,
   pickMaker,
   learnFromLossDays,
+  auditLossCalc,
   labelSetup,
   textOf,
 };
