@@ -72,6 +72,7 @@ test('bestSetup picks the paying high-probability setup, not a one-off', () => {
   assert.equal(best.setup, 'trap-buyers');
   assert.match(best.text, /Entry finding/i);
   assert.match(best.text, /Not a guaranteed live profit/i);
+  assert.match(best.text, /70%/);
 });
 
 test('opposite exit and 3-bar exit are scored separately because exit matters', () => {

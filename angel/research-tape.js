@@ -155,11 +155,11 @@ function scoreSetups(stats) {
     by[key] = b;
   }
   return Object.values(by)
-    .map((row) => ({
-      ...row,
-      winPct: row.trades ? round2((100 * row.wins) / row.trades) : 0,
-      text: textOf(row),
-    }))
+    .map((row) => {
+      const winPct = row.trades ? round2((100 * row.wins) / row.trades) : 0;
+      const next = { ...row, winPct };
+      return { ...next, text: textOf(next) };
+    })
     .sort((a, b) => b.netRs - a.netRs || b.winPct - a.winPct || b.trades - a.trades);
 }
 
