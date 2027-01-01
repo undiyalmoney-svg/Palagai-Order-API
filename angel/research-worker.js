@@ -10,6 +10,7 @@ const research = require('./research');
 const researchStore = require('./research-store');
 const { rankLab, paperIntentFromIdea, paperIntentFromTape } = require('./research-lab');
 const { rankStrategies } = require('./research-market');
+const { isChopStandDown, learnChopStrategy } = require('./research-strategy');
 const book = require('./research-paper-book');
 
 const TICK_MS = 30_000;
@@ -101,6 +102,7 @@ async function fetchCandles(account, market, now = new Date()) {
 }
 
 function openPass(paper, lab, tapeIdeas, now) {
+  if (isChopStandDown(lab)) return paper;
   let next = paper;
   const labIntents = (lab.pass || []).map((idea) => paperIntentFromIdea(idea)).filter(Boolean);
   const tapeIntents = (tapeIdeas || [])
@@ -145,23 +147,31 @@ async function tick() {
     const lab = rankLab({ market, candlesByUnder });
     const tape = rankStrategies({ market, book: snapshot });
     const quotes = book.quotesFromMarket(market);
-    const closed = book.closeExpired(state.paper, quotes, state.stats || {}, now);
+    const chop = isChopStandDown(lab);
+    const closed = book.closeExpired(
+      state.paper,
+      quotes,
+      state.stats || {},
+      now,
+      chop ? 'stand down — chop after charges' : '',
+    );
     const paper = openPass(closed.paper, lab, tape.ideas, now);
     const mtm = book.markToMarket(paper, quotes);
+    const strategy = learnChopStrategy(lab, mtm, now) || state.strategy || null;
     state.snapshot = snapshot;
     state.lab = lab;
     state.paper = paper;
     state.stats = closed.stats;
+    state.strategy = strategy;
     state.ticks = (Number(state.ticks) || 0) + 1;
     state.lastTick = now.toISOString();
     state.lastError = null;
     state.sessionOk = true;
     const kinds = [...new Set((paper.positions || []).map((p) => p.kind || p.strategyKind).filter(Boolean))];
-    const chop = lab.marketMove?.side === 'chop' && !(lab.pass || []).length;
     const action = chop
-      ? 'Standing down — chop, and charges eat the straddles'
+      ? `Standing down. ${strategy?.rule || 'Chop, and charges eat both-sides.'}`
       : `Paper-tested stocks, options and straddles${kinds.length ? ` (${kinds.join(', ')})` : ''}`;
-    state.lastMessage = `${lab.marketMove?.text || 'Tape read.'} ${action}. ${
+    state.lastMessage = `${lab.marketMove?.text || 'Tape read.'} ${action} ${
       mtm.profitRs >= 0 ? 'Paper net' : 'Paper loss'
     } ₹${mtm.profitRs}. Chrome can close — this droplet keeps going. Not a guaranteed live profit.`;
     researchStore.save(state);

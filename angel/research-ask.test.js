@@ -135,6 +135,26 @@ test('runAsk ranks 1h ideas after charges and does not promise live profit', asy
   assert.match(out.answer, /not a guaranteed live profit/i);
 });
 
+test('chop stand-down is the strategy, not a charges-eat pick', async () => {
+  const out = await runAsk({
+    question: 'what is your strategy',
+    snapshot: {
+      strategy: {
+        id: 'stand-down-chop',
+        rule: 'If the next hour is chop and call+put ideas lose after brokerage, stand down.',
+      },
+      lab: {
+        ranked: [{ title: 'RELIANCE straddle', long: true, chargesEat: true, expectedNetRs: -90 }],
+        pass: [],
+        marketMove: { side: 'chop', text: 'Next hour looks choppy.' },
+      },
+      market: { straddles: [] },
+    },
+  });
+  assert.match(out.answer, /stand down/i);
+  assert.doesNotMatch(out.answer, /Best 1h paper idea/i);
+});
+
 test('runAsk names paper-test margin and profit', async () => {
   const paper = {
     cashRs: 80000,

@@ -199,22 +199,23 @@ function unsoundOption(p) {
   return strike > 0 && avg >= strike;
 }
 
-function closeExpired(paper, quotes, stats, now = new Date()) {
+function closeExpired(paper, quotes, stats, now = new Date(), reason) {
   let next = paper;
   let nextStats = { ...stats };
   const groups = groupByStrategy(next.positions);
+  const force = String(reason || '');
   for (const group of groups.values()) {
     const bad = group.some(unsoundOption);
     const opened = Math.min(...group.map((p) => Date.parse(p.openedAt || 0) || 0));
     const aged = opened && now.getTime() - opened >= HORIZON_MS;
-    if (!bad && !aged) continue;
+    if (!force && !bad && !aged) continue;
     const closed = closeGroup(
       next,
       group,
       quotes,
       nextStats,
       now,
-      bad ? 'bad option quote' : '1h paper close',
+      force || (bad ? 'bad option quote' : '1h paper close'),
     );
     next = closed.paper;
     nextStats = closed.stats;

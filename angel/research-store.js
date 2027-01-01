@@ -47,6 +47,7 @@ function empty(date) {
     lastMessage: 'Idle. Press Start on Research — the droplet keeps going if Chrome closes.',
     snapshot: null,
     lab: null,
+    strategy: null,
     paper: emptyPaper(),
     stats: {},
     sessionOk: false,
@@ -74,6 +75,7 @@ function load(now = new Date()) {
               chargesRs: Number(paper.chargesRs) || 0,
             },
             stats: raw.stats && typeof raw.stats === 'object' ? raw.stats : {},
+            strategy: raw.strategy && typeof raw.strategy === 'object' ? raw.strategy : null,
           }
         : {
             ...empty(today),
@@ -90,6 +92,7 @@ function load(now = new Date()) {
               fills: Array.isArray(paper.fills) ? paper.fills.slice(-80) : [],
             },
             stats: raw.stats && typeof raw.stats === 'object' ? raw.stats : {},
+            strategy: raw.strategy && typeof raw.strategy === 'object' ? raw.strategy : null,
           };
     return carry;
   } catch {
@@ -151,6 +154,7 @@ function publicView(state) {
     lastTick: state.lastTick || null,
     lastError: state.lastError || null,
     lastMessage: state.lastMessage || null,
+    strategy: state.strategy || null,
     accountId: state.accountId || 'mine',
     paper: {
       cashRs: Number(paper.cashRs) || 0,

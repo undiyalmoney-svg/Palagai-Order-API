@@ -1,6 +1,7 @@
 'use strict';
 
 const { runResearch } = require('./research');
+const { isChopStandDown, describeStrategy, CHOP_RULE } = require('./research-strategy');
 
 const LIVE_BAN = 'Live trade is not allowed.';
 const LIVE_REFUSE =
@@ -50,6 +51,10 @@ function describeBest(best) {
 }
 
 function describeFound(snap, paper) {
+  const lesson = describeStrategy(snap?.strategy, snap?.lab);
+  if (lesson) {
+    return `${lesson} Paper only. Live trade is not allowed.`;
+  }
   const looking =
     'I am reading live Angel data: Nifty, NSE stocks, BSE, commodities, ATM options, F&O straddles, and your Angel book.';
   const best = snap?.best;
@@ -116,6 +121,9 @@ function describeStrangle(snap) {
 
 function describeLab(snap) {
   const lab = snap?.lab;
+  if (isChopStandDown(lab) || snap?.strategy?.id === 'stand-down-chop') {
+    return `${lab?.marketMove?.text || ''} Strategy: ${snap?.strategy?.rule || CHOP_RULE} Not a guaranteed live profit. Live trade is not allowed.`.trim();
+  }
   const ranked = lab?.ranked || [];
   const move = lab?.marketMove?.text || '';
   const count =
@@ -202,6 +210,11 @@ function describeSleeve(q, snap, paper) {
   }
   if (/nifty|nse/.test(s)) {
     return `${pick(market.nseUp || market.nse, 'NSE leaders')} ${describeBest(snap?.best)}`;
+  }
+  if (/strateg|stand down|standing down|what did you learn|instruct/.test(s)) {
+    const lesson = describeStrategy(snap?.strategy, snap?.lab);
+    if (lesson) return lesson;
+    if (isChopStandDown(snap?.lab)) return `Strategy: ${CHOP_RULE}`;
   }
   if (/strangle|straddle|one hour|next hour|rank|charges|brokerage/.test(s)) {
     if (snap?.lab?.ranked?.length) return describeLab(snap);
