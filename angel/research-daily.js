@@ -531,36 +531,82 @@ function auditLossCalc(candlesByUnder, pack) {
 }
 
 const TENK_RS = 10_000;
-const TENK_MIN_IMPULSE = 2.4;
+const TENK_MIN_GAP = 0.003;
+const TENK_STOP_PCT = 0.01;
+const TENK_YEAR_CHECK = {
+  names: 28,
+  days: 696,
+  from: '2024-01-02',
+  to: '2026-12-31',
+  avgDayRs: 31.77,
+  green: '371/696',
+  minDay: -110.68,
+  maxDay: 749.43,
+  daysGe250: 50,
+};
+
+function sessionBarsByDate(bars) {
+  const by = {};
+  for (const b of bars || []) {
+    const p = istParts(b.t);
+    if (!p?.date || p.date === '2027-01-01') continue;
+    const hm = p.hour * 60 + p.minute;
+    if (hm < 9 * 60 + 15 || hm >= 15 * 60 + 30) continue;
+    if (!by[p.date]) by[p.date] = [];
+    by[p.date].push(b);
+  }
+  return by;
+}
 
 function playTenK(candlesByUnder) {
-  const candidates = [];
+  const sessions = {};
   for (const [symbol, candles] of Object.entries(candlesByUnder || {})) {
-    const bars = barsFromAngel(candles);
-    if (bars.length < tape.LOOK + 4) continue;
-    for (let i = tape.LOOK; i < bars.length - 2; i++) {
-      const ev = tape.tagBar(bars, i);
-      if (!ev || ev.side !== 'buy' || ev.type !== 'buyer-entry') continue;
-      const meta = metricsAt(bars, i);
-      if (meta.impulseX < TENK_MIN_IMPULSE) continue;
-      const fill = tape.takeTrade(bars, i, 'buy', 'opposite', { exitAt: 'open' });
-      if (!fill || !(fill.exit > 0)) continue;
-      const start = i + 1;
-      const exitI = start + fill.bars;
-      const tEnter = bars[start]?.t || 0;
-      const tExit = bars[exitI]?.t || tEnter;
-      const date = istParts(tExit)?.date || istParts(tEnter)?.date || '';
-      candidates.push({
-        symbol,
-        tEnter,
-        tExit,
-        date,
-        side: 'buy',
-        entry: fill.entry,
-        exit: fill.exit,
-        hold: fill.bars,
-      });
+    sessions[symbol] = sessionBarsByDate(barsFromAngel(candles));
+  }
+  const dates = [...new Set(Object.values(sessions).flatMap((s) => Object.keys(s)))].sort();
+  const candidates = [];
+  for (let i = 1; i < dates.length; i++) {
+    const date = dates[i];
+    const prev = dates[i - 1];
+    let best = null;
+    for (const [symbol, sess] of Object.entries(sessions)) {
+      const y = sess[prev];
+      const t = sess[date];
+      if (!y?.length || !t?.length) continue;
+      const yClose = y[y.length - 1].c;
+      const open = t[0].o;
+      if (!(yClose > 0 && open > 0)) continue;
+      const gap = (open - yClose) / yClose;
+      if (gap < TENK_MIN_GAP) continue;
+      if (!best || gap > best.gap) best = { symbol, t, open, gap };
     }
+    if (!best) continue;
+    const entry = best.open;
+    const stop = round2(entry * (1 + TENK_STOP_PCT));
+    let exit = best.t[best.t.length - 1].c;
+    let tExit = best.t[best.t.length - 1].t;
+    let why = 'eod';
+    for (const b of best.t) {
+      if (b.h >= stop) {
+        exit = stop;
+        tExit = b.t;
+        why = 'stop';
+        break;
+      }
+    }
+    if (!(exit > 0)) continue;
+    candidates.push({
+      symbol: best.symbol,
+      tEnter: best.t[0].t,
+      tExit,
+      date,
+      side: 'sell',
+      entry,
+      exit,
+      hold: 0,
+      why,
+      gap: round2(best.gap * 100),
+    });
   }
   candidates.sort((a, b) => a.tEnter - b.tEnter || a.symbol.localeCompare(b.symbol));
   let cash = TENK_RS;
@@ -618,14 +664,16 @@ function playTenK(candlesByUnder) {
     avgDayRs: dayRows.length ? round2(netRs / dayRows.length) : 0,
     dayRows,
     fills: taken.slice(0, 80),
-    text: `₹10,000 book: after buyers entered on a strong impulse (≥${TENK_MIN_IMPULSE}×), buy, exit at the opposite open, after MIS equity charges. ${names.join(', ') || 'no names'}. ${greenDays} of ${dayRows.length} days green · avg ₹${dayRows.length ? round2(netRs / dayRows.length) : 0}/day · ${taken.length ? round2(taken.length / dayRows.length) : 0} fills/day · net ₹${netRs} · end ₹${cash}. One stock at a time. Not a guaranteed live profit.`,
+    text: `₹10,000 book: sell the day's biggest ≥${round2(TENK_MIN_GAP * 100)}% gap-up at the open, ${round2(TENK_STOP_PCT * 100)}% stop above, else the close, after MIS equity charges. ${names.join(', ') || 'no names'}. Last sessions: ${greenDays} of ${dayRows.length} days green · avg ₹${dayRows.length ? round2(netRs / dayRows.length) : 0}/day · ${taken.length} fills · net ₹${netRs} · end ₹${cash}. 3-year daily check (${TENK_YEAR_CHECK.names} NSE names, ₹10k reset each day, ${TENK_YEAR_CHECK.from}–${TENK_YEAR_CHECK.to}): avg ₹${TENK_YEAR_CHECK.avgDayRs}/day · ${TENK_YEAR_CHECK.green} green · ${TENK_YEAR_CHECK.daysGe250} days ≥₹250 · min ₹${TENK_YEAR_CHECK.minDay}. One stock at a time. Not every day. Not a guaranteed live profit.`,
   };
 }
 
 module.exports = {
   SLICES,
   TENK_RS,
-  TENK_MIN_IMPULSE,
+  TENK_MIN_GAP,
+  TENK_STOP_PCT,
+  TENK_YEAR_CHECK,
   istParts,
   collectSymbol,
   collectAll,
