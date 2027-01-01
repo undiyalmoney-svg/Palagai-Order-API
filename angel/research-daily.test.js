@@ -155,20 +155,20 @@ test('no loss-day lesson when every day of the maker is green', () => {
   assert.match(learned.text, /no red days/i);
 });
 
-function buyerRun(date, h, m, px = 100) {
+function trapBuyers(date, h, m, px = 100) {
   return [
-    bar(`${date}T${pad(h)}:${pad(m)}:00`, px + 0.05, px + 2.2, px + 0.04, px + 2.1, 2000),
-    bar(`${date}T${pad(h)}:${pad(m + 5)}:00`, px + 2.1, px + 3.0, px + 2.0, px + 2.9, 1500),
-    bar(`${date}T${pad(h)}:${pad(m + 10)}:00`, px + 2.9, px + 3.5, px + 2.8, px + 3.4, 1400),
-    bar(`${date}T${pad(h)}:${pad(m + 15)}:00`, px + 3.4, px + 3.5, px + 1.0, px + 1.1, 1800),
+    bar(`${date}T${pad(h)}:${pad(m)}:00`, px + 0.1, px + 1.5, px - 0.1, px - 0.1, 2000),
+    bar(`${date}T${pad(h)}:${pad(m + 5)}:00`, px - 0.1, px, px - 1.2, px - 1.1, 1500),
+    bar(`${date}T${pad(h)}:${pad(m + 10)}:00`, px - 1.1, px - 1.0, px - 2.4, px - 2.3, 1400),
+    bar(`${date}T${pad(h)}:${pad(m + 15)}:00`, px - 2.3, px - 2.2, px - 3.5, px - 3.4, 1300),
   ];
 }
 
-test('₹10,000 book plays buyer-entry with opposite-open exit one stock at a time', () => {
+test('₹10,000 book sells trap-buyers with opposite-open exit one stock at a time', () => {
   const candles = {};
   const dates = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'];
   for (const d of dates) {
-    candles[`N${d}`] = [...chop(d, 9, 15), ...buyerRun(d, 10, 15)];
+    candles[`N${d}`] = [...chop(d, 9, 15), ...trapBuyers(d, 10, 15)];
   }
   const book = daily.playTenK(candles);
   assert.equal(book.capitalRs, 10_000);
@@ -178,6 +178,7 @@ test('₹10,000 book plays buyer-entry with opposite-open exit one stock at a ti
   assert.ok(book.chargesRs > 0, JSON.stringify(book));
   assert.ok(Array.isArray(book.dayRows[0].names), JSON.stringify(book.dayRows[0]));
   assert.match(book.text, /₹10,000 book/i);
+  assert.match(book.text, /buyers got trapped/i);
   assert.match(book.text, /after MIS equity charges/i);
   assert.match(book.text, /Not a guaranteed live profit/i);
 });
