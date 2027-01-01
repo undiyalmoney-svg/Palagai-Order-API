@@ -8,7 +8,8 @@ const angelStore = require('./store');
 const client = require('./client');
 const research = require('./research');
 const researchStore = require('./research-store');
-const { rankLab, paperIntentFromIdea } = require('./research-lab');
+const { rankLab, paperIntentFromIdea, paperIntentFromTape } = require('./research-lab');
+const { rankStrategies } = require('./research-market');
 const book = require('./research-paper-book');
 
 const TICK_MS = 30_000;
@@ -99,11 +100,13 @@ async function fetchCandles(account, market, now = new Date()) {
   return byUnder;
 }
 
-function openPass(paper, lab, now) {
+function openPass(paper, lab, tapeIdeas, now) {
   let next = paper;
-  for (const idea of lab.pass || []) {
-    const intent = paperIntentFromIdea(idea);
-    if (!intent) continue;
+  const intents = [
+    ...(lab.pass || []).map((idea) => paperIntentFromIdea(idea)),
+    ...(tapeIdeas || []).map((idea) => paperIntentFromTape(idea)),
+  ].filter(Boolean);
+  for (const intent of intents) {
     next = book.applyIntent(next, intent, now);
   }
   return next;
@@ -139,11 +142,12 @@ async function tick() {
     const market = snapshot?.market || {};
     const candlesByUnder = await fetchCandles(account, market, now);
     const lab = rankLab({ market, candlesByUnder });
+    const tape = rankStrategies({ market, book: snapshot });
     const quotes = book.quotesFromMarket(market);
     const closed = book.closeExpired(state.paper, quotes, state.stats || {}, now);
-    const paper = openPass(closed.paper, lab, now);
+    const paper = openPass(closed.paper, lab, tape.ideas, now);
     const mtm = book.markToMarket(paper, quotes);
-    const wins = lab.pass?.length || 0;
+    const wins = (lab.pass?.length || 0) + (tape.ideas || []).filter((i) => i.id !== 'stand-down').length;
     state.snapshot = snapshot;
     state.lab = lab;
     state.paper = paper;
@@ -152,9 +156,10 @@ async function tick() {
     state.lastTick = now.toISOString();
     state.lastError = null;
     state.sessionOk = true;
-    state.lastMessage = `${lab.marketMove?.text || 'Tape read.'} Paper-tested ${wins} idea${wins === 1 ? '' : 's'} after charges. ${
-      mtm.profitRs >= 0 ? 'Paper net' : 'Paper loss'
-    } ₹${mtm.profitRs}. Chrome can close — this droplet keeps going. Not a guaranteed live profit.`;
+    const kinds = [...new Set((paper.positions || []).map((p) => p.kind || p.strategyKind).filter(Boolean))];
+    state.lastMessage = `${lab.marketMove?.text || 'Tape read.'} Paper-tested stocks, options and straddles${
+      kinds.length ? ` (${kinds.join(', ')})` : ''
+    }. ${mtm.profitRs >= 0 ? 'Paper net' : 'Paper loss'} ₹${mtm.profitRs}. Chrome can close — this droplet keeps going. Not a guaranteed live profit.`;
     researchStore.save(state);
   } catch (err) {
     const next = researchStore.load();
@@ -192,7 +197,7 @@ function arm({ accountId } = {}) {
   state.accountId = accountId || state.accountId || 'mine';
   state.lastError = null;
   state.lastMessage =
-    'Research armed on the droplet. Paper-tests straddles and strangles after brokerage. Closing Chrome does not stop it. Live trade is not allowed.';
+    'Research armed on the droplet. Paper-tests stocks, options, straddles and strangles after brokerage. Closing Chrome does not stop it. Live trade is not allowed.';
   researchStore.save(state);
   startTimer();
   return researchStore.publicView(state);

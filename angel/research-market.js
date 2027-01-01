@@ -9,8 +9,10 @@ const {
   loadMaster,
   defaultMasterFetcher,
   withTokens,
+  writeMasterCache,
 } = require('../gap-scan/scan');
 const { parseExpiry, strikeOf } = require('./paper');
+const { fetchOptionMaster, fnoSearchNames } = require('./scrip-search');
 
 const COMMODITIES = [
   { id: 'CRUDEOILM', label: 'Crude Mini', names: ['CRUDEOILM'] },
@@ -145,6 +147,13 @@ function fnoNames(master) {
     if (n) names.add(n);
   }
   return names;
+}
+
+function fnoUnder(fno, symbol) {
+  const id = upper(symbol);
+  if (fno.has(id)) return id;
+  if (id === 'TATAMOTORS' && fno.has('TMPV')) return 'TMPV';
+  return '';
 }
 
 function scoreStraddle({ ceLtp, peLtp, spot, movePct } = {}) {
@@ -453,22 +462,31 @@ function rankStrategies({ market, book } = {}) {
     );
   }
 
+  const seenStock = new Set();
   const leaders = [...nse, ...bse]
-    .filter((r) => r.state === 'extending' && Math.abs(r.gapPct || 0) >= 0.4)
-    .sort((a, b) => Math.abs(b.vsOpenPct || 0) - Math.abs(a.vsOpenPct || 0))
-    .slice(0, 4);
+    .filter((r) => (r.last || 0) > 0 && Math.abs(Number(r.changePct) || Number(r.gapPct) || 0) >= 0.3)
+    .sort(
+      (a, b) =>
+        Math.abs(Number(b.vsOpenPct) || Number(b.changePct) || 0) -
+        Math.abs(Number(a.vsOpenPct) || Number(a.changePct) || 0),
+    )
+    .slice(0, 8);
   for (const row of leaders) {
+    if (seenStock.has(row.symbol)) continue;
+    seenStock.add(row.symbol);
     const right = (row.changePct || 0) >= 0 ? 'CE' : 'PE';
     ideas.push(
       idea({
         id: `${row.symbol}-stock-${right}`,
-        title: `${row.label} ${row.sleeve} ${right} continuation`,
+        title: `${row.label} ${row.sleeve} stock`,
         sleeve: row.sleeve === 'BSE' ? 'BSE' : 'NSE',
-        instrument: `${row.label} ${right}`,
+        instrument: `${row.label} EQ`,
         symbol: row.symbol,
         right,
         score: scoreMove(row),
         under: row.symbol,
+        token: row.token || '',
+        exchange: row.exchange || (row.sleeve === 'BSE' ? 'BSE' : 'NSE'),
         ltp: row.last,
         why: [
           `${row.label} (${row.sleeve}) last ${row.last} · gap ${row.gapPct}% · vs open ${row.vsOpenPct}%.`,
@@ -575,8 +593,13 @@ function rankStrategies({ market, book } = {}) {
 
   ideas.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
   const best = ideas[0] && ideas[0].score >= 48 ? ideas[0] : standDown(ideas);
+  const canPaper = (i) => {
+    if (i.right === 'STRADDLE' || i.right === 'STRANGLE') return !!(i.ce && i.pe && Number(i.ltp) > 0);
+    return Number(i.ltp) > 0 && String(i.symbol || '').trim();
+  };
+  const listed = [...ideas.filter(canPaper), ...ideas.filter((i) => !canPaper(i))];
   return {
-    ideas: ideas.slice(0, 8),
+    ideas: listed.slice(0, 16),
     best,
     breadth: { up, down, pct: breadthPct },
   };
@@ -617,8 +640,8 @@ async function quoteStockStraddles(account, api, master, stocks, today) {
   const packs = [];
   const legs = [];
   for (const row of stocks || []) {
-    const id = upper(row.symbol);
-    if (!fno.has(id) || !(row.last > 0)) continue;
+    const id = fnoUnder(fno, row.symbol);
+    if (!id || !(row.last > 0)) continue;
     const pack = atmOptionLegs(master, id, row.last, today);
     if (!pack?.ce || !pack?.pe) continue;
     const move = Math.max(
@@ -674,8 +697,8 @@ async function quoteStockStrangles(account, api, master, stocks, today) {
   const packs = [];
   const legs = [];
   for (const row of stocks || []) {
-    const id = upper(row.symbol);
-    if (!fno.has(id) || !(row.last > 0)) continue;
+    const id = fnoUnder(fno, row.symbol);
+    if (!id || !(row.last > 0)) continue;
     const pack = strangleOptionLegs(master, id, row.last, today, 1);
     if (!pack?.ce || !pack?.pe) continue;
     const move = Math.max(
@@ -740,11 +763,8 @@ async function scanMarket(opts = {}) {
   let master = [];
   try {
     master = await loadMaster(opts.loadMaster || defaultMasterFetcher);
-  } catch (err) {
-    return emptyMarket({
-      connected: true,
-      message: err.message || 'Could not load Angel scrip master.',
-    });
+  } catch {
+    master = [];
   }
 
   const base = withTokens(master, universe()).map((i) => ({
@@ -794,6 +814,17 @@ async function scanMarket(opts = {}) {
     .map((r) => ({ ...r, sleeve: 'BSE' }));
   const commodities = rows.filter((r) => r.sleeve === 'MCX');
   const spots = [...indices, ...commodities];
+  if (!fnoNames(master).size && typeof api?.searchScrip === 'function') {
+    try {
+      const extra = await fetchOptionMaster(account, api, fnoSearchNames(nse));
+      if (extra.length) {
+        master = [...master, ...extra];
+        writeMasterCache(master);
+      }
+    } catch (err) {
+      if (err.dead || err.code === 'AG8001') throw err;
+    }
+  }
   let options = [];
   try {
     options = await quoteAtmOptions(account, api, master, spots, today);

@@ -1,5 +1,7 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const axios = require('axios');
 const { universe } = require('./universe');
 const { rowFromQuote, splitSides, matchQuote, pickStocks, emptyPicks, emptySummary, summarizeStocks } = require('./gap');
@@ -18,6 +20,32 @@ const MASTER_HEADERS = {
 
 let masterMemo = null;
 let masterAt = 0;
+
+function masterCachePath() {
+  return process.env.ANGEL_SCRIP_MASTER || path.join(__dirname, '..', 'data', 'angel', 'scrip-master.json');
+}
+
+function readMasterCache() {
+  try {
+    const data = JSON.parse(fs.readFileSync(masterCachePath(), 'utf8'));
+    return Array.isArray(data) && data.length ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeMasterCache(rows) {
+  if (!Array.isArray(rows) || !rows.length) return;
+  try {
+    const file = masterCachePath();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = `${file}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(rows));
+    fs.renameSync(tmp, file);
+  } catch {
+    // Cache is a speed-up. Quotes still work from searchScrip.
+  }
+}
 
 function connectedAccount(state, accountId) {
   const wanted = accountId === 'wife' ? 'wife' : 'mine';
@@ -73,10 +101,26 @@ function withTokens(master, list) {
 
 async function loadMaster(fetcher) {
   if (masterMemo && Date.now() - masterAt < 6 * 60 * 60 * 1000) return masterMemo;
-  const data = await fetcher();
-  masterMemo = Array.isArray(data) ? data : [];
-  masterAt = Date.now();
-  return masterMemo;
+  let lastErr;
+  try {
+    const data = await fetcher();
+    if (Array.isArray(data) && data.length) {
+      masterMemo = data;
+      masterAt = Date.now();
+      if (data.length < 80_000) writeMasterCache(data);
+      return masterMemo;
+    }
+  } catch (err) {
+    lastErr = err;
+  }
+  const cached = readMasterCache();
+  if (cached) {
+    masterMemo = cached;
+    masterAt = Date.now();
+    return masterMemo;
+  }
+  if (lastErr) throw lastErr;
+  return [];
 }
 
 async function defaultMasterFetcher() {
@@ -224,6 +268,8 @@ module.exports = {
   resetMasterCache,
   loadMaster,
   defaultMasterFetcher,
+  readMasterCache,
+  writeMasterCache,
   MASTER_URL,
   MASTER_URLS,
 };

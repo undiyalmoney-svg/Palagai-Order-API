@@ -2,8 +2,16 @@
 
 const { runResearch } = require('./research');
 
+const LIVE_BAN = 'Live trade is not allowed.';
 const LIVE_REFUSE =
   'Live trade is not allowed. This bot only reads Angel One data, answers research questions, and paper-trades.';
+
+function withLiveBan(text) {
+  const s = String(text || '').trim();
+  if (!s) return LIVE_BAN;
+  if (/live trade is not allowed\.?\s*$/i.test(s)) return s;
+  return `${s} ${LIVE_BAN}`;
+}
 
 function wantsLiveTrade(q) {
   const s = String(q || '').toLowerCase();
@@ -442,7 +450,7 @@ async function runAsk(opts = {}) {
 
   const sleeve = describeSleeve(q, snap, opts.paper);
   if (sleeve) {
-    return { ...base, answer: `${sleeve} Live trade is not allowed.` };
+    return { ...base, answer: withLiveBan(sleeve) };
   }
   if (/\b(paper|margin|profit)\b/i.test(q)) {
     return { ...base, answer: describePaper(opts.paper) };
