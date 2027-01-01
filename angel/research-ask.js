@@ -92,6 +92,44 @@ function describeStraddle(snap) {
   return `${lead}${rest} Paper-test only. Live trade is not allowed.`;
 }
 
+function describeStrangle(snap) {
+  const list = snap?.market?.strangles || [];
+  if (!list.length) {
+    return 'I looked at F&O stocks for a strangle (buy an OTM call and an OTM put). None have both quotes yet. Live trade is not allowed.';
+  }
+  const top = list[0];
+  const name = top.label || top.under;
+  const lead =
+    top.kind === 'short'
+      ? `Best quiet strangle study: ${name}. This is study-only — do not sell live.`
+      : `Best stock for a strangle: ${name}. Buy the ${top.ceStrike ?? 'OTM'} call (₹${top.ce?.ltp ?? '—'}) and the ${top.peStrike ?? 'OTM'} put (₹${top.pe?.ltp ?? '—'}).`;
+  return `${lead} Rank after brokerage. Not a guaranteed live profit. Live trade is not allowed.`;
+}
+
+function describeLab(snap) {
+  const lab = snap?.lab;
+  const ranked = lab?.ranked || [];
+  const move = lab?.marketMove?.text || '';
+  const count =
+    Number(lab?.closedTrades) > 0
+      ? ` Paper so far: ${lab.profitableTrades || 0} of ${lab.closedTrades} trades profitable after charges.`
+      : '';
+  if (!ranked.length) {
+    return `${move} No ranked 1h straddle/strangle yet. Rank is after brokerage — a small gross win can still be a loss. Not a guaranteed live profit. Live trade is not allowed.`.trim();
+  }
+  const top = ranked.find((r) => r.long && !r.chargesEat) || ranked[0];
+  const eat = ranked.filter((r) => r.chargesEat).length;
+  return [
+    move,
+    `Best 1h paper idea after charges: ${top.title}. Expected net ₹${rupee(top.expectedNetRs)} (charges ₹${rupee(top.chargesRs)}).`,
+    eat ? `${eat} ideas look green before brokerage but charges eat them.` : '',
+    count,
+    'Not a guaranteed live profit. Live trade is not allowed.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 function describeBook(snap) {
   const s = snap?.summary || {};
   const open = snap?.open || [];
@@ -157,8 +195,10 @@ function describeSleeve(q, snap, paper) {
   if (/nifty|nse/.test(s)) {
     return `${pick(market.nseUp || market.nse, 'NSE leaders')} ${describeBest(snap?.best)}`;
   }
-  if (/straddle/.test(s)) {
-    return describeStraddle(snap);
+  if (/strangle|straddle|one hour|next hour|rank|charges|brokerage/.test(s)) {
+    if (snap?.lab?.ranked?.length) return describeLab(snap);
+    if (/strangle/.test(s)) return describeStrangle(snap);
+    if (/straddle/.test(s)) return describeStraddle(snap);
   }
   if (/what did you find|what (are you|is (the |this )?bot) (looking|research)|in short|summary/.test(s)) {
     return describeFound(snap, paper || snap?.paper);
@@ -400,12 +440,12 @@ async function runAsk(opts = {}) {
     }
   }
 
-  if (/\b(paper|margin|profit)\b/i.test(q)) {
-    return { ...base, answer: describePaper(opts.paper) };
-  }
   const sleeve = describeSleeve(q, snap, opts.paper);
   if (sleeve) {
     return { ...base, answer: `${sleeve} Live trade is not allowed.` };
+  }
+  if (/\b(paper|margin|profit)\b/i.test(q)) {
+    return { ...base, answer: describePaper(opts.paper) };
   }
   if (/\b(my|book|position|pnl|tata|fill|trade)\b/i.test(q)) {
     return { ...base, answer: `${describeBook(snap)} ${describePaper(opts.paper)}` };
@@ -421,6 +461,8 @@ module.exports = {
   describeBook,
   describeFound,
   describeStraddle,
+  describeStrangle,
+  describeLab,
   describePaper,
   LIVE_REFUSE,
 };

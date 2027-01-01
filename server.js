@@ -11,6 +11,7 @@ const { start: startSlBuddy } = require('./sl-buddy/worker');
 const { start: startPdhLive } = require('./pdh-live/worker');
 const { start: startCrudeLive } = require('./crude-live/worker');
 const { start: startAngelLive } = require('./angel-live/worker');
+const { start: startAngelResearch } = require('./angel/research-worker');
 const { applyMarketDeskAuth } = require('./market-desk/instance');
 
 async function boot() {
@@ -147,6 +148,7 @@ async function boot() {
     });
     require('./eod-desk/worker').start();
     startAngelLive();
+    startAngelResearch();
     applyMarketDeskAuth({
       getAuthorization: async (userId) => {
         if (!userId) return null;

@@ -2,7 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { rankStrategies, atmOptionLegs, frontMonthFut, scoreStraddle, fnoNames } = require('./research-market');
+const { rankStrategies, atmOptionLegs, strangleOptionLegs, frontMonthFut, scoreStraddle, scoreStrangle, fnoNames } = require('./research-market');
 
 test('ranks Nifty ATM CE continuation from an extending gap and never wants live', () => {
   const ranked = rankStrategies({
@@ -127,6 +127,64 @@ test('ranks F&O stock straddles without live trading', () => {
   assert.match(hit.action, /buy CE and PE/i);
   assert.ok(ranked.best.score >= 48);
   assert.equal(ranked.best.liveTrading, false);
+});
+
+test('builds an OTM strangle one strike off ATM', () => {
+  const master = [
+    { token: '3', symbol: 'NIFTY01JAN2626200CE', name: 'NIFTY', exch_seg: 'NFO', instrumenttype: 'OPTIDX', expiry: '01JAN2026', strike: 2620000, lotsize: 65 },
+    { token: '4', symbol: 'NIFTY01JAN2626200PE', name: 'NIFTY', exch_seg: 'NFO', instrumenttype: 'OPTIDX', expiry: '01JAN2026', strike: 2620000, lotsize: 65 },
+    { token: '5', symbol: 'NIFTY01JAN2626300CE', name: 'NIFTY', exch_seg: 'NFO', instrumenttype: 'OPTIDX', expiry: '01JAN2026', strike: 2630000, lotsize: 65 },
+    { token: '6', symbol: 'NIFTY01JAN2626100PE', name: 'NIFTY', exch_seg: 'NFO', instrumenttype: 'OPTIDX', expiry: '01JAN2026', strike: 2610000, lotsize: 65 },
+  ];
+  const wings = strangleOptionLegs(master, 'NIFTY', 26240, '2026-01-01', 1);
+  assert.equal(wings.strike, 26200);
+  assert.equal(wings.ceStrike, 26300);
+  assert.equal(wings.peStrike, 26100);
+  assert.equal(wings.ce.token, '5');
+  assert.equal(wings.pe.token, '6');
+  const long = scoreStrangle({ ceLtp: 18, peLtp: 16, spot: 1600, movePct: 2.4 });
+  assert.equal(long.kind, 'long');
+  assert.ok(long.combined < 40);
+});
+
+test('ranks F&O stock strangles without live trading', () => {
+  const ranked = rankStrategies({
+    market: {
+      indices: [],
+      nse: [{ symbol: 'INFY', label: 'INFY', last: 1500, changePct: 2.4, sleeve: 'NSE' }],
+      bse: [],
+      commodities: [],
+      options: [],
+      straddles: [],
+      strangles: [
+        {
+          under: 'INFY',
+          label: 'INFY',
+          strike: 1500,
+          ceStrike: 1520,
+          peStrike: 1480,
+          expiry: '2026-01-02',
+          lotSize: 400,
+          spot: 1500,
+          ce: { symbol: 'INFY02JAN261520CE', ltp: 12, token: '31', exchange: 'NFO' },
+          pe: { symbol: 'INFY02JAN261480PE', ltp: 11, token: '32', exchange: 'NFO' },
+          combined: 23,
+          costPct: 1.53,
+          ratio: 0.92,
+          movePct: 2.4,
+          kind: 'long',
+          score: 74,
+        },
+      ],
+    },
+    book: { open: [], summary: {} },
+  });
+  const hit = ranked.ideas.find((i) => i.sleeve === 'Strangle');
+  assert.ok(hit);
+  assert.equal(hit.liveTrading, false);
+  assert.equal(hit.right, 'STRANGLE');
+  assert.match(hit.title, /INFY long strangle/i);
+  assert.match(hit.action, /OTM CE and PE/i);
 });
 
 test('fnoNames only lists OPTSTK names', () => {

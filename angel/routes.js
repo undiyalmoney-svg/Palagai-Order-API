@@ -6,6 +6,8 @@ const { scanGaps } = require('../gap-scan/scan');
 const paper = require('./paper');
 const research = require('./research');
 const researchAsk = require('./research-ask');
+const researchStore = require('./research-store');
+const researchWorker = require('./research-worker');
 
 function money(v) {
   const n = Number(v);
@@ -70,6 +72,7 @@ function attachAngel(router, opts = {}) {
   const runQuotes = opts.quoteLegs || paper.quoteLegs;
   const runResearch = opts.runResearch || research.runResearch;
   const runAsk = opts.runAsk || researchAsk.runAsk;
+  const worker = opts.researchWorker || researchWorker;
   router.get('/angel/gaps', async (req, res, next) => {
     try {
       const view = await runScan({
@@ -123,14 +126,60 @@ function attachAngel(router, opts = {}) {
     }
   });
 
+  router.get('/angel/research/status', async (_req, res, next) => {
+    try {
+      res.json({ status: 'ok', liveTrading: false, paperOnly: true, ...worker.status() });
+    } catch (err) {
+      sendAngelErr(res, err, 'Research status failed');
+    }
+  });
+
+  router.post('/angel/research/start', async (req, res, next) => {
+    try {
+      const accountId = String(req.body?.accountId || req.query.accountId || '').trim();
+      const view = worker.arm({ accountId });
+      void worker.kick();
+      res.json({
+        status: 'ok',
+        liveTrading: false,
+        paperOnly: true,
+        ...view,
+      });
+    } catch (err) {
+      sendAngelErr(res, err, 'Research start failed');
+    }
+  });
+
+  router.post('/angel/research/stop', async (_req, res, next) => {
+    try {
+      const view = worker.stop();
+      res.json({ status: 'ok', liveTrading: false, paperOnly: true, ...view });
+    } catch (err) {
+      sendAngelErr(res, err, 'Research stop failed');
+    }
+  });
+
   router.get('/angel/research', async (req, res, next) => {
     try {
-      const view = await runResearch({
-        store,
-        client,
-        accountId: String(req.query.accountId || '').trim(),
+      const stored = researchStore.load();
+      let view;
+      if (!opts.runResearch && stored.enabled && stored.snapshot) {
+        view = stored.snapshot;
+      } else {
+        view = await runResearch({
+          store,
+          client,
+          accountId: String(req.query.accountId || stored.accountId || '').trim(),
+        });
+      }
+      const overlay = researchStore.publicView(researchStore.load());
+      res.json({
+        status: 'ok',
+        liveTrading: false,
+        paperOnly: true,
+        ...view,
+        ...overlay,
       });
-      res.json({ status: 'ok', liveTrading: false, paperOnly: true, ...view });
     } catch (err) {
       sendAngelErr(res, err, 'Research failed');
     }

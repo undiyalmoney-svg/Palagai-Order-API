@@ -9,7 +9,15 @@ const { attachAngel } = require('./routes');
 const { analyze, prettyName, runResearch } = require('./research');
 
 test('research source never places or cancels Angel orders', () => {
-  for (const file of ['./research.js', './research-market.js', './research-ask.js', './routes.js']) {
+  for (const file of [
+    './research.js',
+    './research-market.js',
+    './research-ask.js',
+    './research-lab.js',
+    './research-worker.js',
+    './research-paper-book.js',
+    './routes.js',
+  ]) {
     const src = fs.readFileSync(require.resolve(file), 'utf8');
     if (file !== './routes.js') {
       assert.doesNotMatch(src, /placeOrder/);
