@@ -368,10 +368,10 @@ function standDown(ideas) {
     instrument: '—',
     score: 0,
     why: [
-      'No sleeve has a clean hold yet. Keep hunting a directional stock or option after brokerage.',
+      'No sleeve confirmed yet. Discover, paper-test, then confirm the one that pays after brokerage.',
       'Live trade is not allowed. Do not sit dump.',
     ],
-    action: 'Keep scanning. Hunt a directional name that still pays after brokerage. Do not sit dump.',
+    action: 'Keep scanning. Paper-test a directional name. Confirm the sleeve that pays after brokerage. Do not sit dump.',
   });
 }
 

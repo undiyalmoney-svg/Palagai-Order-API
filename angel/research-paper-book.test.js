@@ -4,6 +4,21 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const book = require('./research-paper-book');
 
+test('close records kind and net so a sleeve can be confirmed', () => {
+  const now = new Date('2027-01-01T04:00:00.000Z');
+  const paper = book.applyIntent(
+    book.emptyPaper(),
+    { action: 'buy', strategyId: 'RELIANCE-stock-CE', symbol: 'RELIANCE', qty: 6, px: 1600, kind: 'stock', name: 'RELIANCE' },
+    now,
+  );
+  const closed = book.closeExpired(paper, { RELIANCE: 1610 }, {}, new Date(now.getTime() + 61 * 60 * 1000));
+  const row = closed.stats['RELIANCE-stock-CE'];
+  assert.equal(row.kind, 'stock');
+  assert.equal(row.title, 'RELIANCE');
+  assert.equal(row.trades, 1);
+  assert.ok(row.netRs > 0);
+});
+
 test('does not reopen a paper test after the 1h close', () => {
   const now = new Date('2027-01-01T04:00:00.000Z');
   let paper = book.applyIntent(

@@ -10,7 +10,7 @@ const research = require('./research');
 const researchStore = require('./research-store');
 const { rankLab, paperIntentFromIdea, paperIntentFromTape } = require('./research-lab');
 const { rankStrategies } = require('./research-market');
-const { skipBothSidesInChop, learnHuntStrategy } = require('./research-strategy');
+const { skipBothSidesInChop, learnLesson, kindFromIntent } = require('./research-strategy');
 const book = require('./research-paper-book');
 
 const TICK_MS = 30_000;
@@ -101,16 +101,30 @@ async function fetchCandles(account, market, now = new Date()) {
   return byUnder;
 }
 
-function openPass(paper, lab, tapeIdeas, now) {
-  let next = paper;
-  const skipBoth = skipBothSidesInChop(lab);
-  const labIntents = skipBoth ? [] : (lab.pass || []).map((idea) => paperIntentFromIdea(idea)).filter(Boolean);
+function openPass(paper, lab, tapeIdeas, now, lesson) {
+  const skip = lesson?.skip || {};
+  const labIntents = (lab.pass || [])
+    .map((idea) => paperIntentFromIdea(idea))
+    .filter(Boolean)
+    .filter((intent) => !skip[kindFromIntent(intent)]);
   const tapeIntents = (tapeIdeas || [])
     .map((idea) => paperIntentFromTape(idea))
     .filter(Boolean)
-    .slice(0, skipBoth ? 3 : 2);
-  for (const intent of [...labIntents, ...tapeIntents]) {
+    .filter((intent) => !skip[kindFromIntent(intent)]);
+  const confirmed = lesson?.confirmed?.kind;
+  const all = [...labIntents, ...tapeIntents].sort((a, b) => {
+    const ak = kindFromIntent(a) === confirmed ? 0 : 1;
+    const bk = kindFromIntent(b) === confirmed ? 0 : 1;
+    return ak - bk;
+  });
+  let next = paper;
+  let opened = 0;
+  const cap = confirmed ? 4 : skipBothSidesInChop(lab) ? 3 : 2;
+  for (const intent of all) {
+    const before = (next.positions || []).length;
     next = book.applyIntent(next, intent, now);
+    if ((next.positions || []).length > before) opened += 1;
+    if (opened >= cap) break;
   }
   return next;
 }
@@ -147,11 +161,11 @@ async function tick() {
     const lab = rankLab({ market, candlesByUnder });
     const tape = rankStrategies({ market, book: snapshot });
     const quotes = book.quotesFromMarket(market);
-    const skipBoth = skipBothSidesInChop(lab);
     const closed = book.closeExpired(state.paper, quotes, state.stats || {}, now);
-    const paper = openPass(closed.paper, lab, tape.ideas, now);
+    const lesson = learnLesson(closed.stats, closed.paper, lab, now);
+    const paper = openPass(closed.paper, lab, tape.ideas, now, lesson);
     const mtm = book.markToMarket(paper, quotes);
-    const strategy = learnHuntStrategy(lab, mtm, now) || state.strategy || null;
+    const strategy = learnLesson(closed.stats, paper, lab, now);
     state.snapshot = snapshot;
     state.lab = lab;
     state.paper = paper;
@@ -161,15 +175,9 @@ async function tick() {
     state.lastTick = now.toISOString();
     state.lastError = null;
     state.sessionOk = true;
-    const kinds = [...new Set((paper.positions || []).map((p) => p.kind || p.strategyKind).filter(Boolean))];
-    const action = skipBoth
-      ? kinds.length
-        ? `Hunting directional (${kinds.join(', ')}). Skipped both-sides — charges eat them in chop.`
-        : 'Hunting a directional name. Both-sides fail after brokerage. Do not sit dump.'
-      : `Paper-tested stocks, options and straddles${kinds.length ? ` (${kinds.join(', ')})` : ''}`;
-    state.lastMessage = `${lab.marketMove?.text || 'Tape read.'} ${action} ${
+    state.lastMessage = `${lab.marketMove?.text || 'Tape read.'} ${strategy.rule} ${
       mtm.profitRs >= 0 ? 'Paper net' : 'Paper loss'
-    } ₹${mtm.profitRs}. Chrome can close — this droplet keeps going. Not a guaranteed live profit.`;
+    } ₹${mtm.profitRs}. Chrome can close — this droplet keeps going.`;
     researchStore.save(state);
   } catch (err) {
     const next = researchStore.load();
@@ -207,7 +215,7 @@ function arm({ accountId } = {}) {
   state.accountId = accountId || state.accountId || 'mine';
   state.lastError = null;
   state.lastMessage =
-    'Research armed on the droplet. Paper-tests stocks, options, straddles and strangles after brokerage. Closing Chrome does not stop it. Live trade is not allowed.';
+    'Research armed. I discover sleeves, paper-test them, and confirm which one pays after brokerage. Closing Chrome does not stop it. Live trade is not allowed.';
   researchStore.save(state);
   startTimer();
   return researchStore.publicView(state);

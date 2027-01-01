@@ -168,6 +168,13 @@ function closeGroup(paper, group, quotes, stats, now, reason) {
   const net = round2(gross - chargesRs);
   const strategyId = group[0]?.strategyId || group[0]?.symbol;
   const prev = stats[strategyId] || emptyStats();
+  const kind =
+    group[0]?.strategyKind ||
+    (group.some((p) => p.right === 'CE') && group.some((p) => p.right === 'PE')
+      ? 'straddle'
+      : group[0]?.kind) ||
+    'option';
+  const title = group[0]?.name || group[0]?.under || group[0]?.symbol || strategyId;
   stats[strategyId] = {
     trades: prev.trades + 1,
     wins: prev.wins + (net > 0 ? 1 : 0),
@@ -175,6 +182,8 @@ function closeGroup(paper, group, quotes, stats, now, reason) {
     grossRs: round2(prev.grossRs + gross),
     chargesRs: round2(prev.chargesRs + chargesRs),
     netRs: round2(prev.netRs + net),
+    kind,
+    title,
   };
   return {
     paper: {

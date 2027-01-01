@@ -96,7 +96,7 @@ test('arm then tick papers a long straddle after charges and stop keeps snapshot
     assert.ok((st.lab?.ranked || []).length >= 2, JSON.stringify(st.lab || st.lastError));
     assert.ok(st.paper.positions.length >= 2);
     assert.ok(st.lastMessage.match(/Chrome/i));
-    assert.ok(st.lastMessage.match(/stocks, options and straddles/i));
+    assert.ok(st.lastMessage.match(/Discover|Testing|Confirmed/i));
     const stopped = worker.stop();
     assert.equal(stopped.dropletPlacing, false);
     assert.ok(stopped.paper.positions.length >= 2);
@@ -140,7 +140,7 @@ test('worker papers a moving stock when no straddle quotes exist', async () => {
   }
 });
 
-test('chop still papers a moving stock and stores the hunt rule', async () => {
+test('chop still papers a moving stock and keeps discovering', async () => {
   store.save(store.empty(store.todayIst()));
   worker.setAccountLookup(() => ({ jwtToken: 't', apiKey: 'k' }));
   worker.setClient({ getCandleData: async () => [] });
@@ -170,16 +170,16 @@ test('chop still papers a moving stock and stores the hunt rule', async () => {
     const st = worker.status();
     assert.equal(st.liveTrading, false);
     assert.ok(st.paper.positions.some((p) => p.symbol === 'RELIANCE' && p.kind === 'stock'), JSON.stringify(st.paper.positions));
-    assert.equal(st.strategy?.id, 'hunt-directional-chop');
-    assert.match(st.strategy.rule, /Do not sit dump/i);
-    assert.match(st.lastMessage, /Hunting directional/i);
+    assert.equal(st.strategy?.id, 'testing');
+    assert.match(st.strategy.rule, /Testing stock/i);
+    assert.match(st.lastMessage, /Testing stock/i);
     assert.doesNotMatch(st.lastMessage, /Standing down/i);
   } finally {
     worker.halt();
   }
 });
 
-test('chop with no mover keeps hunting and does not sit dump', async () => {
+test('chop with no mover keeps discovering and does not sit dump', async () => {
   store.save(store.empty(store.todayIst()));
   worker.setAccountLookup(() => ({ jwtToken: 't', apiKey: 'k' }));
   worker.setClient({ getCandleData: async () => [] });
@@ -209,10 +209,69 @@ test('chop with no mover keeps hunting and does not sit dump', async () => {
     const st = worker.status();
     assert.equal(st.liveTrading, false);
     assert.equal(st.paper.positions.length, 0, JSON.stringify(st.paper.positions));
-    assert.equal(st.strategy?.id, 'hunt-directional-chop');
-    assert.match(st.strategy.rule, /Do not sit dump/i);
-    assert.match(st.lastMessage, /Hunting a directional name/i);
+    assert.equal(st.strategy?.id, 'discover-test-confirm');
+    assert.match(st.strategy.rule, /Discover a sleeve/i);
+    assert.match(st.lastMessage, /Discover a sleeve/i);
     assert.doesNotMatch(st.lastMessage, /Standing down/i);
+  } finally {
+    worker.halt();
+  }
+});
+
+test('confirmed stock sleeve is taught and new straddles stay skipped when ruled out', async () => {
+  const empty = store.empty(store.todayIst());
+  empty.stats = {
+    'RELIANCE-stock-CE': { trades: 1, wins: 1, losses: 0, netRs: 420, kind: 'stock', title: 'RELIANCE' },
+    'SBILIFE-straddle': { trades: 1, wins: 0, losses: 1, netRs: -800, kind: 'straddle', title: 'SBILIFE' },
+    'JIOFIN-straddle': { trades: 1, wins: 0, losses: 1, netRs: -320, kind: 'straddle', title: 'JIOFIN' },
+  };
+  store.save(empty);
+  worker.setAccountLookup(() => ({ jwtToken: 't', apiKey: 'k' }));
+  worker.setClient({ getCandleData: async () => [] });
+  worker.setRunResearch(async () => ({
+    paperOnly: true,
+    liveTrading: false,
+    connected: true,
+    needTotp: false,
+    fills: [],
+    closed: [],
+    open: [],
+    notes: [],
+    summary: { fillCount: 0, closedCount: 0, openCount: 0, wins: 0, losses: 0, winPct: 0, realizedRs: 0, unrealisedRs: 0, netRs: 0 },
+    market: {
+      indices: [{ id: 'nifty', symbol: 'NIFTY', label: 'Nifty 50', last: 26100, changePct: 1.1, prevClose: 26000, open: 26050, state: 'extending' }],
+      nse: [{ symbol: 'INFY', label: 'INFY', last: 1500, changePct: 1.8, gapPct: 1.4, vsOpenPct: 0.5, state: 'extending', sleeve: 'NSE' }],
+      bse: [],
+      commodities: [],
+      options: [],
+      straddles: [
+        {
+          under: 'TCS',
+          label: 'TCS',
+          strike: 4000,
+          lotSize: 150,
+          spot: 4000,
+          kind: 'long',
+          score: 80,
+          combined: 10,
+          movePct: 2.4,
+          changePct: 2.4,
+          state: 'extending',
+          ce: { symbol: 'TCE', ltp: 5, token: '1', exchange: 'NFO' },
+          pe: { symbol: 'TPE', ltp: 5, token: '2', exchange: 'NFO' },
+        },
+      ],
+      strangles: [],
+    },
+  }));
+  try {
+    worker.arm({ accountId: 'mine' });
+    await worker.tick();
+    const st = worker.status();
+    assert.equal(st.strategy?.id, 'confirmed-stock');
+    assert.match(st.lastMessage, /Confirmed on paper/i);
+    assert.ok(st.paper.positions.some((p) => p.symbol === 'INFY' && p.kind === 'stock'), JSON.stringify(st.paper.positions));
+    assert.equal(st.paper.positions.some((p) => /TCE|TPE/.test(p.symbol)), false);
   } finally {
     worker.halt();
   }
