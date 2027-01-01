@@ -5,7 +5,7 @@
 'use strict';
 
 const DISCOVER_RULE =
-  'Discover a sleeve, paper-test it for one hour, confirm the one that pays after brokerage. Skip call+put in chop. Do not sit dump. Not a guaranteed live profit.';
+  'Analyze every second. Discover a sleeve, paper-test every name that still pays after brokerage, confirm the winner. Skip call+put in chop. Do not sit dump. Not a guaranteed live profit.';
 
 function skipBothSidesInChop(lab) {
   return lab?.marketMove?.side === 'chop' && !(lab.pass || []).length;

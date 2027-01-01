@@ -7,8 +7,8 @@ const { twoLegRoundTripCharges, optionRoundTripCharges } = require('./option-cha
 const { emptyPaper, emptyStats, START_CASH_RS } = require('./research-store');
 
 const HORIZON_MS = 60 * 60 * 1000;
-const MAX_OPEN = 48;
-const MAX_FILLS = 80;
+const MAX_OPEN = 10_000;
+const MAX_FILLS = 4_000;
 
 function round2(n) {
   return Math.round(Number(n) * 100) / 100;

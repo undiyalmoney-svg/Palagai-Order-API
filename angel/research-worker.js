@@ -10,16 +10,19 @@ const research = require('./research');
 const researchStore = require('./research-store');
 const { rankLab, paperIntentFromIdea, paperIntentFromTape } = require('./research-lab');
 const { rankStrategies } = require('./research-market');
-const { skipBothSidesInChop, learnLesson, kindFromIntent } = require('./research-strategy');
+const { learnLesson, kindFromIntent } = require('./research-strategy');
 const book = require('./research-paper-book');
 
-const TICK_MS = 30_000;
+const TICK_MS = 1_000;
 const CANDLE_LIMIT = 8;
+const CANDLE_EVERY_MS = 30_000;
 
 let timer = null;
 let busy = false;
 let api = client;
 let runScan = research.runResearch;
+let lastCandles = {};
+let lastCandleAt = 0;
 
 function setClient(next) {
   api = next || client;
@@ -118,13 +121,8 @@ function openPass(paper, lab, tapeIdeas, now, lesson) {
     return ak - bk;
   });
   let next = paper;
-  let opened = 0;
-  const cap = confirmed ? 4 : skipBothSidesInChop(lab) ? 3 : 2;
   for (const intent of all) {
-    const before = (next.positions || []).length;
     next = book.applyIntent(next, intent, now);
-    if ((next.positions || []).length > before) opened += 1;
-    if (opened >= cap) break;
   }
   return next;
 }
@@ -157,7 +155,12 @@ async function tick() {
       return;
     }
     const market = snapshot?.market || {};
-    const candlesByUnder = await fetchCandles(account, market, now);
+    let candlesByUnder = lastCandles;
+    if (!lastCandleAt || now.getTime() - lastCandleAt >= CANDLE_EVERY_MS) {
+      candlesByUnder = await fetchCandles(account, market, now);
+      lastCandles = candlesByUnder;
+      lastCandleAt = now.getTime();
+    }
     const lab = rankLab({ market, candlesByUnder });
     const tape = rankStrategies({ market, book: snapshot });
     const quotes = book.quotesFromMarket(market);
@@ -215,7 +218,7 @@ function arm({ accountId } = {}) {
   state.accountId = accountId || state.accountId || 'mine';
   state.lastError = null;
   state.lastMessage =
-    'Research armed. I discover sleeves, paper-test them, and confirm which one pays after brokerage. Closing Chrome does not stop it. Live trade is not allowed.';
+    'Research armed. Analyzing every second. Paper-tests every name that still pays after brokerage. Closing Chrome does not stop it. Live trade is not allowed.';
   researchStore.save(state);
   startTimer();
   return researchStore.publicView(state);
@@ -226,6 +229,8 @@ function halt() {
     clearInterval(timer);
     timer = null;
   }
+  lastCandles = {};
+  lastCandleAt = 0;
 }
 
 function stop() {

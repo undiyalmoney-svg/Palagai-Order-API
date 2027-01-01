@@ -89,7 +89,7 @@ function load(now = new Date()) {
               ...emptyPaper(),
               ...paper,
               positions: Array.isArray(paper.positions) ? paper.positions : [],
-              fills: Array.isArray(paper.fills) ? paper.fills.slice(-80) : [],
+              fills: Array.isArray(paper.fills) ? paper.fills.slice(-4000) : [],
             },
             stats: raw.stats && typeof raw.stats === 'object' ? raw.stats : {},
             strategy: raw.strategy && typeof raw.strategy === 'object' ? raw.strategy : null,

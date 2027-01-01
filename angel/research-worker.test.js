@@ -19,6 +19,7 @@ try {
 const { attachAngel } = require('./routes');
 const worker = require('./research-worker');
 const store = require('./research-store');
+const book = require('./research-paper-book');
 const { twoLegRoundTripCharges } = require('./option-charges');
 
 test('charges on a tiny 1h move leave a paper loss', () => {
@@ -32,6 +33,11 @@ test('worker source never places Angel orders', () => {
   const src = fs.readFileSync(require.resolve('./research-worker.js'), 'utf8');
   assert.doesNotMatch(src, /placeOrder/);
   assert.doesNotMatch(src, /cancelOrder/);
+});
+
+test('worker analyzes every second with no small trade cap', () => {
+  assert.equal(worker.TICK_MS, 1000);
+  assert.ok(book.MAX_OPEN >= 1000);
 });
 
 test('arm then tick papers a long straddle after charges and stop keeps snapshot', async () => {
@@ -121,7 +127,11 @@ test('worker papers a moving stock when no straddle quotes exist', async () => {
     summary: { fillCount: 0, closedCount: 0, openCount: 0, wins: 0, losses: 0, winPct: 0, realizedRs: 0, unrealisedRs: 0, netRs: 0 },
     market: {
       indices: [{ id: 'nifty', symbol: 'NIFTY', label: 'Nifty 50', last: 26100, changePct: 1.1, prevClose: 26000, open: 26050, state: 'extending' }],
-      nse: [{ symbol: 'RELIANCE', label: 'RELIANCE', last: 1405, changePct: 2.2, gapPct: 2.1, vsOpenPct: 0.4, state: 'extending', sleeve: 'NSE' }],
+      nse: [
+        { symbol: 'RELIANCE', label: 'RELIANCE', last: 1405, changePct: 2.2, gapPct: 2.1, vsOpenPct: 0.4, state: 'extending', sleeve: 'NSE' },
+        { symbol: 'INFY', label: 'INFY', last: 1500, changePct: 1.8, gapPct: 1.4, vsOpenPct: 0.5, state: 'extending', sleeve: 'NSE' },
+        { symbol: 'TCS', label: 'TCS', last: 4000, changePct: 1.5, gapPct: 1.1, vsOpenPct: 0.4, state: 'extending', sleeve: 'NSE' },
+      ],
       bse: [],
       commodities: [],
       options: [],
@@ -134,7 +144,8 @@ test('worker papers a moving stock when no straddle quotes exist', async () => {
     await worker.tick();
     const st = worker.status();
     assert.equal(st.liveTrading, false);
-    assert.ok(st.paper.positions.some((p) => p.symbol === 'RELIANCE' && p.kind === 'stock'), JSON.stringify(st.paper.positions));
+    const stocks = st.paper.positions.filter((p) => p.kind === 'stock').map((p) => p.symbol).sort();
+    assert.deepEqual(stocks, ['INFY', 'RELIANCE', 'TCS'], JSON.stringify(st.paper.positions));
   } finally {
     worker.halt();
   }
