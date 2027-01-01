@@ -368,10 +368,10 @@ function standDown(ideas) {
     instrument: '—',
     score: 0,
     why: [
-      'No sleeve has a clean hold on the Angel tape. Sitting is the research call.',
-      'Live trade is not allowed. Paper-test only if a later scan extends the open.',
+      'No sleeve has a clean hold yet. Keep hunting a directional stock or option after brokerage.',
+      'Live trade is not allowed. Do not sit dump.',
     ],
-    action: 'No paper trade suggested until a sleeve extends the open.',
+    action: 'Keep scanning. Hunt a directional name that still pays after brokerage. Do not sit dump.',
   });
 }
 

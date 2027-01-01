@@ -10,7 +10,7 @@ const research = require('./research');
 const researchStore = require('./research-store');
 const { rankLab, paperIntentFromIdea, paperIntentFromTape } = require('./research-lab');
 const { rankStrategies } = require('./research-market');
-const { isChopStandDown, learnChopStrategy } = require('./research-strategy');
+const { skipBothSidesInChop, learnHuntStrategy } = require('./research-strategy');
 const book = require('./research-paper-book');
 
 const TICK_MS = 30_000;
@@ -102,13 +102,13 @@ async function fetchCandles(account, market, now = new Date()) {
 }
 
 function openPass(paper, lab, tapeIdeas, now) {
-  if (isChopStandDown(lab)) return paper;
   let next = paper;
-  const labIntents = (lab.pass || []).map((idea) => paperIntentFromIdea(idea)).filter(Boolean);
+  const skipBoth = skipBothSidesInChop(lab);
+  const labIntents = skipBoth ? [] : (lab.pass || []).map((idea) => paperIntentFromIdea(idea)).filter(Boolean);
   const tapeIntents = (tapeIdeas || [])
     .map((idea) => paperIntentFromTape(idea))
     .filter(Boolean)
-    .slice(0, 2);
+    .slice(0, skipBoth ? 3 : 2);
   for (const intent of [...labIntents, ...tapeIntents]) {
     next = book.applyIntent(next, intent, now);
   }
@@ -147,17 +147,11 @@ async function tick() {
     const lab = rankLab({ market, candlesByUnder });
     const tape = rankStrategies({ market, book: snapshot });
     const quotes = book.quotesFromMarket(market);
-    const chop = isChopStandDown(lab);
-    const closed = book.closeExpired(
-      state.paper,
-      quotes,
-      state.stats || {},
-      now,
-      chop ? 'stand down — chop after charges' : '',
-    );
+    const skipBoth = skipBothSidesInChop(lab);
+    const closed = book.closeExpired(state.paper, quotes, state.stats || {}, now);
     const paper = openPass(closed.paper, lab, tape.ideas, now);
     const mtm = book.markToMarket(paper, quotes);
-    const strategy = learnChopStrategy(lab, mtm, now) || state.strategy || null;
+    const strategy = learnHuntStrategy(lab, mtm, now) || state.strategy || null;
     state.snapshot = snapshot;
     state.lab = lab;
     state.paper = paper;
@@ -168,8 +162,10 @@ async function tick() {
     state.lastError = null;
     state.sessionOk = true;
     const kinds = [...new Set((paper.positions || []).map((p) => p.kind || p.strategyKind).filter(Boolean))];
-    const action = chop
-      ? `Standing down. ${strategy?.rule || 'Chop, and charges eat both-sides.'}`
+    const action = skipBoth
+      ? kinds.length
+        ? `Hunting directional (${kinds.join(', ')}). Skipped both-sides — charges eat them in chop.`
+        : 'Hunting a directional name. Both-sides fail after brokerage. Do not sit dump.'
       : `Paper-tested stocks, options and straddles${kinds.length ? ` (${kinds.join(', ')})` : ''}`;
     state.lastMessage = `${lab.marketMove?.text || 'Tape read.'} ${action} ${
       mtm.profitRs >= 0 ? 'Paper net' : 'Paper loss'

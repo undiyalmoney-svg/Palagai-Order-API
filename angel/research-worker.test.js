@@ -140,7 +140,46 @@ test('worker papers a moving stock when no straddle quotes exist', async () => {
   }
 });
 
-test('chop stand-down does not paper a stock and stores the rule', async () => {
+test('chop still papers a moving stock and stores the hunt rule', async () => {
+  store.save(store.empty(store.todayIst()));
+  worker.setAccountLookup(() => ({ jwtToken: 't', apiKey: 'k' }));
+  worker.setClient({ getCandleData: async () => [] });
+  worker.setRunResearch(async () => ({
+    paperOnly: true,
+    liveTrading: false,
+    connected: true,
+    needTotp: false,
+    fills: [],
+    closed: [],
+    open: [],
+    notes: [],
+    summary: { fillCount: 0, closedCount: 0, openCount: 0, wins: 0, losses: 0, winPct: 0, realizedRs: 0, unrealisedRs: 0, netRs: 0 },
+    market: {
+      indices: [{ id: 'nifty', symbol: 'NIFTY', label: 'Nifty 50', last: 26100, changePct: 0.05, prevClose: 26090, open: 26095, state: 'inside' }],
+      nse: [{ symbol: 'RELIANCE', label: 'RELIANCE', last: 1405, changePct: 2.2, gapPct: 2.1, vsOpenPct: 0.4, state: 'extending', sleeve: 'NSE' }],
+      bse: [],
+      commodities: [],
+      options: [],
+      straddles: [],
+      strangles: [],
+    },
+  }));
+  try {
+    worker.arm({ accountId: 'mine' });
+    await worker.tick();
+    const st = worker.status();
+    assert.equal(st.liveTrading, false);
+    assert.ok(st.paper.positions.some((p) => p.symbol === 'RELIANCE' && p.kind === 'stock'), JSON.stringify(st.paper.positions));
+    assert.equal(st.strategy?.id, 'hunt-directional-chop');
+    assert.match(st.strategy.rule, /Do not sit dump/i);
+    assert.match(st.lastMessage, /Hunting directional/i);
+    assert.doesNotMatch(st.lastMessage, /Standing down/i);
+  } finally {
+    worker.halt();
+  }
+});
+
+test('chop with no mover keeps hunting and does not sit dump', async () => {
   store.save(store.empty(store.todayIst()));
   worker.setAccountLookup(() => ({ jwtToken: 't', apiKey: 'k' }));
   worker.setClient({ getCandleData: async () => [] });
@@ -170,9 +209,10 @@ test('chop stand-down does not paper a stock and stores the rule', async () => {
     const st = worker.status();
     assert.equal(st.liveTrading, false);
     assert.equal(st.paper.positions.length, 0, JSON.stringify(st.paper.positions));
-    assert.equal(st.strategy?.id, 'stand-down-chop');
-    assert.match(st.strategy.rule, /stand down/i);
-    assert.match(st.lastMessage, /stand down/i);
+    assert.equal(st.strategy?.id, 'hunt-directional-chop');
+    assert.match(st.strategy.rule, /Do not sit dump/i);
+    assert.match(st.lastMessage, /Hunting a directional name/i);
+    assert.doesNotMatch(st.lastMessage, /Standing down/i);
   } finally {
     worker.halt();
   }

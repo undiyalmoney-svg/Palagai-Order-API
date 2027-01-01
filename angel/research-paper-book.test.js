@@ -44,14 +44,14 @@ test('closes an option whose last is not a premium', () => {
   assert.match(closed.paper.fills.at(-1).note, /bad option quote/);
 });
 
-test('stand-down closes open paper in chop', () => {
+test('forced close still works when a reason is passed', () => {
   const now = new Date();
   const paper = book.applyIntent(
     book.emptyPaper(),
     { action: 'buy', strategyId: 'RELIANCE-stock-CE', symbol: 'RELIANCE', qty: 6, px: 1600, kind: 'stock' },
     now,
   );
-  const closed = book.closeExpired(paper, { RELIANCE: 1600 }, {}, now, 'stand down — chop after charges');
+  const closed = book.closeExpired(paper, { RELIANCE: 1600 }, {}, now, 'hunt — close unsound test');
   assert.equal(closed.paper.positions.length, 0);
-  assert.match(closed.paper.fills.at(-1).note, /stand down/);
+  assert.match(closed.paper.fills.at(-1).note, /unsound/);
 });
