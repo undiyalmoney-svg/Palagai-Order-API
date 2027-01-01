@@ -452,6 +452,14 @@ function auditLossCalc(candlesByUnder, pack) {
     oneShare: true,
     ...(spec.exit === '3bar' ? { maxHold: 2 } : {}),
   });
+  const priorFills = walkLocked(candlesByUnder, spec, {
+    exitAt: 'prior',
+    ...(spec.exit === '3bar' ? { maxHold: 2 } : {}),
+  });
+  const openFills = walkLocked(candlesByUnder, spec, {
+    exitAt: 'open',
+    ...(spec.exit === '3bar' ? { maxHold: 2 } : {}),
+  });
   const markedDaily = dailyOf(markedFills);
   const redMarked = new Set(redDatesOf(markedDaily));
   const redFills = markedFills.filter((f) => redMarked.has(f.date));
@@ -478,6 +486,12 @@ function auditLossCalc(candlesByUnder, pack) {
     asMark('hold20', '20-minute close — one extra 5m bar after 15 minutes', hold20Fills),
     asMark('one-pos', 'one open trade at a time — overlapping signals were extra P&L', onePosFills),
     asMark('one-share', '1 share each name, not ₹10,000 notional', oneShareFills),
+    asMark(
+      'exit-prior',
+      'exit at the previous close — the opposite bar’s close was counted as extra loss',
+      priorFills,
+    ),
+    asMark('exit-open', 'exit at the opposite bar’s open, not its close', openFills),
   ];
   const hold20 = marks.find((m) => m.id === 'hold20');
   const marked = marks.find((m) => m.id === 'marked');

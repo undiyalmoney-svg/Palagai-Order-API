@@ -138,6 +138,7 @@ test('loss calc recomputes 15-minute close vs 20-minute close', () => {
   assert.ok(Array.isArray(calc.marks));
   assert.ok(calc.marks.some((m) => m.id === 'hold20'));
   assert.ok(calc.marks.some((m) => m.id === 'marked'));
+  assert.ok(calc.marks.some((m) => m.id === 'exit-prior'));
 });
 
 test('no loss-day lesson when every day of the maker is green', () => {

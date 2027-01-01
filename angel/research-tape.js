@@ -67,7 +67,12 @@ function takeTrade(bars, signalI, side, exitMode, opts = {}) {
   for (let j = start; j <= lastI; j++) {
     if (j === start) continue;
     const ev = tagBar(bars, j);
-    if (against(side, ev)) return { entry, exit: bars[j].c, bars: j - start, why: ev.type };
+    if (against(side, ev)) {
+      let px = bars[j].c;
+      if (opts.exitAt === 'prior' && j > 0 && bars[j - 1]?.c > 0) px = bars[j - 1].c;
+      else if (opts.exitAt === 'open' && bars[j].o > 0) px = bars[j].o;
+      return { entry, exit: px, bars: j - start, why: ev.type };
+    }
     if (exitMode === '3bar' && j - start >= maxHold) return { entry, exit: bars[j].c, bars: j - start, why: '3bar' };
   }
   if (lastI <= start) return null;
