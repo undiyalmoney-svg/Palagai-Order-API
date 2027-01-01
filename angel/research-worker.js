@@ -11,6 +11,7 @@ const researchStore = require('./research-store');
 const { rankLab, paperIntentFromIdea, paperIntentFromTape } = require('./research-lab');
 const { rankStrategies } = require('./research-market');
 const { learnLesson, kindFromIntent, kindOf } = require('./research-strategy');
+const hist = require('./research-hist');
 const book = require('./research-paper-book');
 
 const TICK_MS = 1_000;
@@ -155,8 +156,9 @@ async function tick() {
       return;
     }
     const market = snapshot?.market || {};
+    const emptyTape = hist.tapeEmpty(market);
     let candlesByUnder = lastCandles;
-    if (!lastCandleAt || now.getTime() - lastCandleAt >= CANDLE_EVERY_MS) {
+    if (!emptyTape && (!lastCandleAt || now.getTime() - lastCandleAt >= CANDLE_EVERY_MS)) {
       candlesByUnder = await fetchCandles(account, market, now);
       lastCandles = candlesByUnder;
       lastCandleAt = now.getTime();
@@ -166,7 +168,7 @@ async function tick() {
     const quotes = book.quotesFromMarket(market);
     const closed = book.closeExpired(state.paper, quotes, researchStore.backfillStats(state.stats || {}), now);
     const lesson = learnLesson(closed.stats, closed.paper, lab, now);
-    const paper = openPass(closed.paper, lab, tape.ideas, now, lesson);
+    const paper = emptyTape ? closed.paper : openPass(closed.paper, lab, tape.ideas, now, lesson);
     const mtm = book.markToMarket(paper, quotes);
     const strategy = learnLesson(closed.stats, paper, lab, now);
     state.snapshot = snapshot;
@@ -184,6 +186,7 @@ async function tick() {
     state.lastMessage = `${lab.marketMove?.text || 'Tape read.'} ${strategy.rule} ${
       mtm.profitRs >= 0 ? 'Paper net' : 'Paper loss'
     } ₹${mtm.profitRs}. Chrome can close — this droplet keeps going.`;
+    await hist.runIfTapeEmpty({ account, api, state, market, now });
     researchStore.save(state);
   } catch (err) {
     const next = researchStore.load();
@@ -234,6 +237,7 @@ function halt() {
   }
   lastCandles = {};
   lastCandleAt = 0;
+  hist.resetClock();
 }
 
 function stop() {
