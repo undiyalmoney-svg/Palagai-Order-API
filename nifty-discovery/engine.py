@@ -477,6 +477,56 @@ def signal(bars: list[dict], i: int, entry: str, spec: dict | None = None) -> st
             return "buy"
         if all(x.get("vwap") and x["l"] <= x["vwap"] <= x["h"] for x in window) and b["bear"] and b["c"] < b["vwap"]:
             return "sell"
+    elif e == "zscore_rev" and b.get("z_vwap") is not None:
+        z = b["z_vwap"]
+        if z >= 1.5:
+            return "sell"
+        if z <= -1.5:
+            return "buy"
+    elif e == "rsi_div" and i >= 10 and b["rsi"] is not None:
+        window = bars[i - 10 : i + 1]
+        if any(x["rsi"] is None for x in window):
+            return None
+        px_hi_i = max(range(len(window)), key=lambda k: window[k]["h"])
+        px_lo_i = min(range(len(window)), key=lambda k: window[k]["l"])
+        rsi_hi_i = max(range(len(window)), key=lambda k: window[k]["rsi"])
+        rsi_lo_i = min(range(len(window)), key=lambda k: window[k]["rsi"])
+        if px_hi_i >= 6 and rsi_hi_i < px_hi_i - 2 and window[-1]["bear"] and window[-1]["h"] >= window[px_hi_i]["h"] * 0.999:
+            return "sell"
+        if px_lo_i >= 6 and rsi_lo_i < px_lo_i - 2 and window[-1]["bull"] and window[-1]["l"] <= window[px_lo_i]["l"] * 1.001:
+            return "buy"
+    elif e == "hour_fade" and b["hm"] >= 14 * 60 and b["vwap"] and atr:
+        if b["c"] > b["vwap"] + 0.8 * atr and b["bear"]:
+            return "sell"
+        if b["c"] < b["vwap"] - 0.8 * atr and b["bull"]:
+            return "buy"
+    elif e == "fut_vol_break" and i >= 8 and b.get("fut_vol") and b.get("fut_vol_med"):
+        if b["fut_vol"] < 1.5 * b["fut_vol_med"]:
+            return None
+        hi = max(x["h"] for x in bars[i - 8 : i])
+        lo = min(x["l"] for x in bars[i - 8 : i])
+        if b["c"] > hi:
+            return "buy"
+        if b["c"] < lo:
+            return "sell"
+    elif e == "consecutive_bounce" and i >= 4:
+        prev4 = bars[i - 4 : i]
+        if all(x["c"] < x["o"] for x in prev4) and b["bull"] and b["c"] > prev4[-1]["h"]:
+            return "buy"
+        if all(x["c"] > x["o"] for x in prev4) and b["bear"] and b["c"] < prev4[-1]["l"]:
+            return "sell"
+    elif e == "atr_pct_expand" and i >= 21 and atr:
+        atrs = [x["atr"] for x in bars[i - 20 : i] if x.get("atr")]
+        if atrs and atr <= min(atrs) * 1.15 and b["range"] >= 1.5 * atr:
+            if b["bull"]:
+                return "buy"
+            if b["bear"]:
+                return "sell"
+    elif e == "bees_vwap_rev" and b.get("bees_z") is not None:
+        if b["bees_z"] >= 1.4 and b["bear"]:
+            return "sell"
+        if b["bees_z"] <= -1.4 and b["bull"]:
+            return "buy"
     return None
 
 
@@ -500,6 +550,10 @@ def confirm_ok(bars, i, confirm: str | None, side: str) -> bool:
         return b["c"] > b["vwap"] if side == "buy" else b["c"] < b["vwap"]
     if confirm == "expand":
         return b["atr"] and b["range"] >= 1.4 * b["atr"]
+    if confirm == "fut_vol":
+        return bool(b.get("fut_vol") and b.get("fut_vol_med") and b["fut_vol"] >= 1.5 * b["fut_vol_med"])
+    if confirm == "bees_vol":
+        return bool(b.get("bees_vol") and b.get("bees_vol_med") and b["bees_vol"] >= 1.5 * b["bees_vol_med"])
     return True
 
 
@@ -577,6 +631,12 @@ def option_pnl(side: str, entry_px: float, exit_px: float, atr: float) -> tuple[
     return gross, charges + slip, net, buy_prem
 
 
+def index_points(side: str, entry_px: float, exit_px: float) -> tuple[float, float, float, None]:
+    """Track A: signed Nifty index points. No brokerage — the index is not a tradable ₹10k vehicle."""
+    signed = (exit_px - entry_px) if side == "buy" else (entry_px - exit_px)
+    return signed, 0.0, signed, None
+
+
 def backtest(bars: list[dict], spec: dict[str, Any]) -> list[dict]:
     trades = []
     open_pos = None
@@ -584,13 +644,14 @@ def backtest(bars: list[dict], spec: dict[str, Any]) -> list[dict]:
     day_n = 0
     day_net = 0.0
     max_tr = int(spec.get("max_trades", 3))
-    max_day_loss = float(spec.get("max_day_loss", -400))
+    pnl_mode = spec.get("pnl_mode") or "option"
+    max_day_loss = float(spec.get("max_day_loss", -400 if pnl_mode != "points" else -40))
     side_allow = spec.get("side", "both")
     for i, b in enumerate(bars):
         if b["date"] != day:
             if open_pos:
                 prev = bars[i - 1]
-                trades.append(_close(open_pos, prev, prev["c"], "session"))
+                trades.append(_close(open_pos, prev, prev["c"], "session", pnl_mode))
                 open_pos = None
             day = b["date"]
             day_n = 0
@@ -605,22 +666,22 @@ def backtest(bars: list[dict], spec: dict[str, Any]) -> list[dict]:
                 hit_stop = b["h"] >= stop
                 hit_tgt = target is not None and b["l"] <= target
             if hit_stop and hit_tgt:
-                trades.append(_close(open_pos, b, stop, "stop_same_bar"))
+                trades.append(_close(open_pos, b, stop, "stop_same_bar", pnl_mode))
                 day_n += 1
                 day_net += trades[-1]["net"]
                 open_pos = None
             elif hit_stop:
-                trades.append(_close(open_pos, b, stop, "stop"))
+                trades.append(_close(open_pos, b, stop, "stop", pnl_mode))
                 day_n += 1
                 day_net += trades[-1]["net"]
                 open_pos = None
             elif hit_tgt:
-                trades.append(_close(open_pos, b, target, "target"))
+                trades.append(_close(open_pos, b, target, "target", pnl_mode))
                 day_n += 1
                 day_net += trades[-1]["net"]
                 open_pos = None
             elif b["hm"] >= SQUARE_OFF:
-                trades.append(_close(open_pos, b, b["c"], "square_off"))
+                trades.append(_close(open_pos, b, b["c"], "square_off", pnl_mode))
                 day_n += 1
                 day_net += trades[-1]["net"]
                 open_pos = None
@@ -643,9 +704,10 @@ def backtest(bars: list[dict], spec: dict[str, Any]) -> list[dict]:
         stop, target, risk = stops_targets(b, side, spec)
         if stop is None:
             continue
-        prem = atm_premium(b["c"], b["atr"] or 40)
-        if prem * NIFTY_LOT > CAPITAL:
-            continue
+        if pnl_mode != "points":
+            prem = atm_premium(b["c"], b["atr"] or 40)
+            if prem * NIFTY_LOT > CAPITAL:
+                continue
         open_pos = {
             "side": side,
             "entry": b["c"],
@@ -664,12 +726,17 @@ def backtest(bars: list[dict], spec: dict[str, Any]) -> list[dict]:
         }
     if open_pos:
         last = bars[-1]
-        trades.append(_close(open_pos, last, last["c"], "eod"))
+        trades.append(_close(open_pos, last, last["c"], "eod", pnl_mode))
     return trades
 
 
-def _close(pos, b, px, why):
-    gross, costs, net, prem = option_pnl(pos["side"], pos["entry"], px, pos["atr"])
+def _close(pos, b, px, why, pnl_mode="option"):
+    if pnl_mode == "points":
+        gross, costs, net, prem = index_points(pos["side"], pos["entry"], px)
+        unit = "index_points"
+    else:
+        gross, costs, net, prem = option_pnl(pos["side"], pos["entry"], px, pos["atr"])
+        unit = "synthetic_option_rs"
     return {
         "date": pos["date"],
         "side": pos["side"],
@@ -682,7 +749,7 @@ def _close(pos, b, px, why):
         "gross": round(gross, 2),
         "costs": round(costs, 2),
         "net": round(net, 2),
-        "prem": round(prem, 2),
+        "prem": round(prem, 2) if prem is not None else None,
         "hold": b["i"] - pos["i"],
         "weekday": pos.get("weekday") or b["weekday"],
         "gap_pct": pos.get("gap_pct"),
@@ -690,6 +757,8 @@ def _close(pos, b, px, why):
         "adx": pos.get("adx"),
         "ema_up": pos.get("ema_up"),
         "iso": pos.get("iso"),
+        "exit_iso": b.get("iso"),
+        "unit": unit,
     }
 
 

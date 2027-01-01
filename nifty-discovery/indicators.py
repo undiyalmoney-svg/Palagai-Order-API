@@ -182,6 +182,7 @@ def enrich(bars: list[dict[str, Any]]) -> list[dict[str, Any]]:
     pdc = np.full(len(c), np.nan)
     ses_h = np.full(len(c), np.nan)
     ses_l = np.full(len(c), np.nan)
+    z_vwap = np.full(len(c), np.nan)
     by_date: dict[str, list[int]] = {}
     for i, b in enumerate(bars):
         by_date.setdefault(b["date"], []).append(i)
@@ -200,6 +201,10 @@ def enrich(bars: list[dict[str, Any]]) -> list[dict[str, Any]]:
             tp = (bars[i]["h"] + bars[i]["l"] + bars[i]["c"]) / 3
             typ.append(tp)
             vwap[i] = float(np.mean(typ))
+            diffs = [bars[idxs[k]]["c"] - vwap[idxs[k]] for k in range(j + 1)]
+            if len(diffs) >= 6:
+                sd = float(np.std(diffs))
+                z_vwap[i] = diffs[-1] / sd if sd > 1e-9 else 0.0
             if hm < 9 * 60 + 30:
                 or15_hi = bars[i]["h"] if or15_hi is None else max(or15_hi, bars[i]["h"])
                 or15_lo = bars[i]["l"] if or15_lo is None else min(or15_lo, bars[i]["l"])
@@ -269,6 +274,7 @@ def enrich(bars: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 ),
                 "ses_h": float(ses_h[i]) if np.isfinite(ses_h[i]) else b["h"],
                 "ses_l": float(ses_l[i]) if np.isfinite(ses_l[i]) else b["l"],
+                "z_vwap": float(z_vwap[i]) if np.isfinite(z_vwap[i]) else None,
                 "body": float(body[i]),
                 "range": float(rng[i]),
                 "bull": c[i] > o[i],

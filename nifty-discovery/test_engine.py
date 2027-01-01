@@ -2,7 +2,7 @@
 
 import unittest
 
-from engine import backtest, metrics, option_pnl, signal, stops_targets
+from engine import backtest, index_points, metrics, option_pnl, signal, stops_targets
 from hypotheses import fingerprint, generate
 
 
@@ -117,6 +117,74 @@ class EngineTests(unittest.TestCase):
         self.assertIsNone(stop)
         self.assertIsNone(target)
         self.assertIsNone(risk)
+
+    def test_index_points_are_not_rupees(self):
+        gross, costs, net, prem = index_points("buy", 25000, 25010)
+        self.assertEqual(gross, 10)
+        self.assertEqual(costs, 0)
+        self.assertEqual(net, 10)
+        self.assertIsNone(prem)
+        g2, c2, n2, _ = index_points("sell", 25000, 24990)
+        self.assertEqual(n2, 10)
+
+    def test_points_mode_skips_premium_capital_gate(self):
+        bars = []
+        px = 25000.0
+        for i in range(40):
+            bars.append(
+                {
+                    "i": i,
+                    "iso": f"2026-12-10T09:{15 + i:02d}:00+05:30",
+                    "date": "2026-12-10",
+                    "weekday": "Thu",
+                    "hm": 9 * 60 + 15 + i,
+                    "o": px,
+                    "h": px + 5,
+                    "l": px - 5,
+                    "c": px + 1,
+                    "atr": 20,
+                    "ema9": px,
+                    "ema21": px - 10,
+                    "ema20": px,
+                    "ema50": px - 20,
+                    "rsi": 55,
+                    "adx": 30,
+                    "pdi": 25,
+                    "mdi": 15,
+                    "macdh": 1,
+                    "bb_up": px + 30,
+                    "bb_lo": px - 30,
+                    "bb_w": 0.01,
+                    "stoch_k": 50,
+                    "st_dir": 1,
+                    "st": px - 15,
+                    "vwap": px,
+                    "or15_h": px + 8,
+                    "or15_l": px - 8,
+                    "or30_h": px + 12,
+                    "or30_l": px - 12,
+                    "pdh": px + 40,
+                    "pdl": px - 40,
+                    "swing_h": px + 15,
+                    "swing_l": px - 15,
+                    "body": 1,
+                    "range": 10,
+                    "bull": True,
+                    "bear": False,
+                }
+            )
+            px += 0.2
+        bars[32]["hm"] = 10 * 60
+        bars[32]["c"] = bars[32]["or15_h"] + 1
+        bars[32]["h"] = bars[32]["c"] + 1
+        trades = backtest(
+            bars,
+            {"entry": "orb15", "stop": "atr1.2", "target": "rr1", "confirm": "none", "max_trades": 3, "pnl_mode": "points"},
+        )
+        self.assertTrue(trades)
+        self.assertTrue(all(t["unit"] == "index_points" for t in trades))
+        self.assertTrue(all(t["costs"] == 0 for t in trades))
+        self.assertTrue(all(t.get("exit_iso") for t in trades))
 
 
 if __name__ == "__main__":
