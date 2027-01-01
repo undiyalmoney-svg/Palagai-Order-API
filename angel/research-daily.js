@@ -202,7 +202,7 @@ function pickMaker(fills) {
   );
   const locked =
     setupRows.find((r) => r.days >= 3 && r.netRs > 0) || setupRows[0] || null;
-  if (!locked) return { locked: null, slices: [], maker: null, setups: setupRows };
+  if (!locked) return { locked: null, slices: [], maker: null, setups: setupRows, learner: null };
   const lockedFills = bySetup[locked.id] || [];
   const slices = rank(
     SLICES.map((s) => scoreRow(`${locked.id}+${s.id}`, `${locked.label}, ${s.label}`, lockedFills.filter(s.test))).filter(
@@ -214,7 +214,145 @@ function pickMaker(fills) {
     slices.find((r) => r.days >= 3 && r.netRs > 0) ||
     slices[0] ||
     locked;
-  return { locked, slices: slices.slice(0, 8), maker, setups: setupRows.slice(0, 8) };
+  const pack = { locked, slices: slices.slice(0, 8), maker, setups: setupRows.slice(0, 8) };
+  pack.learner = learnFromLossDays(fills, pack);
+  return pack;
+}
+
+function redDatesOf(row) {
+  return (row?.dayRows || []).filter((d) => d && d.green !== true).map((d) => d.date).filter(Boolean);
+}
+
+function makerSliceId(maker, locked) {
+  const id = String(maker?.id || '');
+  const prefix = `${locked?.id || ''}+`;
+  if (prefix.length > 1 && id.startsWith(prefix)) return id.slice(prefix.length) || 'all';
+  return 'all';
+}
+
+function openNetByDate(fills) {
+  const by = {};
+  for (const f of fills || []) {
+    if (f.session !== 'open') continue;
+    const d = f.date || 'na';
+    by[d] = round2((by[d] || 0) + f.net);
+  }
+  return by;
+}
+
+function learnFromLossDays(fills, pack) {
+  const locked = pack?.locked;
+  const maker = pack?.maker || locked;
+  if (!locked || !maker) {
+    return {
+      redDates: [],
+      redDays: 0,
+      lesson: null,
+      warn: null,
+      learned: null,
+      others: [],
+      text: 'Loss-day lesson: no locked pair yet. Green days are not the sample. Not a guaranteed live profit.',
+    };
+  }
+  const redDates = redDatesOf(locked);
+  if (!redDates.length) {
+    return {
+      redDates: [],
+      redDays: 0,
+      lesson: null,
+      warn: null,
+      learned: null,
+      others: [],
+      text: `Loss-day lesson: no red days yet on ${locked.label}. Green days are not the sample. Not a guaranteed live profit.`,
+    };
+  }
+  const redSet = new Set(redDates);
+  const onRed = (fills || []).filter((f) => redSet.has(f.date));
+  const bySetup = {};
+  for (const f of onRed) {
+    const k = setupKey(f);
+    (bySetup[k] || (bySetup[k] = [])).push(f);
+  }
+  const others = rank(
+    Object.entries(bySetup)
+      .filter(([k]) => k !== locked.id)
+      .map(([k, list]) => scoreRow(k, labelSetup(k), list))
+      .filter((r) => r.trades >= 3),
+  );
+  const lesson =
+    others.find((r) => r.days >= 2 && r.netRs > 0) || others.find((r) => r.netRs > 0) || others[0] || null;
+
+  const lockedFills = (fills || []).filter((f) => setupKey(f) === locked.id);
+  const sliceId = makerSliceId(maker, locked);
+  const sliceDef = SLICES.find((s) => s.id === sliceId) || SLICES[0];
+  const makerFills = lockedFills.filter(sliceDef.test);
+  const openByDate = openNetByDate(lockedFills);
+  const dates = (maker.dayRows || []).map((d) => d.date).filter(Boolean);
+  const warnOpen = sliceId !== 'open' && sliceId !== 'open-strong';
+  const warn = warnOpen
+    ? {
+        id: 'open-red',
+        label: 'skip or flip after a red 9:15–10:30 on the same pair',
+        caught: redDates.filter((d) => Object.prototype.hasOwnProperty.call(openByDate, d) && openByDate[d] <= 0).length,
+        of: redDates.length,
+      }
+    : {
+        id: 'prev-red',
+        label: 'skip or flip after the previous session of this pair was red',
+        caught: redDates.filter((d) => {
+          const i = dates.indexOf(d);
+          return i > 0 && Number(maker.dayRows[i - 1]?.netRs) <= 0;
+        }).length,
+        of: redDates.length,
+      };
+
+  function warnDate(date) {
+    if (warnOpen) {
+      if (!Object.prototype.hasOwnProperty.call(openByDate, date)) return false;
+      return openByDate[date] <= 0;
+    }
+    const i = dates.indexOf(date);
+    return i > 0 && Number(maker.dayRows[i - 1]?.netRs) <= 0;
+  }
+
+  const lessonFills = lesson ? (fills || []).filter((f) => setupKey(f) === lesson.id) : [];
+  const combined = [];
+  const allDates = [...new Set([...(maker.dayRows || []).map((d) => d.date), ...lessonFills.map((f) => f.date)])].filter(
+    Boolean,
+  );
+  allDates.sort();
+  for (const date of allDates) {
+    if (warnDate(date) && lesson) combined.push(...lessonFills.filter((f) => f.date === date));
+    else if (!warnDate(date)) combined.push(...makerFills.filter((f) => f.date === date));
+  }
+  const learned = combined.length
+    ? scoreRow(
+        `${maker.id}+loss-learn`,
+        lesson
+          ? `${maker.label}, flip to ${lesson.label} on the loss-day warning`
+          : `${maker.label}, sit out the loss-day warning`,
+        combined,
+      )
+    : null;
+
+  const dayList = redDates.length > 8 ? `${redDates.slice(0, 8).join(', ')}…` : redDates.join(', ');
+  const lessonBit =
+    lesson && lesson.netRs > 0
+      ? `On those days, ${lesson.label} paid ₹${lesson.netRs} after brokerage (${lesson.wins} of ${lesson.trades}; ${lesson.greenDays} of ${lesson.days} green in the loss sample)`
+      : 'On those days no other buy/sell setup paid after brokerage';
+  const warnBit = warn.label ? ` Early warning: ${warn.label} (caught ${warn.caught} of ${warn.of} red days).` : '';
+  const learnedBit = learned
+    ? ` Learned book: ${learned.greenDays} of ${learned.days} days green · net ₹${learned.netRs} · avg ₹${learned.avgDayRs}/day.`
+    : '';
+  return {
+    redDates,
+    redDays: redDates.length,
+    lesson,
+    warn,
+    learned,
+    others: others.slice(0, 6),
+    text: `Loss-day lesson: ${redDates.length} red days of ${locked.label} are the sample (${dayList}). Green days are not the lesson. ${lessonBit}.${warnBit}${learnedBit} Not a guaranteed live profit.`,
+  };
 }
 
 module.exports = {
@@ -224,6 +362,7 @@ module.exports = {
   collectAll,
   dailyOf,
   pickMaker,
+  learnFromLossDays,
   labelSetup,
   textOf,
 };

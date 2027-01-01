@@ -44,6 +44,25 @@ function sellerDump(date, h, m, px = 100) {
   ];
 }
 
+function tapeFill(date, side, setup, exit, net, session) {
+  return {
+    symbol: 'X',
+    side,
+    setup,
+    exit,
+    net,
+    win: net > 0,
+    date,
+    session,
+    impulseX: session === 'close' ? 2 : 1.2,
+    volX: 1.3,
+    bodyPct: 65,
+    hour: session === 'open' ? 10 : 14,
+    minute: 0,
+    weekday: 'Mon',
+  };
+}
+
 test('daily source never places Angel orders', () => {
   const src = fs.readFileSync(require.resolve('./research-daily.js'), 'utf8');
   assert.doesNotMatch(src, /placeOrder/);
@@ -72,4 +91,47 @@ test('IST session tags 9:15 as open', () => {
   const p = daily.istParts(ms);
   assert.equal(p.session, 'open');
   assert.equal(p.date, '2026-12-30');
+});
+
+test('loss days of the locked pair are the sample, not the green days', () => {
+  const fills = [];
+  const green = ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24'];
+  const red = ['2026-12-28', '2026-12-29', '2026-12-30'];
+  for (const d of green) {
+    for (let i = 0; i < 6; i++) {
+      fills.push(tapeFill(d, 'sell', 'seller-entry', '3bar', 40, 'close'));
+      fills.push(tapeFill(d, 'sell', 'seller-entry', '3bar', 10, 'open'));
+      fills.push(tapeFill(d, 'buy', 'buyer-entry', '3bar', -20, 'close'));
+    }
+  }
+  for (const d of red) {
+    for (let i = 0; i < 6; i++) {
+      fills.push(tapeFill(d, 'sell', 'seller-entry', '3bar', -35, 'close'));
+      fills.push(tapeFill(d, 'sell', 'seller-entry', '3bar', -20, 'open'));
+      fills.push(tapeFill(d, 'buy', 'buyer-entry', '3bar', 45, 'close'));
+    }
+  }
+  const pack = daily.pickMaker(fills);
+  const learned = pack.learner || daily.learnFromLossDays(fills, pack);
+  assert.ok(learned, JSON.stringify(pack));
+  assert.ok(learned.redDays >= 1, JSON.stringify({ locked: pack.locked, learned }));
+  assert.match(learned.text, /Loss-day lesson/i);
+  assert.match(learned.text, /Not a guaranteed live profit/i);
+  assert.ok(learned.lesson, JSON.stringify(learned));
+  assert.match(learned.lesson.id, /buy-/);
+  assert.ok(learned.lesson.netRs > 0, JSON.stringify(learned.lesson));
+});
+
+test('no loss-day lesson when every day of the maker is green', () => {
+  const candles = {};
+  const dates = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'];
+  for (const d of dates) {
+    candles[`N${d}`] = [...chop(d, 9, 15), ...sellerDump(d, 10, 15)];
+  }
+  const fills = daily.collectAll(candles);
+  const pack = daily.pickMaker(fills);
+  const learned = pack.learner || daily.learnFromLossDays(fills, pack);
+  assert.equal(learned.redDays, 0, JSON.stringify(learned));
+  assert.equal(learned.lesson, null);
+  assert.match(learned.text, /no red days/i);
 });
