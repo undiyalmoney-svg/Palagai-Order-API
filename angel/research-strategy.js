@@ -20,14 +20,20 @@ const LABELS = {
   option: 'single options',
   straddle: 'ATM straddles',
   strangle: 'OTM strangles',
+  buy: 'buyer-side entries',
+  sell: 'seller-side entries',
 };
 
 function kindOf(id, row = {}) {
   const k = String(row.kind || row.strategyKind || '').toLowerCase();
-  if (k === 'stock' || k === 'option' || k === 'straddle' || k === 'strangle') return k;
+  if (k === 'stock' || k === 'option' || k === 'straddle' || k === 'strangle' || k === 'buy' || k === 'sell') {
+    return k;
+  }
   const s = String(id || '');
   if (/strangle/i.test(s)) return 'strangle';
   if (/straddle/i.test(s)) return 'straddle';
+  if (/trap-buyers|-sell-/i.test(s) && /exit-/i.test(s)) return 'sell';
+  if (/trap-sellers|-buy-/i.test(s) && /exit-/i.test(s)) return 'buy';
   if (/stock/i.test(s)) return 'stock';
   return 'option';
 }
@@ -71,7 +77,7 @@ function sleevesFromStats(stats) {
 }
 
 function skipMap(sleeves, lab) {
-  const skip = { stock: false, option: false, straddle: false, strangle: false };
+  const skip = { stock: false, option: false, straddle: false, strangle: false, buy: false, sell: false };
   for (const s of sleeves) {
     if (s.trades >= 2 && s.netRs <= 0) skip[s.kind] = true;
   }

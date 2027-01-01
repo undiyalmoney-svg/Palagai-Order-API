@@ -9,6 +9,7 @@
 const { hourStats, paperQtyForStock, barsFromAngel } = require('./research-lab');
 const { optionRoundTripCharges, twoLegRoundTripCharges } = require('./option-charges');
 const { learnLesson, sleevesFromStats } = require('./research-strategy');
+const tape = require('./research-tape');
 
 const UNIVERSE = [
   'RELIANCE',
@@ -172,15 +173,32 @@ function replayAll(candlesByUnder) {
     hours += row.hours;
     if (row.hours) names.push(symbol);
   }
+  const tapeRun = tape.replayAll(candlesByUnder);
+  const finding = tape.bestSetup(tapeRun.setups);
   const strategy = learnLesson(stats, { positions: [] }, { marketMove: { side: 'hist' }, pass: [] }, new Date());
-  return { stats, hours, names, strategy };
+  if (finding) {
+    strategy.tapeFinding = finding;
+    if (finding.netRs > 0 && finding.trades >= 8 && finding.winPct >= 50) {
+      strategy.rule = finding.text;
+      strategy.confirmed = {
+        kind: finding.side,
+        label: finding.label === 'buyer-side' ? 'buyer-side entries' : 'seller-side entries',
+        netRs: finding.netRs,
+        wins: finding.wins,
+        trades: finding.trades,
+        bestName: `${finding.setup} · exit ${finding.exit}`,
+      };
+    }
+  }
+  return { stats, hours, names, strategy, finding, tape: tapeRun };
 }
 
 function messageOf(result) {
   const n = (result.names || []).length;
   const h = Number(result.hours) || 0;
+  const finding = result.finding?.text ? ` ${result.finding.text}` : '';
   const rule = result.strategy?.rule || 'No sleeve confirmed from 5m candles yet.';
-  return `From last sessions of 5-minute candles (${n} names, ${h} hour windows). Holiday tape empty — not sitting dump. Option and both-sides P&L from spot range after F&O charges. ${rule}`;
+  return `From last sessions of 5-minute candles (${n} names, ${h} hour windows). Holiday tape empty — not sitting dump.${finding} ${rule}`;
 }
 
 function checkIdentified(confirmed, histResult) {
@@ -360,7 +378,7 @@ function applyEmptyTape(next, tokens, result, now) {
 
 function applyIdentifiedCheck(next, tokens, result, now) {
   const check = checkIdentified(next.strategy?.confirmed, result);
-  if (!check) return next;
+  const finding = result.finding || null;
   next.hist = {
     ...(next.hist || {}),
     active: false,
@@ -370,10 +388,20 @@ function applyIdentifiedCheck(next, tokens, result, now) {
     stats: result.stats,
     strategy: result.strategy,
     check,
+    finding,
+    tape: result.tape || null,
     tokens: Object.fromEntries(tokens.map((t) => [t.symbol, t.token])),
-    message: check.text,
+    message: [check?.text, finding?.text].filter(Boolean).join(' '),
   };
-  return attachCheck(next, check);
+  if (check) attachCheck(next, check);
+  if (finding && next.strategy) {
+    next.strategy = { ...next.strategy, tapeFinding: finding };
+    const live = String(next.lastMessage || '');
+    if (finding.text && !/Entry finding:|Entry scan:/i.test(live)) {
+      next.lastMessage = `${live} ${finding.text}`.trim();
+    }
+  }
+  return next;
 }
 
 async function runHistory({ account, api, state, market, now = new Date() } = {}) {
@@ -389,8 +417,11 @@ async function runHistory({ account, api, state, market, now = new Date() } = {}
       next.hist = { ...next.hist, active: true };
       if (next.hist.strategy) next.strategy = next.hist.strategy;
       if (next.hist.message) next.lastMessage = next.hist.message;
-    } else if (next.hist.check) {
-      attachCheck(next, next.hist.check);
+    } else {
+      if (next.hist.check) attachCheck(next, next.hist.check);
+      if (next.hist.finding && next.strategy) {
+        next.strategy = { ...next.strategy, tapeFinding: next.hist.finding };
+      }
       if (next.hist) next.hist = { ...next.hist, active: false };
     }
     return next;

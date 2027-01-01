@@ -215,6 +215,7 @@ function publicView(state) {
     lastMessage: lastMessage || null,
     strategy: strategy || null,
     histCheck: (strategy && strategy.histCheck) || state.hist?.check || null,
+    tapeFinding: (strategy && strategy.tapeFinding) || state.hist?.finding || null,
     tested: testedRows(stats),
     plans,
     histActive: histOn,
