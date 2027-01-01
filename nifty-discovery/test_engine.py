@@ -2,7 +2,7 @@
 
 import unittest
 
-from engine import backtest, metrics, option_pnl, signal
+from engine import backtest, metrics, option_pnl, signal, stops_targets
 from hypotheses import fingerprint, generate
 
 
@@ -84,6 +84,39 @@ class EngineTests(unittest.TestCase):
         self.assertTrue(all(t["costs"] > 0 for t in trades))
         m = metrics(trades, ["2026-12-10"])
         self.assertEqual(m["trades"], len(trades))
+
+    def test_named_atr2_stop_is_not_capped_to_1_5(self):
+        b = {
+            "c": 25000.0,
+            "atr": 20.0,
+            "l": 24900.0,
+            "h": 25100.0,
+            "swing_l": 24900.0,
+            "swing_h": 25100.0,
+            "or15_l": 24950.0,
+            "or15_h": 25050.0,
+        }
+        stop, target, risk = stops_targets(b, "buy", {"stop": "atr2", "target": "rr3"})
+        self.assertIsNotNone(stop)
+        self.assertAlmostEqual(risk, 40.0, places=2)
+        self.assertAlmostEqual(stop, 24960.0, places=2)
+        self.assertAlmostEqual(target, 25120.0, places=2)
+
+    def test_or_stop_beyond_4atr_is_skipped(self):
+        b = {
+            "c": 25000.0,
+            "atr": 20.0,
+            "l": 24900.0,
+            "h": 25100.0,
+            "swing_l": 24900.0,
+            "swing_h": 25100.0,
+            "or15_l": 24800.0,
+            "or15_h": 25200.0,
+        }
+        stop, target, risk = stops_targets(b, "buy", {"stop": "or_opp", "target": "rr2"})
+        self.assertIsNone(stop)
+        self.assertIsNone(target)
+        self.assertIsNone(risk)
 
 
 if __name__ == "__main__":

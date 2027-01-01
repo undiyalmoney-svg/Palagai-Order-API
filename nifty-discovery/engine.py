@@ -17,7 +17,12 @@ def _f(x, default=None):
     return default if x is None else x
 
 
-def signal(bars: list[dict], i: int, entry: str) -> str | None:
+def _ema_pair(b, fast: int, slow: int):
+    return b.get(f"ema{fast}"), b.get(f"ema{slow}")
+
+
+def signal(bars: list[dict], i: int, entry: str, spec: dict | None = None) -> str | None:
+    spec = spec or {}
     b = bars[i]
     p = bars[i - 1] if i else None
     if b["atr"] is None or b["ema21"] is None:
@@ -53,7 +58,17 @@ def signal(bars: list[dict], i: int, entry: str) -> str | None:
         if close_below(b["pdl"]):
             return "sell"
     elif e == "first15":
-        return signal(bars, i, "orb15")
+        mode = spec.get("first15_mode") or "break"
+        if mode != "retest":
+            return signal(bars, i, "orb15", spec)
+        if b["hm"] < 9 * 60 + 30 or not b["or15_h"] or not b["or15_l"]:
+            return None
+        broke_up = any(x["c"] > (x["or15_h"] or 1e18) for x in bars[max(0, i - 8) : i] if x["date"] == b["date"])
+        broke_dn = any(x["c"] < (x["or15_l"] or -1e18) for x in bars[max(0, i - 8) : i] if x["date"] == b["date"])
+        if broke_up and b["l"] <= b["or15_h"] <= b["h"] and b["c"] > b["or15_h"]:
+            return "buy"
+        if broke_dn and b["l"] <= b["or15_l"] <= b["h"] and b["c"] < b["or15_l"]:
+            return "sell"
     elif e == "squeeze_break":
         widths = [x["bb_w"] for x in bars[max(0, i - 20) : i] if x.get("bb_w")]
         if widths and b["bb_w"] and b["bb_w"] <= min(widths) * 1.05:
@@ -68,10 +83,11 @@ def signal(bars: list[dict], i: int, entry: str) -> str | None:
             if b["c"] < p["l"]:
                 return "sell"
     elif e == "range_break":
-        if i < 12:
+        lb = int(spec.get("lookback") or 8)
+        if i < lb + 4:
             return None
-        hi = max(x["h"] for x in bars[i - 8 : i])
-        lo = min(x["l"] for x in bars[i - 8 : i])
+        hi = max(x["h"] for x in bars[i - lb : i])
+        lo = min(x["l"] for x in bars[i - lb : i])
         if b["c"] > hi:
             return "buy"
         if b["c"] < lo:
@@ -96,10 +112,16 @@ def signal(bars: list[dict], i: int, entry: str) -> str | None:
             return "buy"
         if expand and b["bear"] and b["c"] < (b["ema21"] or 1e12):
             return "sell"
-    elif e == "ema9_21" and p and b["ema9"] and b["ema21"] and p["ema9"] and p["ema21"]:
-        if p["ema9"] <= p["ema21"] and b["ema9"] > b["ema21"]:
+    elif e in ("ema9_21", "ema_cross") and p:
+        fast = int(spec.get("ema_fast") or 9)
+        slow = int(spec.get("ema_slow") or 21)
+        f0, s0 = _ema_pair(p, fast, slow)
+        f1, s1 = _ema_pair(b, fast, slow)
+        if not all(x is not None for x in (f0, s0, f1, s1)):
+            return None
+        if f0 <= s0 and f1 > s1:
             return "buy"
-        if p["ema9"] >= p["ema21"] and b["ema9"] < b["ema21"]:
+        if f0 >= s0 and f1 < s1:
             return "sell"
     elif e == "ema20_50" and p and b["ema20"] and b["ema50"] and p["ema20"] and p["ema50"]:
         if p["ema20"] <= p["ema50"] and b["ema20"] > b["ema50"]:
@@ -216,8 +238,11 @@ def signal(bars: list[dict], i: int, entry: str) -> str | None:
             if bars[i]["c"] > bars[i - 1]["c"] > bars[i - 2]["c"]:
                 return "buy"
     elif e == "crows" and i >= 2:
-        if all(x["bear"] for x in bars[i - 2 : i + 1]) and b["c"] < bars[i - 1]["c"] < bars[i - 2]["c"]:
-            return "sell"
+        trio = bars[i - 2 : i + 1]
+        min_body = float(spec.get("crow_body") or 0)
+        if all(x["bear"] for x in trio) and b["c"] < bars[i - 1]["c"] < bars[i - 2]["c"]:
+            if all(x["range"] > 0 and x["body"] >= min_body * x["range"] for x in trio):
+                return "sell"
     elif e == "doji" and b["range"] > 0 and b["body"] <= 0.15 * b["range"] and p:
         if p["bear"] and b["c"] > p["c"]:
             return "buy"
@@ -228,8 +253,10 @@ def signal(bars: list[dict], i: int, entry: str) -> str | None:
             return "buy"
         if (b["h"] - max(b["o"], b["c"])) >= 0.66 * b["range"]:
             return "sell"
-    elif e == "marubozu" and b["range"] > 0 and b["body"] >= 0.85 * b["range"]:
-        return "buy" if b["bull"] else "sell"
+    elif e == "marubozu" and b["range"] > 0:
+        body_pct = float(spec.get("body_pct") or 0.85)
+        if b["body"] >= body_pct * b["range"]:
+            return "buy" if b["bull"] else "sell"
     elif e == "liq_sweep" and i >= 8:
         sh, slv = b["swing_h"], b["swing_l"]
         if b["h"] > sh and b["c"] < sh and b["bear"]:
@@ -252,11 +279,29 @@ def signal(bars: list[dict], i: int, entry: str) -> str | None:
         if ob["bull"] and ob["range"] > 1.4 * (ob["atr"] or atr) and abs(b["l"] - ob["o"]) <= 0.3 * atr and b["bull"]:
             return "buy"
     elif e == "fvg" and i >= 2:
-        a, z = bars[i - 2], b
-        if z["l"] > a["h"] and b["bull"]:
-            return "buy"
-        if z["h"] < a["l"] and b["bear"]:
-            return "sell"
+        min_gap = float(spec.get("fvg_min_atr") or 0) * atr
+        mode = spec.get("fvg_mode") or "immediate"
+        def _gap_side(a, z):
+            if z["l"] > a["h"] and (z["l"] - a["h"]) >= min_gap:
+                return "buy", a["h"], z["l"]
+            if z["h"] < a["l"] and (a["l"] - z["h"]) >= min_gap:
+                return "sell", z["h"], a["l"]
+            return None, None, None
+        if mode != "retest":
+            side, _, _ = _gap_side(bars[i - 2], b)
+            if side == "buy" and b["bull"]:
+                return "buy"
+            if side == "sell" and b["bear"]:
+                return "sell"
+        else:
+            for k in range(max(2, i - 10), i):
+                side, lo, hi = _gap_side(bars[k - 2], bars[k])
+                if not side:
+                    continue
+                if side == "buy" and b["l"] <= hi and b["c"] >= lo and b["bull"]:
+                    return "buy"
+                if side == "sell" and b["h"] >= lo and b["c"] <= hi and b["bear"]:
+                    return "sell"
     elif e == "eq_high_sweep" and i >= 16:
         highs = [x["h"] for x in bars[i - 16 : i]]
         top = max(highs)
@@ -316,8 +361,13 @@ def signal(bars: list[dict], i: int, entry: str) -> str | None:
             return "buy"
         if expand and b["c"] < b["vwap"] and b["bear"]:
             return "sell"
-    elif e == "atr_pa" and b["atr"]:
-        if b["range"] > 1.5 * b["atr"] and b["body"] > 0.6 * b["range"]:
+    elif e == "atr_pa":
+        atr_use = b.get(spec.get("atr_field") or "atr") or b["atr"]
+        if not atr_use:
+            return None
+        rm = float(spec.get("pa_range") or 1.5)
+        bp = float(spec.get("pa_body") or 0.6)
+        if b["range"] > rm * atr_use and b["body"] > bp * b["range"]:
             return "buy" if b["bull"] else "sell"
     elif e == "stoch_rsi" and b["rsi"] is not None:
         if b["stoch_k"] < 20 and b["rsi"] < 35 and b["bull"]:
@@ -343,6 +393,54 @@ def signal(bars: list[dict], i: int, entry: str) -> str | None:
                 return "buy"
             if b["c"] < p["l"] and b["c"] < b["ema21"]:
                 return "sell"
+    elif e == "or_fade" and b["vwap"] and b["or30_h"] and b["hm"] >= 9 * 60 + 50:
+        if b["h"] >= b["or30_h"] and b["c"] < b["vwap"] and b["bear"]:
+            return "sell"
+        if b["l"] <= (b["or30_l"] or b["c"]) and b["c"] > b["vwap"] and b["bull"]:
+            return "buy"
+    elif e == "nr7_break" and i >= 8:
+        ranges = [x["range"] for x in bars[i - 7 : i]]
+        if ranges and b["range"] > max(ranges) and min(ranges) == ranges[-1]:
+            if b["c"] > max(x["h"] for x in bars[i - 7 : i]):
+                return "buy"
+            if b["c"] < min(x["l"] for x in bars[i - 7 : i]):
+                return "sell"
+    elif e == "rsi_exh" and b["rsi"] is not None and p and p["rsi"] is not None:
+        if p["rsi"] >= 75 and b["rsi"] < p["rsi"] and b["bear"] and b["range"] <= (p["range"] or b["range"]):
+            return "sell"
+        if p["rsi"] <= 25 and b["rsi"] > p["rsi"] and b["bull"] and b["range"] <= (p["range"] or b["range"]):
+            return "buy"
+    elif e == "pdh_fail" and b["pdh"] and b["pdl"]:
+        if b["h"] > b["pdh"] and b["c"] < b["pdh"] and b["bear"]:
+            return "sell"
+        if b["l"] < b["pdl"] and b["c"] > b["pdl"] and b["bull"]:
+            return "buy"
+    elif e == "vwap_stretch" and b["vwap"] and atr:
+        if b["c"] > b["vwap"] + 1.2 * atr and b["bear"]:
+            return "sell"
+        if b["c"] < b["vwap"] - 1.2 * atr and b["bull"]:
+            return "buy"
+    elif e == "open_drive_fail" and b["hm"] >= 10 * 60 and b["hm"] <= 11 * 60 + 30 and b["day_open"]:
+        if b["ses_h"] and b["h"] >= b["ses_h"] * 0.999 and b["c"] < b["day_open"] and b["bear"]:
+            return "sell"
+        if b["ses_l"] and b["l"] <= b["ses_l"] * 1.001 and b["c"] > b["day_open"] and b["bull"]:
+            return "buy"
+    elif e == "htf_pullback" and b["ema21"] and b.get("htf_up") is not None:
+        if b["htf_up"] and b["l"] <= b["ema21"] <= b["h"] and b["c"] > b["ema21"] and b["bull"]:
+            return "buy"
+        if not b["htf_up"] and b["l"] <= b["ema21"] <= b["h"] and b["c"] < b["ema21"] and b["bear"]:
+            return "sell"
+    elif e == "bb_fail_follow" and b["bb_up"] and b["bb_lo"] and p:
+        if p["c"] > p["bb_up"] and b["c"] < b["bb_up"] and b["bear"]:
+            return "sell"
+        if p["c"] < p["bb_lo"] and b["c"] > b["bb_lo"] and b["bull"]:
+            return "buy"
+    elif e == "second_expand" and i >= 2 and atr:
+        prev_exp = p and p["atr"] and p["range"] >= 1.8 * p["atr"]
+        if prev_exp and expand and b["bull"] and p["bull"]:
+            return "buy"
+        if prev_exp and expand and b["bear"] and p["bear"]:
+            return "sell"
     return None
 
 
@@ -369,16 +467,26 @@ def confirm_ok(bars, i, confirm: str | None, side: str) -> bool:
     return True
 
 
+def _atr_mult(stop_k, spec) -> float | None:
+    if spec.get("atr_mult") is not None:
+        return float(spec["atr_mult"])
+    if stop_k and str(stop_k).startswith("atr"):
+        try:
+            return float(str(stop_k)[3:])
+        except ValueError:
+            return 1.5
+    return None
+
+
 def stops_targets(b, side, spec):
     atr = b["atr"] or (b["c"] * 0.002)
-    cap = 1.5 * atr
     stop_k = spec.get("stop")
     tgt_k = spec.get("target")
+    sanity = 4.0 * atr
+    mult = _atr_mult(stop_k, spec)
     if side == "buy":
-        if stop_k == "atr1.2":
-            stop = b["c"] - 1.2 * atr
-        elif stop_k == "atr2":
-            stop = b["c"] - 2 * atr
+        if mult is not None:
+            stop = b["c"] - mult * atr
         elif stop_k == "swing":
             stop = min(b["swing_l"], b["l"]) - 0.1 * atr
         elif stop_k == "or_opp":
@@ -389,15 +497,12 @@ def stops_targets(b, side, spec):
             stop = b["c"] - 1.5 * atr
         if stop >= b["c"]:
             return None, None, None
-        stop = max(stop, b["c"] - cap)
         risk = b["c"] - stop
         rr = {"rr1": 1, "rr1.25": 1.25, "rr1.5": 1.5, "rr2": 2, "rr3": 3}.get(tgt_k, 0)
         target = b["c"] + rr * risk if rr else None
     else:
-        if stop_k == "atr1.2":
-            stop = b["c"] + 1.2 * atr
-        elif stop_k == "atr2":
-            stop = b["c"] + 2 * atr
+        if mult is not None:
+            stop = b["c"] + mult * atr
         elif stop_k == "swing":
             stop = max(b["swing_h"], b["h"]) + 0.1 * atr
         elif stop_k == "or_opp":
@@ -408,11 +513,10 @@ def stops_targets(b, side, spec):
             stop = b["c"] + 1.5 * atr
         if stop <= b["c"]:
             return None, None, None
-        stop = min(stop, b["c"] + cap)
         risk = stop - b["c"]
         rr = {"rr1": 1, "rr1.25": 1.25, "rr1.5": 1.5, "rr2": 2, "rr3": 3}.get(tgt_k, 0)
         target = b["c"] - rr * risk if rr else None
-    if risk < 0.5:
+    if risk < 0.5 or risk > sanity:
         return None, None, None
     return stop, target, risk
 
@@ -491,7 +595,7 @@ def backtest(bars: list[dict], spec: dict[str, Any]) -> list[dict]:
             continue
         if i < 30:
             continue
-        side = signal(bars, i, spec["entry"])
+        side = signal(bars, i, spec["entry"], spec)
         if not side:
             continue
         if side_allow == "long" and side != "buy":
@@ -516,6 +620,11 @@ def backtest(bars: list[dict], spec: dict[str, Any]) -> list[dict]:
             "date": b["date"],
             "atr": b["atr"] or 40,
             "iso": b["iso"],
+            "gap_pct": b.get("gap_pct"),
+            "weekday": b.get("weekday"),
+            "rsi": b.get("rsi"),
+            "adx": b.get("adx"),
+            "ema_up": (b.get("ema9") or 0) > (b.get("ema21") or 0),
         }
     if open_pos:
         last = bars[-1]
@@ -528,15 +637,23 @@ def _close(pos, b, px, why):
     return {
         "date": pos["date"],
         "side": pos["side"],
-        "entry": pos["entry"],
-        "exit": px,
+        "entry": round(pos["entry"], 2),
+        "exit": round(px, 2),
+        "stop": round(pos["stop"], 2),
+        "target": round(pos["target"], 2) if pos["target"] is not None else None,
+        "risk": round(pos["risk"], 2),
         "why": why,
         "gross": round(gross, 2),
         "costs": round(costs, 2),
         "net": round(net, 2),
         "prem": round(prem, 2),
         "hold": b["i"] - pos["i"],
-        "weekday": b["weekday"],
+        "weekday": pos.get("weekday") or b["weekday"],
+        "gap_pct": pos.get("gap_pct"),
+        "rsi": pos.get("rsi"),
+        "adx": pos.get("adx"),
+        "ema_up": pos.get("ema_up"),
+        "iso": pos.get("iso"),
     }
 
 

@@ -130,8 +130,12 @@ def enrich(bars: list[dict[str, Any]]) -> list[dict[str, Any]]:
     l = np.array([b["l"] for b in bars], dtype=float)
     c = np.array([b["c"] for b in bars], dtype=float)
     ema9, ema21, ema20, ema50 = _ema(c, 9), _ema(c, 21), _ema(c, 20), _ema(c, 50)
+    ema5, ema8, ema10 = _ema(c, 5), _ema(c, 8), _ema(c, 10)
+    ema12, ema13, ema26 = _ema(c, 12), _ema(c, 13), _ema(c, 26)
     rsi = _rsi(c, 14)
     atr, tr = _atr(h, l, c, 14)
+    atr7, _ = _atr(h, l, c, 7)
+    atr21, _ = _atr(h, l, c, 21)
     adx, pdi, mdi = _adx(h, l, c, 14)
     macd, macds, macdh = _macd(c)
     mid = _ema(c, 20)
@@ -209,16 +213,29 @@ def enrich(bars: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
     body = np.abs(c - o)
     rng = h - l
+    day_open = np.full(len(c), np.nan)
+    for idxs in by_date.values():
+        o0 = bars[idxs[0]]["o"]
+        for i in idxs:
+            day_open[i] = o0
     for i, b in enumerate(bars):
         b.update(
             {
                 "i": i,
+                "ema5": float(ema5[i]) if np.isfinite(ema5[i]) else None,
+                "ema8": float(ema8[i]) if np.isfinite(ema8[i]) else None,
                 "ema9": float(ema9[i]) if np.isfinite(ema9[i]) else None,
-                "ema21": float(ema21[i]) if np.isfinite(ema21[i]) else None,
+                "ema10": float(ema10[i]) if np.isfinite(ema10[i]) else None,
+                "ema12": float(ema12[i]) if np.isfinite(ema12[i]) else None,
+                "ema13": float(ema13[i]) if np.isfinite(ema13[i]) else None,
                 "ema20": float(ema20[i]) if np.isfinite(ema20[i]) else None,
+                "ema21": float(ema21[i]) if np.isfinite(ema21[i]) else None,
+                "ema26": float(ema26[i]) if np.isfinite(ema26[i]) else None,
                 "ema50": float(ema50[i]) if np.isfinite(ema50[i]) else None,
                 "rsi": float(rsi[i]) if np.isfinite(rsi[i]) else None,
                 "atr": float(atr[i]) if np.isfinite(atr[i]) else None,
+                "atr7": float(atr7[i]) if np.isfinite(atr7[i]) else None,
+                "atr21": float(atr21[i]) if np.isfinite(atr21[i]) else None,
                 "tr": float(tr[i]),
                 "adx": float(adx[i]) if np.isfinite(adx[i]) else None,
                 "pdi": float(pdi[i]) if np.isfinite(pdi[i]) else None,
@@ -244,6 +261,12 @@ def enrich(bars: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "pdh": float(pdh[i]) if np.isfinite(pdh[i]) else None,
                 "pdl": float(pdl[i]) if np.isfinite(pdl[i]) else None,
                 "pdc": float(pdc[i]) if np.isfinite(pdc[i]) else None,
+                "day_open": float(day_open[i]) if np.isfinite(day_open[i]) else b["o"],
+                "gap_pct": (
+                    float((day_open[i] - pdc[i]) / pdc[i] * 100)
+                    if np.isfinite(day_open[i]) and np.isfinite(pdc[i]) and pdc[i]
+                    else None
+                ),
                 "ses_h": float(ses_h[i]) if np.isfinite(ses_h[i]) else b["h"],
                 "ses_l": float(ses_l[i]) if np.isfinite(ses_l[i]) else b["l"],
                 "body": float(body[i]),
