@@ -65,6 +65,29 @@ test('ranks Nifty ATM CE continuation from an extending gap and never wants live
   assert.ok(ranked.ideas.some((i) => i.sleeve === 'Commodity'));
   assert.ok(ranked.ideas.every((i) => /live trade is not allowed/i.test(i.why.join(' '))));
   assert.ok(ranked.ideas.every((i) => i.liveTrading === false));
+  assert.ok(ranked.ideas.some((i) => i.sleeve === 'NSE' && i.symbol === 'RELIANCE' && i.ltp === 1600));
+});
+
+test('keeps a quoted stock paperable when index ATM options have no symbol', () => {
+  const ranked = rankStrategies({
+    market: {
+      indices: [
+        { id: 'nifty', symbol: 'NIFTY', label: 'Nifty 50', last: 26100, changePct: 0.9, state: 'extending' },
+        { id: 'banknifty', symbol: 'BANKNIFTY', label: 'Bank Nifty', last: 59000, changePct: 0.8, state: 'extending' },
+        { id: 'sensex', symbol: 'SENSEX', label: 'Sensex', last: 85000, changePct: 0.7, state: 'extending' },
+      ],
+      nse: [{ symbol: 'RELIANCE', label: 'RELIANCE', last: 1405, changePct: 2.2, sleeve: 'NSE', token: '2885' }],
+      bse: [],
+      commodities: [{ id: 'CRUDEOILM', symbol: 'CRUDEOILM', label: 'Crude Mini', last: 5400, changePct: -0.8, state: 'extending' }],
+      options: [],
+      straddles: [],
+      strangles: [],
+    },
+  });
+  const stock = ranked.ideas.find((i) => i.symbol === 'RELIANCE');
+  assert.ok(stock);
+  assert.match(stock.title, /stock/i);
+  assert.equal(stock.ltp, 1405);
 });
 
 test('picks nearest live MCX future and ATM option legs from master', () => {

@@ -478,13 +478,15 @@ function rankStrategies({ market, book } = {}) {
     ideas.push(
       idea({
         id: `${row.symbol}-stock-${right}`,
-        title: `${row.label} ${row.sleeve} ${right} continuation`,
+        title: `${row.label} ${row.sleeve} stock`,
         sleeve: row.sleeve === 'BSE' ? 'BSE' : 'NSE',
-        instrument: `${row.label} ${right}`,
+        instrument: `${row.label} EQ`,
         symbol: row.symbol,
         right,
         score: scoreMove(row),
         under: row.symbol,
+        token: row.token || '',
+        exchange: row.exchange || (row.sleeve === 'BSE' ? 'BSE' : 'NSE'),
         ltp: row.last,
         why: [
           `${row.label} (${row.sleeve}) last ${row.last} · gap ${row.gapPct}% · vs open ${row.vsOpenPct}%.`,
@@ -591,8 +593,13 @@ function rankStrategies({ market, book } = {}) {
 
   ideas.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
   const best = ideas[0] && ideas[0].score >= 48 ? ideas[0] : standDown(ideas);
+  const canPaper = (i) => {
+    if (i.right === 'STRADDLE' || i.right === 'STRANGLE') return !!(i.ce && i.pe && Number(i.ltp) > 0);
+    return Number(i.ltp) > 0 && String(i.symbol || '').trim();
+  };
+  const listed = [...ideas.filter(canPaper), ...ideas.filter((i) => !canPaper(i))];
   return {
-    ideas: ideas.slice(0, 8),
+    ideas: listed.slice(0, 16),
     best,
     breadth: { up, down, pct: breadthPct },
   };

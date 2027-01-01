@@ -197,7 +197,7 @@ function arm({ accountId } = {}) {
   state.accountId = accountId || state.accountId || 'mine';
   state.lastError = null;
   state.lastMessage =
-    'Research armed on the droplet. Paper-tests straddles and strangles after brokerage. Closing Chrome does not stop it. Live trade is not allowed.';
+    'Research armed on the droplet. Paper-tests stocks, options, straddles and strangles after brokerage. Closing Chrome does not stop it. Live trade is not allowed.';
   researchStore.save(state);
   startTimer();
   return researchStore.publicView(state);
