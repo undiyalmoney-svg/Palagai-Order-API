@@ -164,21 +164,39 @@ function buyerRun(date, h, m, px = 100) {
   ];
 }
 
-test('₹10,000 book buys strong-impulse buyer-entry with opposite-open exit', () => {
-  const candles = {};
-  const dates = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'];
-  for (const d of dates) {
-    candles[`N${d}`] = [...chop(d, 9, 15), ...buyerRun(d, 10, 15)];
-  }
+function session(date, open, high, low, close) {
+  return [
+    bar(`${date}T09:15:00`, open, Math.max(open, high), Math.min(open, low), open, 1000),
+    bar(`${date}T15:25:00`, close, Math.max(close, high), Math.min(close, low), close, 1000),
+  ];
+}
+
+test('₹10,000 book sells the biggest gap-up with a 1% stop then the close', () => {
+  const candles = {
+    BIG: [...session('2026-12-29', 100, 100.2, 99.8, 100), ...session('2026-12-30', 104, 104.2, 101.5, 102)],
+    SMALL: [...session('2026-12-29', 100, 100.2, 99.8, 100), ...session('2026-12-30', 101, 101.2, 100.4, 100.6)],
+    STOP: [...session('2026-12-29', 100, 100.2, 99.8, 100), ...session('2026-12-30', 101, 102.2, 100.8, 101.4)],
+  };
   const book = daily.playTenK(candles);
   assert.equal(book.capitalRs, 10_000);
   assert.ok(book.trades >= 1, JSON.stringify(book));
-  assert.ok(book.dayRows.length >= 1, JSON.stringify(book.dayRows));
+  assert.equal(book.dayRows.length, 1, JSON.stringify(book.dayRows));
+  assert.deepEqual(book.dayRows[0].names, ['BIG']);
+  assert.equal(book.fills[0].side, 'sell');
+  assert.equal(book.fills[0].why, 'eod');
   assert.equal(book.netRs, Math.round((book.endRs - 10_000) * 100) / 100);
   assert.ok(book.chargesRs > 0, JSON.stringify(book));
-  assert.ok(Array.isArray(book.dayRows[0].names), JSON.stringify(book.dayRows[0]));
   assert.match(book.text, /₹10,000 book/i);
-  assert.match(book.text, /strong impulse/i);
+  assert.match(book.text, /gap-up/i);
+  assert.match(book.text, /1% stop/i);
   assert.match(book.text, /after MIS equity charges/i);
+  assert.match(book.text, /3-year daily check/i);
+  assert.match(book.text, /Not every day/i);
   assert.match(book.text, /Not a guaranteed live profit/i);
+
+  const stopped = daily.playTenK({
+    STOP: [...session('2026-12-29', 100, 100.2, 99.8, 100), ...session('2026-12-30', 101, 102.2, 100.8, 101.4)],
+  });
+  assert.equal(stopped.fills[0].why, 'stop', JSON.stringify(stopped.fills[0]));
+  assert.ok(stopped.fills[0].net < 0, JSON.stringify(stopped.fills[0]));
 });
