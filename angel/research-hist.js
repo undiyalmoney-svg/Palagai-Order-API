@@ -177,8 +177,10 @@ function replayAll(candlesByUnder) {
   const tapeRun = tape.replayAll(candlesByUnder);
   const finding = tape.bestSetup(tapeRun.setups);
   const makerPack = daily.pickMaker(daily.collectAll(candlesByUnder));
+  makerPack.calc = daily.auditLossCalc(candlesByUnder, makerPack);
   const strategy = learnLesson(stats, { positions: [] }, { marketMove: { side: 'hist' }, pass: [] }, new Date());
   if (finding) strategy.tapeFinding = finding;
+  if (makerPack.calc) strategy.lossCalc = makerPack.calc;
   if (makerPack.maker) {
     strategy.dailyMaker = makerPack.maker;
     strategy.tapeFinding = { ...(strategy.tapeFinding || {}), dailyMaker: makerPack.maker };
@@ -201,6 +203,9 @@ function replayAll(candlesByUnder) {
       strategy.rule = makerPack.learner.text;
     }
   }
+  if (makerPack.calc?.missed && Number(makerPack.calc.missed.recovered || 0) > 0) {
+    strategy.rule = makerPack.calc.text;
+  }
   return { stats, hours, names, strategy, finding, tape: tapeRun, maker: makerPack };
 }
 
@@ -209,6 +214,7 @@ function messageOf(result) {
   const h = Number(result.hours) || 0;
   const bits = [
     `From last sessions of 5-minute candles (${n} names, ${h} hour windows). Holiday tape empty — not sitting dump.`,
+    result.maker?.calc?.text,
     result.maker?.learner?.text,
     result.maker?.maker?.text,
     result.finding?.text,
@@ -442,6 +448,9 @@ function slimMaker(pack) {
     locked: pack.locked || null,
     maker: pack.maker || null,
     learner: slimLearner(pack.learner),
+    calc: pack.calc
+      ? { missed: pack.calc.missed || null, marks: (pack.calc.marks || []).slice(0, 6), text: pack.calc.text || '' }
+      : null,
     slices: (pack.slices || []).slice(0, 8),
     setups: (pack.setups || []).slice(0, 8),
   };
@@ -450,6 +459,7 @@ function slimMaker(pack) {
 function applyMaker(next, pack) {
   const maker = pack?.maker;
   const learner = pack?.learner;
+  const calc = pack?.calc;
   if (!next.strategy) return next;
   if (maker) {
     next.strategy = {
@@ -461,9 +471,12 @@ function applyMaker(next, pack) {
   if (learner) {
     next.strategy = { ...next.strategy, lossLearner: learner };
   }
+  if (calc) {
+    next.strategy = { ...next.strategy, lossCalc: calc };
+  }
   const live = String(next.lastMessage || '');
-  const add = learner?.text || maker?.text;
-  if (add && !/Loss-day lesson:|Daily profit maker:|Daily scan:/i.test(live)) {
+  const add = calc?.text || learner?.text || maker?.text;
+  if (add && !/Loss calc:|Loss-day lesson:|Daily profit maker:|Daily scan:/i.test(live)) {
     next.lastMessage = `${live} ${add}`.trim();
   }
   return next;

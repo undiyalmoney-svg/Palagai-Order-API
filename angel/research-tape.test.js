@@ -75,6 +75,28 @@ test('bestSetup picks the paying high-probability setup, not a one-off', () => {
   assert.match(best.text, /70%/);
 });
 
+test('3-bar exit is 15 minutes after entry, not 20', () => {
+  const rows = [
+    ...chop(12, 100),
+    bar(100.05, 100.12, 98.0, 98.1),
+    bar(98.1, 98.2, 97.4, 97.5),
+    bar(97.5, 97.6, 96.8, 96.9),
+    bar(96.9, 97.0, 96.2, 96.3),
+    bar(96.3, 110.0, 96.2, 109.5),
+  ];
+  const bars = barsFromAngel(rows);
+  const i = 12;
+  const ev = tape.tagBar(bars, i);
+  assert.ok(ev, 'expected a sell signal');
+  assert.equal(ev.side, 'sell');
+  const fill = tape.takeTrade(bars, i, 'sell', '3bar');
+  assert.ok(fill, 'expected a fill');
+  assert.equal(fill.bars, 2);
+  assert.ok(fill.exit < fill.entry, JSON.stringify(fill));
+  const twenty = tape.takeTrade(bars, i, 'sell', '3bar', { maxHold: 3 });
+  assert.ok(twenty.exit > twenty.entry, JSON.stringify(twenty));
+});
+
 test('opposite exit and 3-bar exit are scored separately because exit matters', () => {
   const rows = [
     ...chop(12, 100),

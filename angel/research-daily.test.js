@@ -122,6 +122,24 @@ test('loss days of the locked pair are the sample, not the green days', () => {
   assert.ok(learned.lesson.netRs > 0, JSON.stringify(learned.lesson));
 });
 
+test('loss calc recomputes 15-minute close vs 20-minute close', () => {
+  const candles = {};
+  const green = ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24'];
+  for (const d of green) {
+    candles[`N${d}`] = [...chop(d, 9, 15), ...sellerDump(d, 10, 15)];
+  }
+  const fills = daily.collectAll(candles);
+  const pack = daily.pickMaker(fills);
+  const calc = daily.auditLossCalc(candles, pack);
+  assert.ok(calc, JSON.stringify(calc));
+  assert.match(calc.text, /Loss calc/i);
+  assert.match(calc.text, /Not a prediction/i);
+  assert.match(calc.text, /Not a guaranteed live profit/i);
+  assert.ok(Array.isArray(calc.marks));
+  assert.ok(calc.marks.some((m) => m.id === 'hold20'));
+  assert.ok(calc.marks.some((m) => m.id === 'marked'));
+});
+
 test('no loss-day lesson when every day of the maker is green', () => {
   const candles = {};
   const dates = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'];

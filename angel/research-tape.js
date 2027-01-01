@@ -57,17 +57,18 @@ function against(side, ev) {
   return ev.side === 'buy' || ev.type === 'trap-sellers';
 }
 
-function takeTrade(bars, signalI, side, exitMode) {
+function takeTrade(bars, signalI, side, exitMode, opts = {}) {
   const start = signalI + 1;
   if (!bars[start] || !(bars[start].o > 0)) return null;
-  const entry = bars[start].o;
-  const maxHold = exitMode === '3bar' ? 3 : 12;
+  const entry = Number(opts.entry) > 0 ? Number(opts.entry) : bars[start].o;
+  const defaultHold = exitMode === '3bar' ? 2 : 12;
+  const maxHold = Number(opts.maxHold) > 0 ? Math.floor(Number(opts.maxHold)) : defaultHold;
   const lastI = Math.min(bars.length - 1, start + maxHold);
   for (let j = start; j <= lastI; j++) {
     if (j === start) continue;
     const ev = tagBar(bars, j);
     if (against(side, ev)) return { entry, exit: bars[j].c, bars: j - start, why: ev.type };
-    if (exitMode === '3bar' && j - start >= 3) return { entry, exit: bars[j].c, bars: j - start, why: '3bar' };
+    if (exitMode === '3bar' && j - start >= maxHold) return { entry, exit: bars[j].c, bars: j - start, why: '3bar' };
   }
   if (lastI <= start) return null;
   return { entry, exit: bars[lastI].c, bars: lastI - start, why: 'time' };
