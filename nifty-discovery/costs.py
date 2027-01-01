@@ -21,7 +21,8 @@ def futures_round_trip(entry_price, exit_price, qty, side=1):
     return brokerage + stt + txn + sebi + stamp + ipft + gst(brokerage, txn, sebi)
 
 
-def options_round_trip(buy_premium, sell_premium, qty):
+def options_round_trip_parts(buy_premium, sell_premium, qty):
+    """Estimated Zerodha NSE option charges. Not a verified Angel fee card."""
     buy_val = buy_premium * qty
     sell_val = sell_premium * qty
     turnover = buy_val + sell_val
@@ -31,7 +32,23 @@ def options_round_trip(buy_premium, sell_premium, qty):
     sebi = 10.0 * turnover / 1e7
     stamp = 0.00003 * buy_val
     ipft = 0.01 * turnover / 1e7
-    return brokerage + stt + txn + sebi + stamp + ipft + gst(brokerage, txn, sebi)
+    gst_amt = gst(brokerage, txn, sebi)
+    total = brokerage + stt + txn + sebi + stamp + ipft + gst_amt
+    return {
+        "brokerage": brokerage,
+        "stt": stt,
+        "exchange_txn": txn,
+        "sebi": sebi,
+        "stamp": stamp,
+        "ipft": ipft,
+        "gst": gst_amt,
+        "total": total,
+        "source": "estimated Zerodha NSE F&O schedule, not a verified Angel fee card",
+    }
+
+
+def options_round_trip(buy_premium, sell_premium, qty):
+    return options_round_trip_parts(buy_premium, sell_premium, qty)["total"]
 
 
 def option_slippage_rs(premium, qty, ticks=1, spread_pct=0.001):
