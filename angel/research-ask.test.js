@@ -135,6 +135,28 @@ test('runAsk ranks 1h ideas after charges and does not promise live profit', asy
   assert.match(out.answer, /not a guaranteed live profit/i);
 });
 
+test('confirmed paper sleeve is the strategy, not a charges-eat pick', async () => {
+  const out = await runAsk({
+    question: 'what is your strategy',
+    snapshot: {
+      strategy: {
+        id: 'confirmed-stock',
+        rule: 'Confirmed on paper: NSE stock longs (RELIANCE) paid ₹420 after brokerage (1 of 1 tests). Keep testing this sleeve. Not a guaranteed live profit.',
+        confirmed: { kind: 'stock', label: 'NSE stock longs', netRs: 420, wins: 1, trades: 1, bestName: 'RELIANCE' },
+      },
+      lab: {
+        ranked: [{ title: 'RELIANCE straddle', long: true, chargesEat: true, expectedNetRs: -90 }],
+        pass: [],
+        marketMove: { side: 'chop', text: 'Next hour looks choppy.' },
+      },
+      market: { straddles: [] },
+    },
+  });
+  assert.match(out.answer, /Confirmed on paper/i);
+  assert.match(out.answer, /RELIANCE/);
+  assert.doesNotMatch(out.answer, /Best 1h paper idea/i);
+});
+
 test('runAsk names paper-test margin and profit', async () => {
   const paper = {
     cashRs: 80000,

@@ -368,10 +368,10 @@ function standDown(ideas) {
     instrument: '—',
     score: 0,
     why: [
-      'No sleeve has a clean hold on the Angel tape. Sitting is the research call.',
-      'Live trade is not allowed. Paper-test only if a later scan extends the open.',
+      'No sleeve confirmed yet. Discover, paper-test, then confirm the one that pays after brokerage.',
+      'Live trade is not allowed. Do not sit dump.',
     ],
-    action: 'No paper trade suggested until a sleeve extends the open.',
+    action: 'Keep scanning. Paper-test a directional name. Confirm the sleeve that pays after brokerage. Do not sit dump.',
   });
 }
 
@@ -470,7 +470,7 @@ function rankStrategies({ market, book } = {}) {
         Math.abs(Number(b.vsOpenPct) || Number(b.changePct) || 0) -
         Math.abs(Number(a.vsOpenPct) || Number(a.changePct) || 0),
     )
-    .slice(0, 8);
+    .slice(0, 80);
   for (const row of leaders) {
     if (seenStock.has(row.symbol)) continue;
     seenStock.add(row.symbol);
@@ -599,7 +599,7 @@ function rankStrategies({ market, book } = {}) {
   };
   const listed = [...ideas.filter(canPaper), ...ideas.filter((i) => !canPaper(i))];
   return {
-    ideas: listed.slice(0, 16),
+    ideas: listed.slice(0, 80),
     best,
     breadth: { up, down, pct: breadthPct },
   };

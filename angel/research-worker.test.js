@@ -19,6 +19,7 @@ try {
 const { attachAngel } = require('./routes');
 const worker = require('./research-worker');
 const store = require('./research-store');
+const book = require('./research-paper-book');
 const { twoLegRoundTripCharges } = require('./option-charges');
 
 test('charges on a tiny 1h move leave a paper loss', () => {
@@ -32,6 +33,11 @@ test('worker source never places Angel orders', () => {
   const src = fs.readFileSync(require.resolve('./research-worker.js'), 'utf8');
   assert.doesNotMatch(src, /placeOrder/);
   assert.doesNotMatch(src, /cancelOrder/);
+});
+
+test('worker analyzes every second with no small trade cap', () => {
+  assert.equal(worker.TICK_MS, 1000);
+  assert.ok(book.MAX_OPEN >= 1000);
 });
 
 test('arm then tick papers a long straddle after charges and stop keeps snapshot', async () => {
@@ -96,7 +102,7 @@ test('arm then tick papers a long straddle after charges and stop keeps snapshot
     assert.ok((st.lab?.ranked || []).length >= 2, JSON.stringify(st.lab || st.lastError));
     assert.ok(st.paper.positions.length >= 2);
     assert.ok(st.lastMessage.match(/Chrome/i));
-    assert.ok(st.lastMessage.match(/stocks, options and straddles/i));
+    assert.ok(st.lastMessage.match(/Discover|Testing|Confirmed/i));
     const stopped = worker.stop();
     assert.equal(stopped.dropletPlacing, false);
     assert.ok(stopped.paper.positions.length >= 2);
@@ -120,7 +126,47 @@ test('worker papers a moving stock when no straddle quotes exist', async () => {
     notes: [],
     summary: { fillCount: 0, closedCount: 0, openCount: 0, wins: 0, losses: 0, winPct: 0, realizedRs: 0, unrealisedRs: 0, netRs: 0 },
     market: {
-      indices: [{ id: 'nifty', symbol: 'NIFTY', label: 'Nifty 50', last: 26100, changePct: 0.4, prevClose: 26000, open: 26050, state: 'extending' }],
+      indices: [{ id: 'nifty', symbol: 'NIFTY', label: 'Nifty 50', last: 26100, changePct: 1.1, prevClose: 26000, open: 26050, state: 'extending' }],
+      nse: [
+        { symbol: 'RELIANCE', label: 'RELIANCE', last: 1405, changePct: 2.2, gapPct: 2.1, vsOpenPct: 0.4, state: 'extending', sleeve: 'NSE' },
+        { symbol: 'INFY', label: 'INFY', last: 1500, changePct: 1.8, gapPct: 1.4, vsOpenPct: 0.5, state: 'extending', sleeve: 'NSE' },
+        { symbol: 'TCS', label: 'TCS', last: 4000, changePct: 1.5, gapPct: 1.1, vsOpenPct: 0.4, state: 'extending', sleeve: 'NSE' },
+      ],
+      bse: [],
+      commodities: [],
+      options: [],
+      straddles: [],
+      strangles: [],
+    },
+  }));
+  try {
+    worker.arm({ accountId: 'mine' });
+    await worker.tick();
+    const st = worker.status();
+    assert.equal(st.liveTrading, false);
+    const stocks = st.paper.positions.filter((p) => p.kind === 'stock').map((p) => p.symbol).sort();
+    assert.deepEqual(stocks, ['INFY', 'RELIANCE', 'TCS'], JSON.stringify(st.paper.positions));
+  } finally {
+    worker.halt();
+  }
+});
+
+test('chop still papers a moving stock and keeps discovering', async () => {
+  store.save(store.empty(store.todayIst()));
+  worker.setAccountLookup(() => ({ jwtToken: 't', apiKey: 'k' }));
+  worker.setClient({ getCandleData: async () => [] });
+  worker.setRunResearch(async () => ({
+    paperOnly: true,
+    liveTrading: false,
+    connected: true,
+    needTotp: false,
+    fills: [],
+    closed: [],
+    open: [],
+    notes: [],
+    summary: { fillCount: 0, closedCount: 0, openCount: 0, wins: 0, losses: 0, winPct: 0, realizedRs: 0, unrealisedRs: 0, netRs: 0 },
+    market: {
+      indices: [{ id: 'nifty', symbol: 'NIFTY', label: 'Nifty 50', last: 26100, changePct: 0.05, prevClose: 26090, open: 26095, state: 'inside' }],
       nse: [{ symbol: 'RELIANCE', label: 'RELIANCE', last: 1405, changePct: 2.2, gapPct: 2.1, vsOpenPct: 0.4, state: 'extending', sleeve: 'NSE' }],
       bse: [],
       commodities: [],
@@ -135,6 +181,108 @@ test('worker papers a moving stock when no straddle quotes exist', async () => {
     const st = worker.status();
     assert.equal(st.liveTrading, false);
     assert.ok(st.paper.positions.some((p) => p.symbol === 'RELIANCE' && p.kind === 'stock'), JSON.stringify(st.paper.positions));
+    assert.equal(st.strategy?.id, 'testing');
+    assert.match(st.strategy.rule, /Testing stock/i);
+    assert.match(st.lastMessage, /Testing stock/i);
+    assert.doesNotMatch(st.lastMessage, /Standing down/i);
+  } finally {
+    worker.halt();
+  }
+});
+
+test('chop with no mover keeps discovering and does not sit dump', async () => {
+  store.save(store.empty(store.todayIst()));
+  worker.setAccountLookup(() => ({ jwtToken: 't', apiKey: 'k' }));
+  worker.setClient({ getCandleData: async () => [] });
+  worker.setRunResearch(async () => ({
+    paperOnly: true,
+    liveTrading: false,
+    connected: true,
+    needTotp: false,
+    fills: [],
+    closed: [],
+    open: [],
+    notes: [],
+    summary: { fillCount: 0, closedCount: 0, openCount: 0, wins: 0, losses: 0, winPct: 0, realizedRs: 0, unrealisedRs: 0, netRs: 0 },
+    market: {
+      indices: [{ id: 'nifty', symbol: 'NIFTY', label: 'Nifty 50', last: 26100, changePct: 0.05, prevClose: 26090, open: 26095, state: 'inside' }],
+      nse: [{ symbol: 'RELIANCE', label: 'RELIANCE', last: 1405, changePct: 0.08, gapPct: 0.05, vsOpenPct: 0.02, state: 'inside', sleeve: 'NSE' }],
+      bse: [],
+      commodities: [],
+      options: [],
+      straddles: [],
+      strangles: [],
+    },
+  }));
+  try {
+    worker.arm({ accountId: 'mine' });
+    await worker.tick();
+    const st = worker.status();
+    assert.equal(st.liveTrading, false);
+    assert.equal(st.paper.positions.length, 0, JSON.stringify(st.paper.positions));
+    assert.equal(st.strategy?.id, 'discover-test-confirm');
+    assert.match(st.strategy.rule, /Discover a sleeve/i);
+    assert.match(st.lastMessage, /Discover a sleeve/i);
+    assert.doesNotMatch(st.lastMessage, /Standing down/i);
+  } finally {
+    worker.halt();
+  }
+});
+
+test('confirmed stock sleeve is taught and new straddles stay skipped when ruled out', async () => {
+  const empty = store.empty(store.todayIst());
+  empty.stats = {
+    'RELIANCE-stock-CE': { trades: 1, wins: 1, losses: 0, netRs: 420, kind: 'stock', title: 'RELIANCE' },
+    'SBILIFE-straddle': { trades: 1, wins: 0, losses: 1, netRs: -800, kind: 'straddle', title: 'SBILIFE' },
+    'JIOFIN-straddle': { trades: 1, wins: 0, losses: 1, netRs: -320, kind: 'straddle', title: 'JIOFIN' },
+  };
+  store.save(empty);
+  worker.setAccountLookup(() => ({ jwtToken: 't', apiKey: 'k' }));
+  worker.setClient({ getCandleData: async () => [] });
+  worker.setRunResearch(async () => ({
+    paperOnly: true,
+    liveTrading: false,
+    connected: true,
+    needTotp: false,
+    fills: [],
+    closed: [],
+    open: [],
+    notes: [],
+    summary: { fillCount: 0, closedCount: 0, openCount: 0, wins: 0, losses: 0, winPct: 0, realizedRs: 0, unrealisedRs: 0, netRs: 0 },
+    market: {
+      indices: [{ id: 'nifty', symbol: 'NIFTY', label: 'Nifty 50', last: 26100, changePct: 1.1, prevClose: 26000, open: 26050, state: 'extending' }],
+      nse: [{ symbol: 'INFY', label: 'INFY', last: 1500, changePct: 1.8, gapPct: 1.4, vsOpenPct: 0.5, state: 'extending', sleeve: 'NSE' }],
+      bse: [],
+      commodities: [],
+      options: [],
+      straddles: [
+        {
+          under: 'TCS',
+          label: 'TCS',
+          strike: 4000,
+          lotSize: 150,
+          spot: 4000,
+          kind: 'long',
+          score: 80,
+          combined: 10,
+          movePct: 2.4,
+          changePct: 2.4,
+          state: 'extending',
+          ce: { symbol: 'TCE', ltp: 5, token: '1', exchange: 'NFO' },
+          pe: { symbol: 'TPE', ltp: 5, token: '2', exchange: 'NFO' },
+        },
+      ],
+      strangles: [],
+    },
+  }));
+  try {
+    worker.arm({ accountId: 'mine' });
+    await worker.tick();
+    const st = worker.status();
+    assert.equal(st.strategy?.id, 'confirmed-stock');
+    assert.match(st.lastMessage, /Confirmed on paper/i);
+    assert.ok(st.paper.positions.some((p) => p.symbol === 'INFY' && p.kind === 'stock'), JSON.stringify(st.paper.positions));
+    assert.equal(st.paper.positions.some((p) => /TCE|TPE/.test(p.symbol)), false);
   } finally {
     worker.halt();
   }

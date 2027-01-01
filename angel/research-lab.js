@@ -208,25 +208,19 @@ function paperQtyForStock(px) {
   return Math.max(1, Math.floor(10_000 / n));
 }
 
-/** Stocks, single-leg options, or two-leg straddle/strangle. Never a live sell. */
+/** Stocks or a single option. Straddles go through rankLab after charges. Never a live sell. */
 function paperIntentFromTape(idea) {
   if (!idea || idea.id === 'stand-down' || idea.liveTrading) return null;
-  if (idea.right === 'STRADDLE' || idea.right === 'STRANGLE') {
-    if (/short/i.test(idea.title || '') || /do not sell live/i.test(idea.action || '')) return null;
-    return paperIntentFromIdea({
-      ...idea,
-      long: true,
-      chargesEat: false,
-      kind: String(idea.right).toLowerCase(),
-      lotSize: idea.lotSize,
-    });
-  }
+  if (idea.right === 'STRADDLE' || idea.right === 'STRANGLE') return null;
   const px = Number(idea.ltp);
   const symbol = String(idea.symbol || '')
     .toUpperCase()
     .trim();
   if (!symbol || !(px > 0)) return null;
   const isOpt = idea.sleeve === 'Options' || idea.sleeve === 'Commodity';
+  const strike = Number(idea.strike);
+  if (isOpt && strike > 0 && px >= strike) return null;
+  if (!isOpt && idea.right === 'PE') return null;
   const lot = Math.max(1, Math.floor(Number(idea.lotSize) || 1));
   const qty = isOpt ? lot : paperQtyForStock(px);
   return {

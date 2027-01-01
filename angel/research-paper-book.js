@@ -7,8 +7,8 @@ const { twoLegRoundTripCharges, optionRoundTripCharges } = require('./option-cha
 const { emptyPaper, emptyStats, START_CASH_RS } = require('./research-store');
 
 const HORIZON_MS = 60 * 60 * 1000;
-const MAX_OPEN = 48;
-const MAX_FILLS = 80;
+const MAX_OPEN = 10_000;
+const MAX_FILLS = 4_000;
 
 function round2(n) {
   return Math.round(Number(n) * 100) / 100;
@@ -22,6 +22,13 @@ function hasStrategy(paper, strategyId) {
   const id = String(strategyId || '');
   if (!id) return false;
   return (paper.positions || []).some((p) => p.strategyId === id);
+}
+
+function alreadyTested(paper, strategyId) {
+  const id = String(strategyId || '');
+  if (!id) return false;
+  if (hasStrategy(paper, id)) return true;
+  return (paper.fills || []).some((f) => f.strategyId === id && f.side === 'SELL');
 }
 
 function buyLeg(paper, leg, extra = {}, now) {
@@ -79,7 +86,7 @@ function buyLeg(paper, leg, extra = {}, now) {
 
 function applyIntent(paper, intent, now) {
   if (!intent) return paper;
-  if (hasStrategy(paper, intent.strategyId)) return paper;
+  if (alreadyTested(paper, intent.strategyId)) return paper;
   if ((paper.positions || []).length >= MAX_OPEN) return paper;
   if (intent.action === 'buy') {
     return buyLeg(
@@ -149,7 +156,7 @@ function closeGroup(paper, group, quotes, stats, now, reason) {
       symbol: p.symbol,
       qty: p.qty,
       px,
-      kind: 'option',
+      kind: p.kind || 'option',
       realizedRs: round2(g),
       chargesRs: 0,
       note: `Paper sold ${p.qty} ${p.symbol} @ ${px} · ${reason}`,
@@ -161,6 +168,13 @@ function closeGroup(paper, group, quotes, stats, now, reason) {
   const net = round2(gross - chargesRs);
   const strategyId = group[0]?.strategyId || group[0]?.symbol;
   const prev = stats[strategyId] || emptyStats();
+  const kind =
+    group[0]?.strategyKind ||
+    (group.some((p) => p.right === 'CE') && group.some((p) => p.right === 'PE')
+      ? 'straddle'
+      : group[0]?.kind) ||
+    'option';
+  const title = group[0]?.name || group[0]?.under || group[0]?.symbol || strategyId;
   stats[strategyId] = {
     trades: prev.trades + 1,
     wins: prev.wins + (net > 0 ? 1 : 0),
@@ -168,6 +182,8 @@ function closeGroup(paper, group, quotes, stats, now, reason) {
     grossRs: round2(prev.grossRs + gross),
     chargesRs: round2(prev.chargesRs + chargesRs),
     netRs: round2(prev.netRs + net),
+    kind,
+    title,
   };
   return {
     paper: {
@@ -185,14 +201,31 @@ function closeGroup(paper, group, quotes, stats, now, reason) {
   };
 }
 
-function closeExpired(paper, quotes, stats, now = new Date()) {
+function unsoundOption(p) {
+  if ((p.kind || 'option') !== 'option') return false;
+  const strike = Number(p.strike);
+  const avg = Number(p.avg);
+  return strike > 0 && avg >= strike;
+}
+
+function closeExpired(paper, quotes, stats, now = new Date(), reason) {
   let next = paper;
   let nextStats = { ...stats };
   const groups = groupByStrategy(next.positions);
+  const force = String(reason || '');
   for (const group of groups.values()) {
+    const bad = group.some(unsoundOption);
     const opened = Math.min(...group.map((p) => Date.parse(p.openedAt || 0) || 0));
-    if (!opened || now.getTime() - opened < HORIZON_MS) continue;
-    const closed = closeGroup(next, group, quotes, nextStats, now, '1h paper close');
+    const aged = opened && now.getTime() - opened >= HORIZON_MS;
+    if (!force && !bad && !aged) continue;
+    const closed = closeGroup(
+      next,
+      group,
+      quotes,
+      nextStats,
+      now,
+      force || (bad ? 'bad option quote' : '1h paper close'),
+    );
     next = closed.paper;
     nextStats = closed.stats;
   }
@@ -244,6 +277,7 @@ module.exports = {
   MAX_OPEN,
   emptyPaper,
   hasStrategy,
+  alreadyTested,
   applyIntent,
   closeExpired,
   closeGroup,

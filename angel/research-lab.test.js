@@ -113,10 +113,35 @@ test('paperIntentFromTape papers a stock and a single option, not only a straddl
   assert.equal(
     paperIntentFromTape({
       id: 'x-straddle',
-      title: 'RELIANCE ATM short straddle',
+      title: 'RELIANCE ATM long straddle',
       sleeve: 'Straddle',
       right: 'STRADDLE',
-      action: 'Study short straddle. Do not sell live. Live trade is not allowed.',
+      ltp: 82,
+      symbol: 'RCE',
+      ce: { symbol: 'RCE', ltp: 42 },
+      pe: { symbol: 'RPE', ltp: 40 },
+    }),
+    null,
+  );
+  assert.equal(
+    paperIntentFromTape({
+      id: 'SBILIFE-stock-PE',
+      sleeve: 'NSE',
+      symbol: 'SBILIFE',
+      ltp: 1684,
+      right: 'PE',
+    }),
+    null,
+  );
+  assert.equal(
+    paperIntentFromTape({
+      id: 'CRUDEOILM-cmdty-CE',
+      sleeve: 'Commodity',
+      symbol: 'CRUDEOILM15JAN273250CE',
+      right: 'CE',
+      ltp: 3964.35,
+      strike: 3250,
+      lotSize: 10,
     }),
     null,
   );
