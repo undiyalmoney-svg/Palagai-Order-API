@@ -49,6 +49,9 @@ data/sniper/
 # Angel One connection secrets (runtime)
 data/angel/
 
+# Angel research paper worker (runtime)
+data/angel-research/
+
 # Angel One Crude Mini live fills (runtime)
 data/angel-live/
 

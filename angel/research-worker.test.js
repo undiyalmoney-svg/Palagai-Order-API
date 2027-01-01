@@ -1,0 +1,160 @@
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const http = require('node:http');
+const express = require('express');
+
+const tmp = path.join(os.tmpdir(), `angel-research-${process.pid}.json`);
+process.env.ANGEL_RESEARCH_STATE = tmp;
+try {
+  fs.unlinkSync(tmp);
+} catch {
+  // first run
+}
+
+const { attachAngel } = require('./routes');
+const worker = require('./research-worker');
+const store = require('./research-store');
+const { twoLegRoundTripCharges } = require('./option-charges');
+
+test('charges on a tiny 1h move leave a paper loss', () => {
+  const gross = (20.15 - 20) * 250 * 2;
+  const charges = twoLegRoundTripCharges(20, 20.15, 20, 20.15, 250);
+  assert.ok(gross > 0);
+  assert.ok(gross - charges < 0);
+});
+
+test('worker source never places Angel orders', () => {
+  const src = fs.readFileSync(require.resolve('./research-worker.js'), 'utf8');
+  assert.doesNotMatch(src, /placeOrder/);
+  assert.doesNotMatch(src, /cancelOrder/);
+});
+
+test('arm then tick papers a long straddle after charges and stop keeps snapshot', async () => {
+  store.save(store.empty(store.todayIst()));
+  const fat = {
+    under: 'RELIANCE',
+    label: 'RELIANCE',
+    strike: 1600,
+    lotSize: 250,
+    spot: 1600,
+    kind: 'long',
+    score: 80,
+    combined: 10,
+    movePct: 2.4,
+    changePct: 2.4,
+    state: 'extending',
+    ce: { symbol: 'RCE', ltp: 5, token: '1', exchange: 'NFO' },
+    pe: { symbol: 'RPE', ltp: 5, token: '2', exchange: 'NFO' },
+  };
+  worker.setAccountLookup(() => ({ jwtToken: 't', apiKey: 'k' }));
+  worker.setClient({
+    getCandleData: async () => Array.from({ length: 12 }, (_, i) => [`t${i}`, 1500, 1680, 1490, 1670, 1]),
+  });
+  worker.setRunResearch(async () => ({
+    paperOnly: true,
+    liveTrading: false,
+    connected: true,
+    needTotp: false,
+    message: null,
+    fills: [],
+    closed: [],
+    open: [],
+    notes: [],
+    summary: { fillCount: 0, closedCount: 0, openCount: 0, wins: 0, losses: 0, winPct: 0, realizedRs: 0, unrealisedRs: 0, netRs: 0 },
+    market: {
+      indices: [{ symbol: 'NIFTY', label: 'Nifty 50', last: 26240, changePct: 1.1, token: '999' }],
+      nse: [{ symbol: 'RELIANCE', last: 1600, changePct: 2.4, token: '2885' }],
+      bse: [],
+      commodities: [],
+      options: [],
+      straddles: [fat],
+      strangles: [
+        {
+          ...fat,
+          under: 'INFY',
+          label: 'INFY',
+          ceStrike: 1620,
+          peStrike: 1580,
+          ce: { symbol: 'ICE', ltp: 4, token: '3', exchange: 'NFO' },
+          pe: { symbol: 'IPE', ltp: 4, token: '4', exchange: 'NFO' },
+          combined: 8,
+        },
+      ],
+    },
+  }));
+  try {
+    worker.arm({ accountId: 'mine' });
+    await worker.tick();
+    const st = worker.status();
+    assert.equal(st.liveTrading, false);
+    assert.equal(st.dropletPlacing, true);
+    assert.ok((st.lab?.ranked || []).length >= 2, JSON.stringify(st.lab || st.lastError));
+    assert.ok(st.paper.positions.length >= 2);
+    assert.ok(st.lastMessage.match(/Chrome/i));
+    const stopped = worker.stop();
+    assert.equal(stopped.dropletPlacing, false);
+    assert.ok(stopped.paper.positions.length >= 2);
+  } finally {
+    worker.halt();
+  }
+});
+
+test('POST start/stop are paper-only and do not live-trade', async () => {
+  const app = express();
+  app.use(express.json());
+  const router = express.Router();
+  attachAngel(router, {
+    runResearch: async () => ({
+      paperOnly: true,
+      liveTrading: false,
+      connected: true,
+      needTotp: false,
+      message: null,
+      disclaimer: 'Research only.',
+      fills: [],
+      closed: [],
+      open: [],
+      notes: [],
+      summary: { fillCount: 0, closedCount: 0, openCount: 0, wins: 0, losses: 0, winPct: 0, realizedRs: 0, unrealisedRs: 0, netRs: 0 },
+    }),
+    researchWorker: {
+      arm: ({ accountId }) => ({
+        dropletPlacing: true,
+        paperOnly: true,
+        liveTrading: false,
+        accountId,
+        lab: { ranked: [], disclaimer: 'charges' },
+        paper: { cashRs: 1, positions: [] },
+      }),
+      kick: async () => {},
+      stop: () => ({ dropletPlacing: false, paperOnly: true, liveTrading: false }),
+      status: () => ({ dropletPlacing: false, paperOnly: true, liveTrading: false }),
+    },
+  });
+  app.use(router);
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  try {
+    const started = await fetch(`http://127.0.0.1:${port}/angel/research/start`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ accountId: 'mine' }),
+    });
+    const startBody = await started.json();
+    assert.equal(started.status, 200);
+    assert.equal(startBody.liveTrading, false);
+    assert.equal(startBody.dropletPlacing, true);
+    const stopped = await fetch(`http://127.0.0.1:${port}/angel/research/stop`, { method: 'POST' });
+    const stopBody = await stopped.json();
+    assert.equal(stopBody.dropletPlacing, false);
+    assert.equal(stopBody.liveTrading, false);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

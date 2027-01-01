@@ -95,6 +95,36 @@ test('runAsk names F&O stocks suitable for a straddle', async () => {
   assert.match(out.answer, /live trade is not allowed/i);
 });
 
+test('runAsk ranks 1h ideas after charges and does not promise live profit', async () => {
+  const out = await runAsk({
+    question: 'which straddle will profit in the next hour',
+    snapshot: {
+      lab: {
+        ranked: [
+          {
+            id: 'reliance-straddle',
+            title: 'RELIANCE straddle',
+            long: true,
+            chargesEat: false,
+            expectedNetRs: 1800,
+            chargesRs: 190,
+          },
+          { id: 'tcs-strangle', title: 'TCS strangle', long: true, chargesEat: true, expectedNetRs: -80, chargesRs: 150 },
+        ],
+        marketMove: { text: 'Next hour looks up (1.4% recent range).' },
+        closedTrades: 4,
+        profitableTrades: 2,
+      },
+      market: { straddles: [] },
+    },
+  });
+  assert.match(out.answer, /RELIANCE straddle/i);
+  assert.match(out.answer, /after charges/i);
+  assert.match(out.answer, /charges eat/i);
+  assert.match(out.answer, /2 of 4/i);
+  assert.match(out.answer, /not a guaranteed live profit/i);
+});
+
 test('runAsk names paper-test margin and profit', async () => {
   const paper = {
     cashRs: 80000,
