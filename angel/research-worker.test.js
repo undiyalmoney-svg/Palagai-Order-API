@@ -147,7 +147,10 @@ test('worker papers a moving stock when no straddle quotes exist', async () => {
     const st = worker.status();
     assert.equal(st.liveTrading, false);
     const stocks = st.paper.positions.filter((p) => p.kind === 'stock').map((p) => p.symbol).sort();
-    assert.deepEqual(stocks, ['INFY', 'RELIANCE', 'TCS'], JSON.stringify(st.paper.positions));
+    assert.equal(stocks.length, 1, JSON.stringify(st.paper.positions));
+    assert.equal(stocks[0], 'RELIANCE');
+    const pos = st.paper.positions[0];
+    assert.ok(pos.qty * pos.avg <= 10_000, JSON.stringify(pos));
   } finally {
     worker.halt();
   }

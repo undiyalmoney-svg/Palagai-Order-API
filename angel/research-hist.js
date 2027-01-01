@@ -178,9 +178,11 @@ function replayAll(candlesByUnder) {
   const finding = tape.bestSetup(tapeRun.setups);
   const makerPack = daily.pickMaker(daily.collectAll(candlesByUnder));
   makerPack.calc = daily.auditLossCalc(candlesByUnder, makerPack);
+  makerPack.tenK = daily.playTenK(candlesByUnder);
   const strategy = learnLesson(stats, { positions: [] }, { marketMove: { side: 'hist' }, pass: [] }, new Date());
   if (finding) strategy.tapeFinding = finding;
   if (makerPack.calc) strategy.lossCalc = makerPack.calc;
+  if (makerPack.tenK) strategy.tenK = makerPack.tenK;
   if (makerPack.maker) {
     strategy.dailyMaker = makerPack.maker;
     strategy.tapeFinding = { ...(strategy.tapeFinding || {}), dailyMaker: makerPack.maker };
@@ -206,6 +208,9 @@ function replayAll(candlesByUnder) {
   if (makerPack.calc?.missed && Number(makerPack.calc.missed.recovered || 0) > 0) {
     strategy.rule = makerPack.calc.text;
   }
+  if (makerPack.tenK && makerPack.tenK.trades > 0) {
+    strategy.rule = makerPack.tenK.text;
+  }
   return { stats, hours, names, strategy, finding, tape: tapeRun, maker: makerPack };
 }
 
@@ -214,6 +219,7 @@ function messageOf(result) {
   const h = Number(result.hours) || 0;
   const bits = [
     `From last sessions of 5-minute candles (${n} names, ${h} hour windows). Holiday tape empty — not sitting dump.`,
+    result.maker?.tenK?.text,
     result.maker?.calc?.text,
     result.maker?.learner?.text,
     result.maker?.maker?.text,
@@ -451,6 +457,23 @@ function slimMaker(pack) {
     calc: pack.calc
       ? { missed: pack.calc.missed || null, marks: (pack.calc.marks || []).slice(0, 6), text: pack.calc.text || '' }
       : null,
+    tenK: pack.tenK
+      ? {
+          capitalRs: pack.tenK.capitalRs,
+          endRs: pack.tenK.endRs,
+          names: pack.tenK.names || [],
+          trades: pack.tenK.trades,
+          wins: pack.tenK.wins,
+          netRs: pack.tenK.netRs,
+          days: pack.tenK.days,
+          greenDays: pack.tenK.greenDays,
+          redDays: pack.tenK.redDays,
+          greenPct: pack.tenK.greenPct,
+          avgDayRs: pack.tenK.avgDayRs,
+          dayRows: (pack.tenK.dayRows || []).slice(0, 20),
+          text: pack.tenK.text || '',
+        }
+      : null,
     slices: (pack.slices || []).slice(0, 8),
     setups: (pack.setups || []).slice(0, 8),
   };
@@ -460,6 +483,7 @@ function applyMaker(next, pack) {
   const maker = pack?.maker;
   const learner = pack?.learner;
   const calc = pack?.calc;
+  const tenK = pack?.tenK;
   if (!next.strategy) return next;
   if (maker) {
     next.strategy = {
@@ -474,9 +498,12 @@ function applyMaker(next, pack) {
   if (calc) {
     next.strategy = { ...next.strategy, lossCalc: calc };
   }
+  if (tenK) {
+    next.strategy = { ...next.strategy, tenK };
+  }
   const live = String(next.lastMessage || '');
-  const add = calc?.text || learner?.text || maker?.text;
-  if (add && !/Loss calc:|Loss-day lesson:|Daily profit maker:|Daily scan:/i.test(live)) {
+  const add = tenK?.text || calc?.text || learner?.text || maker?.text;
+  if (add && !/₹10,000 book:|Loss calc:|Loss-day lesson:|Daily profit maker:|Daily scan:/i.test(live)) {
     next.lastMessage = `${live} ${add}`.trim();
   }
   return next;

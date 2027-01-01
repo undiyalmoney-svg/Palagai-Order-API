@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 
 const FILE = path.join(__dirname, '..', 'data', 'angel-research', 'state.json');
-const START_CASH_RS = 10_000_000;
+const START_CASH_RS = 10_000;
 
 function filePath() {
   return process.env.ANGEL_RESEARCH_STATE || FILE;
@@ -27,6 +27,12 @@ function emptyPaper(cashRs = START_CASH_RS) {
     realizedRs: 0,
     chargesRs: 0,
   };
+}
+
+function rebasePaper(paper) {
+  const start = Number(paper?.startRs);
+  if (!(start > 0) || start === 10_000_000) return emptyPaper(START_CASH_RS);
+  return paper;
 }
 
 function emptyStats() {
@@ -94,6 +100,7 @@ function load(now = new Date()) {
             stats: raw.stats && typeof raw.stats === 'object' ? raw.stats : {},
             strategy: raw.strategy && typeof raw.strategy === 'object' ? raw.strategy : null,
           };
+    carry.paper = rebasePaper(carry.paper);
     return carry;
   } catch {
     return empty(today);
@@ -219,6 +226,7 @@ function publicView(state) {
     dailyMaker: (strategy && strategy.dailyMaker) || state.hist?.maker?.maker || null,
     lossLearner: (strategy && strategy.lossLearner) || state.hist?.maker?.learner || null,
     lossCalc: (strategy && strategy.lossCalc) || state.hist?.maker?.calc || null,
+    tenK: (strategy && strategy.tenK) || state.hist?.maker?.tenK || null,
     tested: testedRows(stats),
     plans,
     histActive: histOn,

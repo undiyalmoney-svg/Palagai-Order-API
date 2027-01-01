@@ -59,6 +59,18 @@ test('closes an option whose last is not a premium', () => {
   assert.match(closed.paper.fills.at(-1).note, /bad option quote/);
 });
 
+test('₹10,000 book refuses a stock buy that needs more than cash', () => {
+  const paper = book.emptyPaper();
+  assert.equal(paper.startRs, 10_000);
+  const next = book.applyIntent(
+    paper,
+    { action: 'buy', strategyId: 'RELIANCE-stock-CE', symbol: 'RELIANCE', qty: 20, px: 1600, kind: 'stock' },
+    new Date(),
+  );
+  assert.equal(next.positions.length, 0);
+  assert.equal(next.cashRs, 10_000);
+});
+
 test('forced close still works when a reason is passed', () => {
   const now = new Date();
   const paper = book.applyIntent(
