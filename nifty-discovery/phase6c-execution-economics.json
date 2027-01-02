@@ -1,0 +1,83 @@
+{
+  "cycle": "nifty-50-phase6c-1",
+  "live_trading": false,
+  "paper_trading": false,
+  "charges": {
+    "angel_source": "https://www.angelone.in/exchange-transaction-charges (fetched 2027-01-02)",
+    "stt_source": "NSE circular NSE/FATAX/73524, STT on option sale 0.15% w.e.f. 1 Apr 2026",
+    "contract_note_verified": false,
+    "brokerage_per_executed_order_rs": 20.0,
+    "intro_discount_assumed": false,
+    "call_and_trade_rs": 20,
+    "call_and_trade_applied": false,
+    "atm": {
+      "n": 245,
+      "median_angel_rt_charges_flat": 112.26,
+      "median_phase6b_estimated_rt_charges_flat": 112.26,
+      "median_angel_minus_phase6b": -0.0,
+      "median_modelled_slip": 33.94,
+      "modelled_slip_is_not_a_quote": true,
+      "flat_exit_is_not_pnl": true,
+      "worked_example_median": {
+        "brokerage": 40.0,
+        "stt": 41.1645,
+        "exchange_txn": 19.5009,
+        "sebi": 0.0549,
+        "stamp": 0.8233,
+        "ipft": 0.0001,
+        "gst": 10.7201,
+        "total": 112.2637,
+        "source": "Angel One published NSE equity-options schedule, not a contract note",
+        "gst_base": "brokerage + exchange txn + SEBI + IPFT (Angel page)",
+        "intro_discount_assumed": false
+      }
+    },
+    "otm1": {
+      "n": 228,
+      "median_angel_rt_charges_flat": 97.49,
+      "median_phase6b_estimated_rt_charges_flat": 97.49,
+      "median_angel_minus_phase6b": -0.0,
+      "median_modelled_slip": 27.71,
+      "modelled_slip_is_not_a_quote": true,
+      "flat_exit_is_not_pnl": true,
+      "worked_example_median": {
+        "brokerage": 40.0,
+        "stt": 31.8167,
+        "exchange_txn": 15.0726,
+        "sebi": 0.0424,
+        "stamp": 0.6363,
+        "ipft": 0.0,
+        "gst": 9.9207,
+        "total": 97.4888,
+        "source": "Angel One published NSE equity-options schedule, not a contract note",
+        "gst_base": "brokerage + exchange txn + SEBI + IPFT (Angel page)",
+        "intro_discount_assumed": false
+      }
+    },
+    "phase6b_label_was": "ESTIMATED Zerodha NSE F&O, not a verified Angel card",
+    "read": "Angel published F&O brokerage is \u20b920 per executed order, same \u20b940 round-trip as the Phase 6B estimate. Statutory rates match the NSE card. Remaining gap is txn rounding and GST on IPFT. This is still not a billed contract note, and spread remains unmeasured."
+  },
+  "next_5m_close_limitations": [
+    "The quote is the next 5-minute close after the index signal, not an exchange fill.",
+    "Path between the signal bar and the next close is unobserved; 5 minutes can gap through the intended premium.",
+    "No bid, no ask, no LTP stream, no order-book depth \u2014 adverse selection and spread are not measured.",
+    "Bar volume > 0 is not proof that one lot was available at that close.",
+    "Same-bar stop versus target order is not claimed; this file does not replay option P&L.",
+    "December weeklies are delisted, so eligible signals before listed January books stay unmapped regardless of capital.",
+    "Collected grid is 100 points; 50-point strikes were not fetched and were not invented.",
+    "Lot 65 is the current scrip-master lot, not a proven historical lot on every signal date.",
+    "Raising the capital band cannot map a missing contract.",
+    "OTM quotes are a different contract from the ATM rule and are not ATM strategy results."
+  ],
+  "not_invented": {
+    "bid_ask": true,
+    "exchange_fills": true,
+    "fifty_point_strikes": true,
+    "expired_december_weeklies": true,
+    "historical_lot_other_than_current_scrip": true,
+    "contract_note_amounts": true
+  },
+  "paper_trading_candidates": [],
+  "final_status": "PAPER-TRADING CANDIDATES: NONE.",
+  "live_status": "LIVE TRADING: DISABLED."
+}
