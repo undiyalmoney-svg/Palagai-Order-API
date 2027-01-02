@@ -96,6 +96,9 @@ def attach_volume(index_bars: list, other_bars: list, vol_field: str, med_field:
             if vol_field == "fut_vol":
                 b["fut_o"] = o["o"]
                 b["fut_c"] = o["c"]
+                b["fut_h"] = o["h"]
+                b["fut_l"] = o["l"]
+                b["fut_vwap"] = vol_vwap_by_iso.get(o["iso"])
             if z_field:
                 b[z_field] = z_by_iso.get(o["iso"])
                 b["bees_vwap"] = vol_vwap_by_iso.get(o["iso"])
@@ -106,6 +109,9 @@ def attach_volume(index_bars: list, other_bars: list, vol_field: str, med_field:
             if vol_field == "fut_vol":
                 b["fut_o"] = None
                 b["fut_c"] = None
+                b["fut_h"] = None
+                b["fut_l"] = None
+                b["fut_vwap"] = None
             if z_field:
                 b[z_field] = None
 

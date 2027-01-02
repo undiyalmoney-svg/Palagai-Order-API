@@ -599,6 +599,79 @@ def signal(bars: list[dict], i: int, entry: str, spec: dict | None = None) -> st
         if adx >= 25:
             return signal(bars, i, "ema_stack_pb", spec)
         return signal(bars, i, "open_atr_fade", spec)
+    elif e == "mtf_hold_break" and b.get("htf_up") is not None and i >= 6 and b.get("vwap"):
+        if b["htf_up"] and b["c"] > b["vwap"] and b["c"] > max(x["h"] for x in bars[i - 6 : i]) and b["bull"]:
+            return "buy"
+        if (not b["htf_up"]) and b["c"] < b["vwap"] and b["c"] < min(x["l"] for x in bars[i - 6 : i]) and b["bear"]:
+            return "sell"
+    elif e == "mtf_vwap_fail" and b.get("htf_up") is not None and p and b.get("vwap") and p.get("vwap"):
+        if b["htf_up"] and p["c"] > p["vwap"] and b["c"] < b["vwap"] and b["bear"]:
+            return "sell"
+        if (not b["htf_up"]) and p["c"] < p["vwap"] and b["c"] > b["vwap"] and b["bull"]:
+            return "buy"
+    elif e == "mtf_dual_ema_pb" and b.get("htf_up") is not None and b.get("ema21") and b.get("htf_ema_tag"):
+        if b["htf_up"] and b["l"] <= b["ema21"] <= b["h"] and b["c"] > b["ema21"] and b["bull"]:
+            return "buy"
+        if (not b["htf_up"]) and b["l"] <= b["ema21"] <= b["h"] and b["c"] < b["ema21"] and b["bear"]:
+            return "sell"
+    elif e == "fut_dry_fade" and b.get("fut_vol") is not None and b.get("fut_vol_med") and expand:
+        if b["fut_vol"] < 0.6 * b["fut_vol_med"] and b["bull"]:
+            return "sell"
+        if b["fut_vol"] < 0.6 * b["fut_vol_med"] and b["bear"]:
+            return "buy"
+    elif e == "fut_impulse" and b.get("fut_vol") and b.get("fut_vol_med") and b.get("fut_c") is not None and b["hm"] <= 11 * 60:
+        if b["fut_vol"] < 2.5 * b["fut_vol_med"]:
+            return None
+        fut_up = b["fut_c"] > (b.get("fut_o") or b["fut_c"])
+        if expand and fut_up and b["bull"]:
+            return "buy"
+        if expand and (not fut_up) and b["bear"]:
+            return "sell"
+    elif e == "fut_vwap_cross" and b.get("fut_vwap") and b.get("fut_c") is not None and p and p.get("fut_c") is not None and p.get("fut_vwap") and b.get("fut_vol") and b.get("fut_vol_med"):
+        if b["fut_vol"] < 1.5 * b["fut_vol_med"]:
+            return None
+        if p["fut_c"] <= p["fut_vwap"] and b["fut_c"] > b["fut_vwap"] and b["bull"]:
+            return "buy"
+        if p["fut_c"] >= p["fut_vwap"] and b["fut_c"] < b["fut_vwap"] and b["bear"]:
+            return "sell"
+    elif e == "session_mid_rej" and b.get("ses_h") and b.get("ses_l") and b["range"] > 0 and b["hm"] >= 10 * 60:
+        mid = (b["ses_h"] + b["ses_l"]) / 2
+        up_wick = b["h"] - max(b["o"], b["c"])
+        lo_wick = min(b["o"], b["c"]) - b["l"]
+        if b["h"] >= mid and b["c"] < mid and up_wick >= 0.45 * b["range"] and b["bear"]:
+            return "sell"
+        if b["l"] <= mid and b["c"] > mid and lo_wick >= 0.45 * b["range"] and b["bull"]:
+            return "buy"
+    elif e == "sweep_bos" and i >= 6:
+        same = [x for x in bars[max(0, i - 24) : i] if x["date"] == b["date"]]
+        if len(same) < 6:
+            return None
+        ses_lo = min(x["l"] for x in same)
+        ses_hi = max(x["h"] for x in same)
+        last3_hi = max(x["h"] for x in same[-3:])
+        last3_lo = min(x["l"] for x in same[-3:])
+        if b["l"] <= ses_lo and b["c"] > last3_hi and b["bull"]:
+            return "buy"
+        if b["h"] >= ses_hi and b["c"] < last3_lo and b["bear"]:
+            return "sell"
+    elif e == "atr_ratio_trend" and b.get("atr7") and b.get("atr21") and b.get("ema9") and b.get("ema21"):
+        if b["atr7"] >= 1.2 * b["atr21"] and b["ema9"] > b["ema21"] and b["bull"] and b["c"] > b["ema9"]:
+            return "buy"
+        if b["atr7"] >= 1.2 * b["atr21"] and b["ema9"] < b["ema21"] and b["bear"] and b["c"] < b["ema9"]:
+            return "sell"
+    elif e == "atr_ratio_chop" and b.get("atr7") and b.get("atr21") and b.get("vwap") and atr:
+        if b["atr7"] > 0.8 * b["atr21"]:
+            return None
+        if b["c"] > b["vwap"] + 0.8 * atr and b["bear"]:
+            return "sell"
+        if b["c"] < b["vwap"] - 0.8 * atr and b["bull"]:
+            return "buy"
+    elif e == "expand_stall" and p and p.get("atr"):
+        if p["range"] >= 1.8 * p["atr"] and b["range"] <= 0.5 * p["range"]:
+            if p["bull"] and b["bear"]:
+                return "sell"
+            if p["bear"] and b["bull"]:
+                return "buy"
     return None
 
 
