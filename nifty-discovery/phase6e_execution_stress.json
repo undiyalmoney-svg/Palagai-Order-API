@@ -1,0 +1,1280 @@
+{
+  "cycle": "nifty-50-phase6e-1",
+  "live_trading": false,
+  "bid_ask": false,
+  "rows": [
+    {
+      "vehicle": "cheap_otm1_10k",
+      "stress": "next_close",
+      "all": {
+        "n_days": 6,
+        "mean_day_rs": -571.03,
+        "median_day_rs": -1313.07,
+        "worst_day_rs": -16660.94,
+        "best_day_rs": 15582.22,
+        "green_pct": 33.3,
+        "ge_250_pct": 33.3,
+        "days_ge_250": 2,
+        "max_dd_rs": -19242.6,
+        "dd_vs_capital_pct": -192.4,
+        "end_rs_vs_start": -3426.2,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 36.3,
+          "top_10pct_days_share_of_gross_profit": 78.9,
+          "positive_days": 2,
+          "mean_minus_median": 742.04
+        },
+        "from": "2026-12-22",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 2,
+        "mean_day_rs": 7768.86,
+        "median_day_rs": 7768.86,
+        "worst_day_rs": -44.49,
+        "best_day_rs": 15582.22,
+        "green_pct": 50.0,
+        "ge_250_pct": 50.0,
+        "days_ge_250": 1,
+        "max_dd_rs": -44.49,
+        "dd_vs_capital_pct": -0.4,
+        "end_rs_vs_start": 15537.73,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 99.7,
+          "top_10pct_days_share_of_gross_profit": 100.0,
+          "positive_days": 1,
+          "mean_minus_median": 0.0
+        },
+        "from": "2026-12-30",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "cheap_otm1_10k",
+      "stress": "adverse",
+      "all": {
+        "n_days": 6,
+        "mean_day_rs": -3243.56,
+        "median_day_rs": -4752.68,
+        "worst_day_rs": -15145.38,
+        "best_day_rs": 12231.4,
+        "green_pct": 33.3,
+        "ge_250_pct": 33.3,
+        "days_ge_250": 2,
+        "max_dd_rs": -24242.67,
+        "dd_vs_capital_pct": -242.4,
+        "end_rs_vs_start": -19461.34,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 27.3,
+          "top_10pct_days_share_of_gross_profit": 96.8,
+          "positive_days": 2,
+          "mean_minus_median": 1509.12
+        },
+        "from": "2026-12-22",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 2,
+        "mean_day_rs": 2390.66,
+        "median_day_rs": 2390.66,
+        "worst_day_rs": -7450.07,
+        "best_day_rs": 12231.4,
+        "green_pct": 50.0,
+        "ge_250_pct": 50.0,
+        "days_ge_250": 1,
+        "max_dd_rs": -7450.07,
+        "dd_vs_capital_pct": -74.5,
+        "end_rs_vs_start": 4781.33,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 62.1,
+          "top_10pct_days_share_of_gross_profit": 100.0,
+          "positive_days": 1,
+          "mean_minus_median": 0.0
+        },
+        "from": "2026-12-30",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "cheap_otm1_10k",
+      "stress": "conservative",
+      "all": {
+        "n_days": 6,
+        "mean_day_rs": -718.52,
+        "median_day_rs": -1448.13,
+        "worst_day_rs": -16781.04,
+        "best_day_rs": 15510.56,
+        "green_pct": 33.3,
+        "ge_250_pct": 33.3,
+        "days_ge_250": 2,
+        "max_dd_rs": -19607.85,
+        "dd_vs_capital_pct": -196.1,
+        "end_rs_vs_start": -4311.09,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 35.9,
+          "top_10pct_days_share_of_gross_profit": 79.7,
+          "positive_days": 2,
+          "mean_minus_median": 729.61
+        },
+        "from": "2026-12-22",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 2,
+        "mean_day_rs": 7648.38,
+        "median_day_rs": 7648.38,
+        "worst_day_rs": -213.8,
+        "best_day_rs": 15510.56,
+        "green_pct": 50.0,
+        "ge_250_pct": 50.0,
+        "days_ge_250": 1,
+        "max_dd_rs": -213.8,
+        "dd_vs_capital_pct": -2.1,
+        "end_rs_vs_start": 15296.76,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 98.6,
+          "top_10pct_days_share_of_gross_profit": 100.0,
+          "positive_days": 1,
+          "mean_minus_median": 0.0
+        },
+        "from": "2026-12-30",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "cheap_otm1_10k",
+      "stress": "charges_1.5x",
+      "all": {
+        "n_days": 6,
+        "mean_day_rs": -751.49,
+        "median_day_rs": -1495.25,
+        "worst_day_rs": -16850.96,
+        "best_day_rs": 15385.85,
+        "green_pct": 33.3,
+        "ge_250_pct": 33.3,
+        "days_ge_250": 2,
+        "max_dd_rs": -19553.39,
+        "dd_vs_capital_pct": -195.5,
+        "end_rs_vs_start": -4508.96,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 35.5,
+          "top_10pct_days_share_of_gross_profit": 79.3,
+          "positive_days": 2,
+          "mean_minus_median": 743.76
+        },
+        "from": "2026-12-22",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 2,
+        "mean_day_rs": 7522.22,
+        "median_day_rs": 7522.22,
+        "worst_day_rs": -341.42,
+        "best_day_rs": 15385.85,
+        "green_pct": 50.0,
+        "ge_250_pct": 50.0,
+        "days_ge_250": 1,
+        "max_dd_rs": -341.42,
+        "dd_vs_capital_pct": -3.4,
+        "end_rs_vs_start": 15044.43,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 97.8,
+          "top_10pct_days_share_of_gross_profit": 100.0,
+          "positive_days": 1,
+          "mean_minus_median": 0.0
+        },
+        "from": "2026-12-30",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "cheap_otm1_10k",
+      "stress": "charges_2x",
+      "all": {
+        "n_days": 6,
+        "mean_day_rs": -931.95,
+        "median_day_rs": -1677.42,
+        "worst_day_rs": -17040.98,
+        "best_day_rs": 15189.48,
+        "green_pct": 33.3,
+        "ge_250_pct": 33.3,
+        "days_ge_250": 2,
+        "max_dd_rs": -20142.85,
+        "dd_vs_capital_pct": -201.4,
+        "end_rs_vs_start": -5591.7,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 34.7,
+          "top_10pct_days_share_of_gross_profit": 79.6,
+          "positive_days": 2,
+          "mean_minus_median": 745.47
+        },
+        "from": "2026-12-22",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 2,
+        "mean_day_rs": 7275.57,
+        "median_day_rs": 7275.57,
+        "worst_day_rs": -638.33,
+        "best_day_rs": 15189.48,
+        "green_pct": 50.0,
+        "ge_250_pct": 50.0,
+        "days_ge_250": 1,
+        "max_dd_rs": -638.33,
+        "dd_vs_capital_pct": -6.4,
+        "end_rs_vs_start": 14551.15,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 96.0,
+          "top_10pct_days_share_of_gross_profit": 100.0,
+          "positive_days": 1,
+          "mean_minus_median": 0.0
+        },
+        "from": "2026-12-30",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "cheap_otm1_10k",
+      "stress": "extra_slip_0.3pct",
+      "all": {
+        "n_days": 6,
+        "mean_day_rs": -699.56,
+        "median_day_rs": -1447.74,
+        "worst_day_rs": -16822.82,
+        "best_day_rs": 15482.6,
+        "green_pct": 33.3,
+        "ge_250_pct": 33.3,
+        "days_ge_250": 2,
+        "max_dd_rs": -19461.55,
+        "dd_vs_capital_pct": -194.6,
+        "end_rs_vs_start": -4197.36,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 35.8,
+          "top_10pct_days_share_of_gross_profit": 79.2,
+          "positive_days": 2,
+          "mean_minus_median": 748.18
+        },
+        "from": "2026-12-22",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 2,
+        "mean_day_rs": 7612.93,
+        "median_day_rs": 7612.93,
+        "worst_day_rs": -256.74,
+        "best_day_rs": 15482.6,
+        "green_pct": 50.0,
+        "ge_250_pct": 50.0,
+        "days_ge_250": 1,
+        "max_dd_rs": -256.74,
+        "dd_vs_capital_pct": -2.6,
+        "end_rs_vs_start": 15225.86,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 98.4,
+          "top_10pct_days_share_of_gross_profit": 100.0,
+          "positive_days": 1,
+          "mean_minus_median": 0.0
+        },
+        "from": "2026-12-30",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "cheap_otm_walk_10k",
+      "stress": "next_close",
+      "all": {
+        "n_days": 17,
+        "mean_day_rs": 484.42,
+        "median_day_rs": -44.49,
+        "worst_day_rs": -10567.42,
+        "best_day_rs": 13422.58,
+        "green_pct": 47.1,
+        "ge_250_pct": 47.1,
+        "days_ge_250": 8,
+        "max_dd_rs": -15989.43,
+        "dd_vs_capital_pct": -159.9,
+        "end_rs_vs_start": 8235.09,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 14.6,
+          "top_10pct_days_share_of_gross_profit": 45.5,
+          "positive_days": 8,
+          "mean_minus_median": 528.91
+        },
+        "from": "2026-12-08",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 4,
+        "mean_day_rs": 2508.52,
+        "median_day_rs": 248.58,
+        "worst_day_rs": -3885.66,
+        "best_day_rs": 13422.58,
+        "green_pct": 50.0,
+        "ge_250_pct": 50.0,
+        "days_ge_250": 2,
+        "max_dd_rs": -3885.66,
+        "dd_vs_capital_pct": -38.9,
+        "end_rs_vs_start": 10034.08,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 75.0,
+          "top_10pct_days_share_of_gross_profit": 96.1,
+          "positive_days": 2,
+          "mean_minus_median": 2259.94
+        },
+        "from": "2026-12-28",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "cheap_otm_walk_10k",
+      "stress": "adverse",
+      "all": {
+        "n_days": 17,
+        "mean_day_rs": -2168.12,
+        "median_day_rs": -2682.6,
+        "worst_day_rs": -17584.81,
+        "best_day_rs": 9563.97,
+        "green_pct": 35.3,
+        "ge_250_pct": 35.3,
+        "days_ge_250": 6,
+        "max_dd_rs": -44689.06,
+        "dd_vs_capital_pct": -446.9,
+        "end_rs_vs_start": -36858.08,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 9.5,
+          "top_10pct_days_share_of_gross_profit": 54.0,
+          "positive_days": 6,
+          "mean_minus_median": 514.48
+        },
+        "from": "2026-12-08",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 4,
+        "mean_day_rs": -5512.46,
+        "median_day_rs": -7014.49,
+        "worst_day_rs": -17584.81,
+        "best_day_rs": 9563.97,
+        "green_pct": 25.0,
+        "ge_250_pct": 25.0,
+        "days_ge_250": 1,
+        "max_dd_rs": -24163.73,
+        "dd_vs_capital_pct": -241.6,
+        "end_rs_vs_start": -22049.83,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 23.2,
+          "top_10pct_days_share_of_gross_profit": 100.0,
+          "positive_days": 1,
+          "mean_minus_median": 1502.03
+        },
+        "from": "2026-12-28",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "cheap_otm_walk_10k",
+      "stress": "conservative",
+      "all": {
+        "n_days": 17,
+        "mean_day_rs": 213.97,
+        "median_day_rs": -213.8,
+        "worst_day_rs": -9498.16,
+        "best_day_rs": 13335.0,
+        "green_pct": 47.1,
+        "ge_250_pct": 41.2,
+        "days_ge_250": 7,
+        "max_dd_rs": -16536.37,
+        "dd_vs_capital_pct": -165.4,
+        "end_rs_vs_start": 3637.43,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 15.2,
+          "top_10pct_days_share_of_gross_profit": 48.8,
+          "positive_days": 8,
+          "mean_minus_median": 427.77
+        },
+        "from": "2026-12-08",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 4,
+        "mean_day_rs": 2288.3,
+        "median_day_rs": -45.18,
+        "worst_day_rs": -4091.43,
+        "best_day_rs": 13335.0,
+        "green_pct": 50.0,
+        "ge_250_pct": 25.0,
+        "days_ge_250": 1,
+        "max_dd_rs": -4091.43,
+        "dd_vs_capital_pct": -40.9,
+        "end_rs_vs_start": 9153.22,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 75.1,
+          "top_10pct_days_share_of_gross_profit": 99.1,
+          "positive_days": 2,
+          "mean_minus_median": 2333.48
+        },
+        "from": "2026-12-28",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "cheap_otm_walk_10k",
+      "stress": "charges_1.5x",
+      "all": {
+        "n_days": 17,
+        "mean_day_rs": 278.77,
+        "median_day_rs": -341.42,
+        "worst_day_rs": -10730.98,
+        "best_day_rs": 13196.37,
+        "green_pct": 47.1,
+        "ge_250_pct": 41.2,
+        "days_ge_250": 7,
+        "max_dd_rs": -17542.79,
+        "dd_vs_capital_pct": -175.4,
+        "end_rs_vs_start": 4739.06,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 14.4,
+          "top_10pct_days_share_of_gross_profit": 46.2,
+          "positive_days": 8,
+          "mean_minus_median": 620.19
+        },
+        "from": "2026-12-08",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 4,
+        "mean_day_rs": 2254.03,
+        "median_day_rs": -51.76,
+        "worst_day_rs": -4076.75,
+        "best_day_rs": 13196.37,
+        "green_pct": 50.0,
+        "ge_250_pct": 25.0,
+        "days_ge_250": 1,
+        "max_dd_rs": -4076.75,
+        "dd_vs_capital_pct": -40.8,
+        "end_rs_vs_start": 9016.1,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 73.9,
+          "top_10pct_days_share_of_gross_profit": 98.2,
+          "positive_days": 2,
+          "mean_minus_median": 2305.79
+        },
+        "from": "2026-12-28",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "cheap_otm_walk_10k",
+      "stress": "charges_2x",
+      "all": {
+        "n_days": 17,
+        "mean_day_rs": 73.12,
+        "median_day_rs": -638.33,
+        "worst_day_rs": -10894.54,
+        "best_day_rs": 12970.16,
+        "green_pct": 41.2,
+        "ge_250_pct": 41.2,
+        "days_ge_250": 7,
+        "max_dd_rs": -19972.6,
+        "dd_vs_capital_pct": -199.7,
+        "end_rs_vs_start": 1242.98,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 14.1,
+          "top_10pct_days_share_of_gross_profit": 46.9,
+          "positive_days": 7,
+          "mean_minus_median": 711.45
+        },
+        "from": "2026-12-08",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 4,
+        "mean_day_rs": 1999.52,
+        "median_day_rs": -352.12,
+        "worst_day_rs": -4267.84,
+        "best_day_rs": 12970.16,
+        "green_pct": 25.0,
+        "ge_250_pct": 25.0,
+        "days_ge_250": 1,
+        "max_dd_rs": -4333.75,
+        "dd_vs_capital_pct": -43.3,
+        "end_rs_vs_start": 7998.08,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 72.3,
+          "top_10pct_days_share_of_gross_profit": 100.0,
+          "positive_days": 1,
+          "mean_minus_median": 2351.64
+        },
+        "from": "2026-12-28",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "cheap_otm_walk_10k",
+      "stress": "extra_slip_0.3pct",
+      "all": {
+        "n_days": 17,
+        "mean_day_rs": 328.24,
+        "median_day_rs": -256.74,
+        "worst_day_rs": -10707.41,
+        "best_day_rs": 13302.09,
+        "green_pct": 47.1,
+        "ge_250_pct": 47.1,
+        "days_ge_250": 8,
+        "max_dd_rs": -17133.3,
+        "dd_vs_capital_pct": -171.3,
+        "end_rs_vs_start": 5580.08,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 14.5,
+          "top_10pct_days_share_of_gross_profit": 46.1,
+          "positive_days": 8,
+          "mean_minus_median": 584.98
+        },
+        "from": "2026-12-08",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 4,
+        "mean_day_rs": 2334.91,
+        "median_day_rs": 28.39,
+        "worst_day_rs": -4019.22,
+        "best_day_rs": 13302.09,
+        "green_pct": 50.0,
+        "ge_250_pct": 50.0,
+        "days_ge_250": 2,
+        "max_dd_rs": -4019.22,
+        "dd_vs_capital_pct": -40.2,
+        "end_rs_vs_start": 9339.65,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 74.3,
+          "top_10pct_days_share_of_gross_profit": 97.7,
+          "positive_days": 2,
+          "mean_minus_median": 2306.52
+        },
+        "from": "2026-12-28",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "atm_30000",
+      "stress": "next_close",
+      "all": {
+        "n_days": 32,
+        "mean_day_rs": 689.93,
+        "median_day_rs": -2022.39,
+        "worst_day_rs": -17973.85,
+        "best_day_rs": 21079.32,
+        "green_pct": 40.6,
+        "ge_250_pct": 40.6,
+        "days_ge_250": 13,
+        "max_dd_rs": -33276.83,
+        "dd_vs_capital_pct": -110.9,
+        "end_rs_vs_start": 22077.63,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 9.5,
+          "top_10pct_days_share_of_gross_profit": 46.4,
+          "positive_days": 13,
+          "mean_minus_median": 2712.32
+        },
+        "from": "2026-11-09",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 7,
+        "mean_day_rs": 2145.28,
+        "median_day_rs": 698.68,
+        "worst_day_rs": -6920.46,
+        "best_day_rs": 18307.53,
+        "green_pct": 57.1,
+        "ge_250_pct": 57.1,
+        "days_ge_250": 4,
+        "max_dd_rs": -10015.6,
+        "dd_vs_capital_pct": -33.4,
+        "end_rs_vs_start": 15016.98,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 39.5,
+          "top_10pct_days_share_of_gross_profit": 59.7,
+          "positive_days": 4,
+          "mean_minus_median": 1446.6
+        },
+        "from": "2026-12-22",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "atm_30000",
+      "stress": "adverse",
+      "all": {
+        "n_days": 31,
+        "mean_day_rs": -2153.29,
+        "median_day_rs": -2702.59,
+        "worst_day_rs": -22246.43,
+        "best_day_rs": 18716.02,
+        "green_pct": 32.3,
+        "ge_250_pct": 32.3,
+        "days_ge_250": 10,
+        "max_dd_rs": -66751.87,
+        "dd_vs_capital_pct": -222.5,
+        "end_rs_vs_start": -66751.87,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 7.7,
+          "top_10pct_days_share_of_gross_profit": 54.2,
+          "positive_days": 10,
+          "mean_minus_median": 549.3
+        },
+        "from": "2026-11-09",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 7,
+        "mean_day_rs": -4830.34,
+        "median_day_rs": -6434.88,
+        "worst_day_rs": -15688.95,
+        "best_day_rs": 13342.64,
+        "green_pct": 28.6,
+        "ge_250_pct": 28.6,
+        "days_ge_250": 2,
+        "max_dd_rs": -33812.4,
+        "dd_vs_capital_pct": -112.7,
+        "end_rs_vs_start": -33812.4,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 20.3,
+          "top_10pct_days_share_of_gross_profit": 83.9,
+          "positive_days": 2,
+          "mean_minus_median": 1604.54
+        },
+        "from": "2026-12-22",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "atm_30000",
+      "stress": "conservative",
+      "all": {
+        "n_days": 32,
+        "mean_day_rs": 228.13,
+        "median_day_rs": -2300.28,
+        "worst_day_rs": -18656.7,
+        "best_day_rs": 20062.77,
+        "green_pct": 40.6,
+        "ge_250_pct": 40.6,
+        "days_ge_250": 13,
+        "max_dd_rs": -37706.86,
+        "dd_vs_capital_pct": -125.7,
+        "end_rs_vs_start": 7300.28,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 8.9,
+          "top_10pct_days_share_of_gross_profit": 47.3,
+          "positive_days": 13,
+          "mean_minus_median": 2528.41
+        },
+        "from": "2026-11-09",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 7,
+        "mean_day_rs": 1673.6,
+        "median_day_rs": 457.66,
+        "worst_day_rs": -7885.04,
+        "best_day_rs": 18169.36,
+        "green_pct": 57.1,
+        "ge_250_pct": 57.1,
+        "days_ge_250": 4,
+        "max_dd_rs": -11636.23,
+        "dd_vs_capital_pct": -38.8,
+        "end_rs_vs_start": 11715.17,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 38.8,
+          "top_10pct_days_share_of_gross_profit": 62.1,
+          "positive_days": 4,
+          "mean_minus_median": 1215.94
+        },
+        "from": "2026-12-22",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "atm_30000",
+      "stress": "charges_1.5x",
+      "all": {
+        "n_days": 32,
+        "mean_day_rs": 465.98,
+        "median_day_rs": -2154.09,
+        "worst_day_rs": -18298.01,
+        "best_day_rs": 20623.95,
+        "green_pct": 40.6,
+        "ge_250_pct": 40.6,
+        "days_ge_250": 13,
+        "max_dd_rs": -35041.81,
+        "dd_vs_capital_pct": -116.8,
+        "end_rs_vs_start": 14911.36,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 9.2,
+          "top_10pct_days_share_of_gross_profit": 46.8,
+          "positive_days": 13,
+          "mean_minus_median": 2620.07
+        },
+        "from": "2026-11-09",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 7,
+        "mean_day_rs": 1823.78,
+        "median_day_rs": 364.79,
+        "worst_day_rs": -7497.26,
+        "best_day_rs": 18051.27,
+        "green_pct": 57.1,
+        "ge_250_pct": 57.1,
+        "days_ge_250": 4,
+        "max_dd_rs": -10931.84,
+        "dd_vs_capital_pct": -36.4,
+        "end_rs_vs_start": 12766.49,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 39.0,
+          "top_10pct_days_share_of_gross_profit": 61.1,
+          "positive_days": 4,
+          "mean_minus_median": 1458.99
+        },
+        "from": "2026-12-22",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "atm_30000",
+      "stress": "charges_2x",
+      "all": {
+        "n_days": 32,
+        "mean_day_rs": 242.03,
+        "median_day_rs": -2285.8,
+        "worst_day_rs": -18622.16,
+        "best_day_rs": 20168.58,
+        "green_pct": 40.6,
+        "ge_250_pct": 37.5,
+        "days_ge_250": 12,
+        "max_dd_rs": -36806.85,
+        "dd_vs_capital_pct": -122.7,
+        "end_rs_vs_start": 7745.01,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 9.0,
+          "top_10pct_days_share_of_gross_profit": 47.2,
+          "positive_days": 13,
+          "mean_minus_median": 2527.83
+        },
+        "from": "2026-11-09",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 7,
+        "mean_day_rs": 1502.28,
+        "median_day_rs": 30.89,
+        "worst_day_rs": -8074.05,
+        "best_day_rs": 17795.02,
+        "green_pct": 57.1,
+        "ge_250_pct": 42.9,
+        "days_ge_250": 3,
+        "max_dd_rs": -11848.1,
+        "dd_vs_capital_pct": -39.5,
+        "end_rs_vs_start": 10515.93,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 38.4,
+          "top_10pct_days_share_of_gross_profit": 62.6,
+          "positive_days": 4,
+          "mean_minus_median": 1471.39
+        },
+        "from": "2026-12-22",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "atm_30000",
+      "stress": "extra_slip_0.3pct",
+      "all": {
+        "n_days": 32,
+        "mean_day_rs": 411.81,
+        "median_day_rs": -2180.61,
+        "worst_day_rs": -18417.77,
+        "best_day_rs": 20518.47,
+        "green_pct": 40.6,
+        "ge_250_pct": 40.6,
+        "days_ge_250": 13,
+        "max_dd_rs": -35902.05,
+        "dd_vs_capital_pct": -119.7,
+        "end_rs_vs_start": 13177.81,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 9.2,
+          "top_10pct_days_share_of_gross_profit": 46.9,
+          "positive_days": 13,
+          "mean_minus_median": 2592.42
+        },
+        "from": "2026-11-09",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 7,
+        "mean_day_rs": 1825.16,
+        "median_day_rs": 394.94,
+        "worst_day_rs": -7557.26,
+        "best_day_rs": 18123.1,
+        "green_pct": 57.1,
+        "ge_250_pct": 57.1,
+        "days_ge_250": 4,
+        "max_dd_rs": -11039.07,
+        "dd_vs_capital_pct": -36.8,
+        "end_rs_vs_start": 12776.11,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 39.0,
+          "top_10pct_days_share_of_gross_profit": 61.1,
+          "positive_days": 4,
+          "mean_minus_median": 1430.22
+        },
+        "from": "2026-12-22",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "atm_40000",
+      "stress": "next_close",
+      "all": {
+        "n_days": 35,
+        "mean_day_rs": 968.64,
+        "median_day_rs": -1159.45,
+        "worst_day_rs": -18061.01,
+        "best_day_rs": 21079.32,
+        "green_pct": 45.7,
+        "ge_250_pct": 45.7,
+        "days_ge_250": 16,
+        "max_dd_rs": -28156.56,
+        "dd_vs_capital_pct": -70.4,
+        "end_rs_vs_start": 33902.5,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 6.8,
+          "top_10pct_days_share_of_gross_profit": 44.1,
+          "positive_days": 16,
+          "mean_minus_median": 2128.09
+        },
+        "from": "2026-11-08",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 7,
+        "mean_day_rs": 2145.28,
+        "median_day_rs": 698.68,
+        "worst_day_rs": -6920.46,
+        "best_day_rs": 18307.53,
+        "green_pct": 57.1,
+        "ge_250_pct": 57.1,
+        "days_ge_250": 4,
+        "max_dd_rs": -10015.6,
+        "dd_vs_capital_pct": -25.0,
+        "end_rs_vs_start": 15016.98,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 39.5,
+          "top_10pct_days_share_of_gross_profit": 59.7,
+          "positive_days": 4,
+          "mean_minus_median": 1446.6
+        },
+        "from": "2026-12-22",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "atm_40000",
+      "stress": "adverse",
+      "all": {
+        "n_days": 35,
+        "mean_day_rs": -2087.55,
+        "median_day_rs": -3086.8,
+        "worst_day_rs": -22246.43,
+        "best_day_rs": 18716.02,
+        "green_pct": 34.3,
+        "ge_250_pct": 34.3,
+        "days_ge_250": 12,
+        "max_dd_rs": -73064.2,
+        "dd_vs_capital_pct": -182.7,
+        "end_rs_vs_start": -73064.2,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 5.7,
+          "top_10pct_days_share_of_gross_profit": 48.8,
+          "positive_days": 12,
+          "mean_minus_median": 999.25
+        },
+        "from": "2026-11-08",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 7,
+        "mean_day_rs": -4830.34,
+        "median_day_rs": -6434.88,
+        "worst_day_rs": -15688.95,
+        "best_day_rs": 13342.64,
+        "green_pct": 28.6,
+        "ge_250_pct": 28.6,
+        "days_ge_250": 2,
+        "max_dd_rs": -33812.4,
+        "dd_vs_capital_pct": -84.5,
+        "end_rs_vs_start": -33812.4,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 20.3,
+          "top_10pct_days_share_of_gross_profit": 83.9,
+          "positive_days": 2,
+          "mean_minus_median": 1604.54
+        },
+        "from": "2026-12-22",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "atm_40000",
+      "stress": "conservative",
+      "all": {
+        "n_days": 35,
+        "mean_day_rs": 351.86,
+        "median_day_rs": -1631.61,
+        "worst_day_rs": -18956.52,
+        "best_day_rs": 20062.77,
+        "green_pct": 45.7,
+        "ge_250_pct": 45.7,
+        "days_ge_250": 16,
+        "max_dd_rs": -35715.79,
+        "dd_vs_capital_pct": -89.3,
+        "end_rs_vs_start": 12315.1,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 6.5,
+          "top_10pct_days_share_of_gross_profit": 44.9,
+          "positive_days": 16,
+          "mean_minus_median": 1983.47
+        },
+        "from": "2026-11-08",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 7,
+        "mean_day_rs": 1673.6,
+        "median_day_rs": 457.66,
+        "worst_day_rs": -7885.04,
+        "best_day_rs": 18169.36,
+        "green_pct": 57.1,
+        "ge_250_pct": 57.1,
+        "days_ge_250": 4,
+        "max_dd_rs": -11636.23,
+        "dd_vs_capital_pct": -29.1,
+        "end_rs_vs_start": 11715.17,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 38.8,
+          "top_10pct_days_share_of_gross_profit": 62.1,
+          "positive_days": 4,
+          "mean_minus_median": 1215.94
+        },
+        "from": "2026-12-22",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "atm_40000",
+      "stress": "charges_1.5x",
+      "all": {
+        "n_days": 35,
+        "mean_day_rs": 691.28,
+        "median_day_rs": -1326.26,
+        "worst_day_rs": -18298.01,
+        "best_day_rs": 20623.95,
+        "green_pct": 45.7,
+        "ge_250_pct": 45.7,
+        "days_ge_250": 16,
+        "max_dd_rs": -30755.22,
+        "dd_vs_capital_pct": -76.9,
+        "end_rs_vs_start": 24194.67,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 6.7,
+          "top_10pct_days_share_of_gross_profit": 44.4,
+          "positive_days": 16,
+          "mean_minus_median": 2017.54
+        },
+        "from": "2026-11-08",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 7,
+        "mean_day_rs": 1823.78,
+        "median_day_rs": 364.79,
+        "worst_day_rs": -7497.26,
+        "best_day_rs": 18051.27,
+        "green_pct": 57.1,
+        "ge_250_pct": 57.1,
+        "days_ge_250": 4,
+        "max_dd_rs": -10931.84,
+        "dd_vs_capital_pct": -27.3,
+        "end_rs_vs_start": 12766.49,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 39.0,
+          "top_10pct_days_share_of_gross_profit": 61.1,
+          "positive_days": 4,
+          "mean_minus_median": 1458.99
+        },
+        "from": "2026-12-22",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "atm_40000",
+      "stress": "charges_2x",
+      "all": {
+        "n_days": 35,
+        "mean_day_rs": 413.91,
+        "median_day_rs": -1501.67,
+        "worst_day_rs": -18663.16,
+        "best_day_rs": 20168.58,
+        "green_pct": 45.7,
+        "ge_250_pct": 42.9,
+        "days_ge_250": 15,
+        "max_dd_rs": -33436.71,
+        "dd_vs_capital_pct": -83.6,
+        "end_rs_vs_start": 14486.74,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 6.5,
+          "top_10pct_days_share_of_gross_profit": 44.8,
+          "positive_days": 16,
+          "mean_minus_median": 1915.58
+        },
+        "from": "2026-11-08",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 7,
+        "mean_day_rs": 1502.28,
+        "median_day_rs": 30.89,
+        "worst_day_rs": -8074.05,
+        "best_day_rs": 17795.02,
+        "green_pct": 57.1,
+        "ge_250_pct": 42.9,
+        "days_ge_250": 3,
+        "max_dd_rs": -11848.1,
+        "dd_vs_capital_pct": -29.6,
+        "end_rs_vs_start": 10515.93,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 38.4,
+          "top_10pct_days_share_of_gross_profit": 62.6,
+          "positive_days": 4,
+          "mean_minus_median": 1471.39
+        },
+        "from": "2026-12-22",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "atm_40000",
+      "stress": "extra_slip_0.3pct",
+      "all": {
+        "n_days": 35,
+        "mean_day_rs": 601.84,
+        "median_day_rs": -1404.18,
+        "worst_day_rs": -18417.77,
+        "best_day_rs": 20518.47,
+        "green_pct": 45.7,
+        "ge_250_pct": 45.7,
+        "days_ge_250": 16,
+        "max_dd_rs": -32097.36,
+        "dd_vs_capital_pct": -80.2,
+        "end_rs_vs_start": 21064.31,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 6.6,
+          "top_10pct_days_share_of_gross_profit": 44.6,
+          "positive_days": 16,
+          "mean_minus_median": 2006.02
+        },
+        "from": "2026-11-08",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 7,
+        "mean_day_rs": 1825.16,
+        "median_day_rs": 394.94,
+        "worst_day_rs": -7557.26,
+        "best_day_rs": 18123.1,
+        "green_pct": 57.1,
+        "ge_250_pct": 57.1,
+        "days_ge_250": 4,
+        "max_dd_rs": -11039.07,
+        "dd_vs_capital_pct": -27.6,
+        "end_rs_vs_start": 12776.11,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 39.0,
+          "top_10pct_days_share_of_gross_profit": 61.1,
+          "positive_days": 4,
+          "mean_minus_median": 1430.22
+        },
+        "from": "2026-12-22",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled \u2014 not an exchange fill; no bid/ask"
+    },
+    {
+      "vehicle": "cash_gap_up_10k",
+      "stress": "base",
+      "all": {
+        "n_days": 703,
+        "mean_day_rs": 27.9,
+        "median_day_rs": 3.02,
+        "worst_day_rs": -354.2,
+        "best_day_rs": 1304.97,
+        "green_pct": 50.1,
+        "ge_250_pct": 16.1,
+        "days_ge_250": 113,
+        "max_dd_rs": -4443.69,
+        "dd_vs_capital_pct": -44.4,
+        "end_rs_vs_start": 19610.6,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 1.0,
+          "top_10pct_days_share_of_gross_profit": 48.8,
+          "positive_days": 352,
+          "mean_minus_median": 24.88
+        },
+        "from": "2024-01-03",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 141,
+        "mean_day_rs": 72.98,
+        "median_day_rs": 45.88,
+        "worst_day_rs": -354.2,
+        "best_day_rs": 1304.97,
+        "green_pct": 53.2,
+        "ge_250_pct": 33.3,
+        "days_ge_250": 47,
+        "max_dd_rs": -2058.57,
+        "dd_vs_capital_pct": -20.6,
+        "end_rs_vs_start": 10289.72,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 3.1,
+          "top_10pct_days_share_of_gross_profit": 39.9,
+          "positive_days": 75,
+          "mean_minus_median": 27.1
+        },
+        "from": "2026-05-27",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled slip / published charges \u2014 not a fill"
+    },
+    {
+      "vehicle": "cash_gap_up_10k",
+      "stress": "open_slip_0.1pct",
+      "all": {
+        "n_days": 700,
+        "mean_day_rs": 7.49,
+        "median_day_rs": -7.67,
+        "worst_day_rs": -214.98,
+        "best_day_rs": 729.37,
+        "green_pct": 48.7,
+        "ge_250_pct": 7.9,
+        "days_ge_250": 55,
+        "max_dd_rs": -4826.3,
+        "dd_vs_capital_pct": -48.3,
+        "end_rs_vs_start": 5241.77,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 0.8,
+          "top_10pct_days_share_of_gross_profit": 48.5,
+          "positive_days": 341,
+          "mean_minus_median": 15.16
+        },
+        "from": "2024-01-03",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 140,
+        "mean_day_rs": 22.78,
+        "median_day_rs": 9.08,
+        "worst_day_rs": -214.98,
+        "best_day_rs": 716.08,
+        "green_pct": 52.1,
+        "ge_250_pct": 15.0,
+        "days_ge_250": 21,
+        "max_dd_rs": -1773.59,
+        "dd_vs_capital_pct": -17.7,
+        "end_rs_vs_start": 3189.55,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 3.1,
+          "top_10pct_days_share_of_gross_profit": 42.6,
+          "positive_days": 73,
+          "mean_minus_median": 13.7
+        },
+        "from": "2026-05-29",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled slip / published charges \u2014 not a fill"
+    },
+    {
+      "vehicle": "cash_gap_up_10k",
+      "stress": "charges_1.5x",
+      "all": {
+        "n_days": 697,
+        "mean_day_rs": 3.43,
+        "median_day_rs": -10.04,
+        "worst_day_rs": -183.93,
+        "best_day_rs": 727.13,
+        "green_pct": 48.2,
+        "ge_250_pct": 5.7,
+        "days_ge_250": 40,
+        "max_dd_rs": -4742.48,
+        "dd_vs_capital_pct": -47.4,
+        "end_rs_vs_start": 2389.9,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 0.9,
+          "top_10pct_days_share_of_gross_profit": 49.3,
+          "positive_days": 336,
+          "mean_minus_median": 13.47
+        },
+        "from": "2024-01-03",
+        "to": "2026-12-31"
+      },
+      "test": {
+        "n_days": 140,
+        "mean_day_rs": 15.46,
+        "median_day_rs": 3.44,
+        "worst_day_rs": -183.93,
+        "best_day_rs": 590.19,
+        "green_pct": 51.4,
+        "ge_250_pct": 10.0,
+        "days_ge_250": 14,
+        "max_dd_rs": -1690.3,
+        "dd_vs_capital_pct": -16.9,
+        "end_rs_vs_start": 2164.15,
+        "concentration": {
+          "top_1_day_share_of_abs_net": 3.1,
+          "top_10pct_days_share_of_gross_profit": 43.1,
+          "positive_days": 72,
+          "mean_minus_median": 12.02
+        },
+        "from": "2026-05-29",
+        "to": "2026-12-31"
+      },
+      "actual_or_model": "modelled slip / published charges \u2014 not a fill"
+    }
+  ],
+  "read": "Adverse and 1.5\u00d7 charges are the realistic bar. Next-close alone is not execution.",
+  "paper_trading_candidates": [],
+  "final_status": "PAPER-TRADING CANDIDATES: NONE.",
+  "live_status": "LIVE TRADING: DISABLED."
+}

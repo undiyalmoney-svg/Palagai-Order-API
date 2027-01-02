@@ -1,0 +1,508 @@
+{
+  "cycle": "nifty-50-phase6b-1",
+  "live_trading": false,
+  "one_step_definition": "100 index points on the collected listed grid. CE OTM = ATM+100, CE ITM = ATM-100; PE reversed.",
+  "not_invented_50pt": true,
+  "pooled": {
+    "signals": 604,
+    "atm": {
+      "signals": 604,
+      "tape_ok": 245,
+      "tape_pct": 40.6,
+      "affordable_10k": 13,
+      "affordable_pct_of_signals": 2.2,
+      "affordable_pct_of_tape": 5.3,
+      "over_10k_with_tape": 232,
+      "median_prem": 422.2,
+      "median_capital": 27443.0,
+      "median_est_friction_flat": 146.21,
+      "reasons": {
+        "no_listed_contract": 359,
+        "tape_but_over_10k": 232,
+        "tape_ok": 13
+      }
+    },
+    "otm1": {
+      "signals": 604,
+      "tape_ok": 228,
+      "tape_pct": 37.7,
+      "affordable_10k": 33,
+      "affordable_pct_of_signals": 5.5,
+      "affordable_pct_of_tape": 14.5,
+      "over_10k_with_tape": 195,
+      "median_prem": 326.33,
+      "median_capital": 21211.12,
+      "median_est_friction_flat": 125.2,
+      "reasons": {
+        "no_listed_contract": 376,
+        "tape_but_over_10k": 195,
+        "tape_ok": 33
+      }
+    },
+    "itm1": {
+      "signals": 604,
+      "tape_ok": 223,
+      "tape_pct": 36.9,
+      "affordable_10k": 2,
+      "affordable_pct_of_signals": 0.3,
+      "affordable_pct_of_tape": 0.9,
+      "over_10k_with_tape": 221,
+      "median_prem": 431.05,
+      "median_capital": 28018.25,
+      "median_est_friction_flat": 148.15,
+      "reasons": {
+        "no_listed_contract": 381,
+        "tape_but_over_10k": 221,
+        "tape_ok": 2
+      }
+    }
+  },
+  "by_strategy": [
+    {
+      "name": "Marubozu 0.75 expand candle 1:2 after 09:45 5m",
+      "entry": "marubozu",
+      "signals": 92,
+      "atm": {
+        "signals": 92,
+        "tape_ok": 48,
+        "tape_pct": 52.2,
+        "affordable_10k": 3,
+        "affordable_pct_of_signals": 3.3,
+        "affordable_pct_of_tape": 6.2,
+        "over_10k_with_tape": 45,
+        "median_prem": 421.02,
+        "median_capital": 27366.62,
+        "median_est_friction_flat": 145.95,
+        "reasons": {
+          "no_listed_contract": 44,
+          "tape_but_over_10k": 45,
+          "tape_ok": 3
+        }
+      },
+      "otm1": {
+        "signals": 92,
+        "tape_ok": 42,
+        "tape_pct": 45.7,
+        "affordable_10k": 5,
+        "affordable_pct_of_signals": 5.4,
+        "affordable_pct_of_tape": 11.9,
+        "over_10k_with_tape": 37,
+        "median_prem": 319.68,
+        "median_capital": 20778.88,
+        "median_est_friction_flat": 123.74,
+        "reasons": {
+          "no_listed_contract": 50,
+          "tape_but_over_10k": 37,
+          "tape_ok": 5
+        }
+      },
+      "itm1": {
+        "signals": 92,
+        "tape_ok": 45,
+        "tape_pct": 48.9,
+        "affordable_10k": 0,
+        "affordable_pct_of_signals": 0.0,
+        "affordable_pct_of_tape": 0.0,
+        "over_10k_with_tape": 45,
+        "median_prem": 461.2,
+        "median_capital": 29978.0,
+        "median_est_friction_flat": 154.75,
+        "reasons": {
+          "no_listed_contract": 47,
+          "tape_but_over_10k": 45
+        }
+      }
+    },
+    {
+      "name": "EMA 9/21 ATR1.2 EOD 15m",
+      "entry": "ema9_21",
+      "signals": 88,
+      "atm": {
+        "signals": 88,
+        "tape_ok": 32,
+        "tape_pct": 36.4,
+        "affordable_10k": 2,
+        "affordable_pct_of_signals": 2.3,
+        "affordable_pct_of_tape": 6.2,
+        "over_10k_with_tape": 30,
+        "median_prem": 430.95,
+        "median_capital": 28011.75,
+        "median_est_friction_flat": 148.12,
+        "reasons": {
+          "no_listed_contract": 56,
+          "tape_but_over_10k": 30,
+          "tape_ok": 2
+        }
+      },
+      "otm1": {
+        "signals": 88,
+        "tape_ok": 30,
+        "tape_pct": 34.1,
+        "affordable_10k": 5,
+        "affordable_pct_of_signals": 5.7,
+        "affordable_pct_of_tape": 16.7,
+        "over_10k_with_tape": 25,
+        "median_prem": 333.58,
+        "median_capital": 21682.38,
+        "median_est_friction_flat": 126.78,
+        "reasons": {
+          "no_listed_contract": 58,
+          "tape_but_over_10k": 25,
+          "tape_ok": 5
+        }
+      },
+      "itm1": {
+        "signals": 88,
+        "tape_ok": 30,
+        "tape_pct": 34.1,
+        "affordable_10k": 1,
+        "affordable_pct_of_signals": 1.1,
+        "affordable_pct_of_tape": 3.3,
+        "over_10k_with_tape": 29,
+        "median_prem": 437.58,
+        "median_capital": 28442.38,
+        "median_est_friction_flat": 149.57,
+        "reasons": {
+          "no_listed_contract": 58,
+          "tape_but_over_10k": 29,
+          "tape_ok": 1
+        }
+      }
+    },
+    {
+      "name": "Marubozu OR 1:3 5m",
+      "entry": "marubozu",
+      "signals": 28,
+      "atm": {
+        "signals": 28,
+        "tape_ok": 16,
+        "tape_pct": 57.1,
+        "affordable_10k": 0,
+        "affordable_pct_of_signals": 0.0,
+        "affordable_pct_of_tape": 0.0,
+        "over_10k_with_tape": 16,
+        "median_prem": 385.25,
+        "median_capital": 25041.25,
+        "median_est_friction_flat": 138.11,
+        "reasons": {
+          "no_listed_contract": 12,
+          "tape_but_over_10k": 16
+        }
+      },
+      "otm1": {
+        "signals": 28,
+        "tape_ok": 15,
+        "tape_pct": 53.6,
+        "affordable_10k": 2,
+        "affordable_pct_of_signals": 7.1,
+        "affordable_pct_of_tape": 13.3,
+        "over_10k_with_tape": 13,
+        "median_prem": 306.3,
+        "median_capital": 19909.5,
+        "median_est_friction_flat": 120.81,
+        "reasons": {
+          "no_listed_contract": 13,
+          "tape_but_over_10k": 13,
+          "tape_ok": 2
+        }
+      },
+      "itm1": {
+        "signals": 28,
+        "tape_ok": 14,
+        "tape_pct": 50.0,
+        "affordable_10k": 0,
+        "affordable_pct_of_signals": 0.0,
+        "affordable_pct_of_tape": 0.0,
+        "over_10k_with_tape": 14,
+        "median_prem": 386.82,
+        "median_capital": 25143.62,
+        "median_est_friction_flat": 138.45,
+        "reasons": {
+          "no_listed_contract": 14,
+          "tape_but_over_10k": 14
+        }
+      }
+    },
+    {
+      "name": "First 15 retest candle 1:2 15m",
+      "entry": "first15",
+      "signals": 130,
+      "atm": {
+        "signals": 130,
+        "tape_ok": 34,
+        "tape_pct": 26.2,
+        "affordable_10k": 2,
+        "affordable_pct_of_signals": 1.5,
+        "affordable_pct_of_tape": 5.9,
+        "over_10k_with_tape": 32,
+        "median_prem": 334.15,
+        "median_capital": 21719.75,
+        "median_est_friction_flat": 126.91,
+        "reasons": {
+          "no_listed_contract": 96,
+          "tape_but_over_10k": 32,
+          "tape_ok": 2
+        }
+      },
+      "otm1": {
+        "signals": 130,
+        "tape_ok": 33,
+        "tape_pct": 25.4,
+        "affordable_10k": 7,
+        "affordable_pct_of_signals": 5.4,
+        "affordable_pct_of_tape": 21.2,
+        "over_10k_with_tape": 26,
+        "median_prem": 279.9,
+        "median_capital": 18193.5,
+        "median_est_friction_flat": 115.03,
+        "reasons": {
+          "no_listed_contract": 97,
+          "tape_but_over_10k": 26,
+          "tape_ok": 7
+        }
+      },
+      "itm1": {
+        "signals": 130,
+        "tape_ok": 31,
+        "tape_pct": 23.8,
+        "affordable_10k": 0,
+        "affordable_pct_of_signals": 0.0,
+        "affordable_pct_of_tape": 0.0,
+        "over_10k_with_tape": 31,
+        "median_prem": 365.95,
+        "median_capital": 23786.75,
+        "median_est_friction_flat": 133.88,
+        "reasons": {
+          "no_listed_contract": 99,
+          "tape_but_over_10k": 31
+        }
+      }
+    },
+    {
+      "name": "Multi-Candle 2 expand swing EOD 30m",
+      "entry": "range_break",
+      "signals": 55,
+      "atm": {
+        "signals": 55,
+        "tape_ok": 16,
+        "tape_pct": 29.1,
+        "affordable_10k": 2,
+        "affordable_pct_of_signals": 3.6,
+        "affordable_pct_of_tape": 12.5,
+        "over_10k_with_tape": 14,
+        "median_prem": 367.48,
+        "median_capital": 23885.88,
+        "median_est_friction_flat": 134.22,
+        "reasons": {
+          "no_listed_contract": 39,
+          "tape_but_over_10k": 14,
+          "tape_ok": 2
+        }
+      },
+      "otm1": {
+        "signals": 55,
+        "tape_ok": 13,
+        "tape_pct": 23.6,
+        "affordable_10k": 2,
+        "affordable_pct_of_signals": 3.6,
+        "affordable_pct_of_tape": 15.4,
+        "over_10k_with_tape": 11,
+        "median_prem": 250.0,
+        "median_capital": 16250.0,
+        "median_est_friction_flat": 108.48,
+        "reasons": {
+          "no_listed_contract": 42,
+          "tape_but_over_10k": 11,
+          "tape_ok": 2
+        }
+      },
+      "itm1": {
+        "signals": 55,
+        "tape_ok": 16,
+        "tape_pct": 29.1,
+        "affordable_10k": 1,
+        "affordable_pct_of_signals": 1.8,
+        "affordable_pct_of_tape": 6.2,
+        "over_10k_with_tape": 15,
+        "median_prem": 404.67,
+        "median_capital": 26303.88,
+        "median_est_friction_flat": 142.37,
+        "reasons": {
+          "no_listed_contract": 39,
+          "tape_but_over_10k": 15,
+          "tape_ok": 1
+        }
+      }
+    },
+    {
+      "name": "FVG OR 1:3 5m",
+      "entry": "fvg",
+      "signals": 29,
+      "atm": {
+        "signals": 29,
+        "tape_ok": 18,
+        "tape_pct": 62.1,
+        "affordable_10k": 0,
+        "affordable_pct_of_signals": 0.0,
+        "affordable_pct_of_tape": 0.0,
+        "over_10k_with_tape": 18,
+        "median_prem": 485.55,
+        "median_capital": 31560.75,
+        "median_est_friction_flat": 160.08,
+        "reasons": {
+          "no_listed_contract": 11,
+          "tape_but_over_10k": 18
+        }
+      },
+      "otm1": {
+        "signals": 29,
+        "tape_ok": 17,
+        "tape_pct": 58.6,
+        "affordable_10k": 0,
+        "affordable_pct_of_signals": 0.0,
+        "affordable_pct_of_tape": 0.0,
+        "over_10k_with_tape": 17,
+        "median_prem": 438.75,
+        "median_capital": 28518.75,
+        "median_est_friction_flat": 149.83,
+        "reasons": {
+          "no_listed_contract": 12,
+          "tape_but_over_10k": 17
+        }
+      },
+      "itm1": {
+        "signals": 29,
+        "tape_ok": 16,
+        "tape_pct": 55.2,
+        "affordable_10k": 0,
+        "affordable_pct_of_signals": 0.0,
+        "affordable_pct_of_tape": 0.0,
+        "over_10k_with_tape": 16,
+        "median_prem": 546.92,
+        "median_capital": 35550.12,
+        "median_est_friction_flat": 173.53,
+        "reasons": {
+          "no_listed_contract": 13,
+          "tape_but_over_10k": 16
+        }
+      }
+    },
+    {
+      "name": "ATR + PA EOD 15m",
+      "entry": "atr_pa",
+      "signals": 74,
+      "atm": {
+        "signals": 74,
+        "tape_ok": 21,
+        "tape_pct": 28.4,
+        "affordable_10k": 1,
+        "affordable_pct_of_signals": 1.4,
+        "affordable_pct_of_tape": 4.8,
+        "over_10k_with_tape": 20,
+        "median_prem": 360.0,
+        "median_capital": 23400.0,
+        "median_est_friction_flat": 132.58,
+        "reasons": {
+          "no_listed_contract": 53,
+          "tape_but_over_10k": 20,
+          "tape_ok": 1
+        }
+      },
+      "otm1": {
+        "signals": 74,
+        "tape_ok": 18,
+        "tape_pct": 24.3,
+        "affordable_10k": 4,
+        "affordable_pct_of_signals": 5.4,
+        "affordable_pct_of_tape": 22.2,
+        "over_10k_with_tape": 14,
+        "median_prem": 280.0,
+        "median_capital": 18200.0,
+        "median_est_friction_flat": 115.05,
+        "reasons": {
+          "no_listed_contract": 56,
+          "tape_but_over_10k": 14,
+          "tape_ok": 4
+        }
+      },
+      "itm1": {
+        "signals": 74,
+        "tape_ok": 21,
+        "tape_pct": 28.4,
+        "affordable_10k": 0,
+        "affordable_pct_of_signals": 0.0,
+        "affordable_pct_of_tape": 0.0,
+        "over_10k_with_tape": 21,
+        "median_prem": 446.75,
+        "median_capital": 29038.75,
+        "median_est_friction_flat": 151.59,
+        "reasons": {
+          "no_listed_contract": 53,
+          "tape_but_over_10k": 21
+        }
+      }
+    },
+    {
+      "name": "MTF hold: 15m trend + 5m 6-bar break ATR1.2 EOD 5m",
+      "entry": "mtf_hold_break",
+      "signals": 108,
+      "atm": {
+        "signals": 108,
+        "tape_ok": 60,
+        "tape_pct": 55.6,
+        "affordable_10k": 3,
+        "affordable_pct_of_signals": 2.8,
+        "affordable_pct_of_tape": 5.0,
+        "over_10k_with_tape": 57,
+        "median_prem": 431.55,
+        "median_capital": 28050.75,
+        "median_est_friction_flat": 148.26,
+        "reasons": {
+          "no_listed_contract": 48,
+          "tape_but_over_10k": 57,
+          "tape_ok": 3
+        }
+      },
+      "otm1": {
+        "signals": 108,
+        "tape_ok": 60,
+        "tape_pct": 55.6,
+        "affordable_10k": 8,
+        "affordable_pct_of_signals": 7.4,
+        "affordable_pct_of_tape": 13.3,
+        "over_10k_with_tape": 52,
+        "median_prem": 388.3,
+        "median_capital": 25239.5,
+        "median_est_friction_flat": 138.78,
+        "reasons": {
+          "no_listed_contract": 48,
+          "tape_but_over_10k": 52,
+          "tape_ok": 8
+        }
+      },
+      "itm1": {
+        "signals": 108,
+        "tape_ok": 50,
+        "tape_pct": 46.3,
+        "affordable_10k": 0,
+        "affordable_pct_of_signals": 0.0,
+        "affordable_pct_of_tape": 0.0,
+        "over_10k_with_tape": 50,
+        "median_prem": 393.8,
+        "median_capital": 25597.0,
+        "median_est_friction_flat": 139.99,
+        "reasons": {
+          "no_listed_contract": 58,
+          "tape_but_over_10k": 50
+        }
+      }
+    }
+  ],
+  "read": {
+    "otm_cheaper_than_atm": true,
+    "itm_more_expensive_than_atm": true,
+    "otm_is_not_the_original_rule": true
+  },
+  "final_status": "PAPER-TRADING CANDIDATES: NONE.",
+  "live_status": "LIVE TRADING: DISABLED."
+}

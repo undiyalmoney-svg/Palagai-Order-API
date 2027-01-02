@@ -1,0 +1,516 @@
+{
+  "cycle": "nifty-50-data-quality-1",
+  "file": "/tmp/nifty-ohlcv.json",
+  "fetch_script": "/tmp/fetch-nifty.js (Angel getCandleData on droplet /var/www/Palagai-Order-API). Not previously committed in git.",
+  "api": "https://apiconnect.angelone.in/rest/secure/angelbroking/historical/v1/getCandleData",
+  "token": "99926000",
+  "exchange": "NSE",
+  "requested_in_fetch_script": {
+    "nifty-1m": "ONE_MINUTE from 2026-12-01 09:15",
+    "nifty-3m": "THREE_MINUTE from 2026-10-01 09:15",
+    "nifty-5m": "FIVE_MINUTE from 2026-07-01 09:15",
+    "nifty-10m": "TEN_MINUTE from 2026-04-01 09:15",
+    "nifty-15m": "FIFTEEN_MINUTE from 2026-01-02 09:15",
+    "nifty-30m": "THIRTY_MINUTE from 2025-07-01 09:15"
+  },
+  "why_1m_starts_mid_session": "Fetch asked for 2026-12-01 09:15 but Angel returned 8000 bars ending 2027-01-01 15:29. 8000 one-minute bars \u2248 21.3 sessions \u00d7 375, so the window is truncated at the API cap and starts 2026-12-02 13:00.",
+  "update_frequency": "UNKNOWN \u2014 one-shot fetch to /tmp, not a scheduled job in this repo.",
+  "timezone": "timestamps are ISO with +05:30 (IST). parse_bars keeps 09:15\u201315:30 IST.",
+  "volume": "Index volume is 0 on every bar. Do not treat as genuine volume.",
+  "silent_fill": false,
+  "timeframes": {
+    "nifty-1m": {
+      "raw_candles": 8000,
+      "first": "2026-12-02T13:00:00+05:30",
+      "last": "2027-01-01T15:29:00+05:30",
+      "sessions": 22,
+      "duplicates": 0,
+      "tz_plus0530": 8000,
+      "tz_other": 0,
+      "bad_ohlc": 0,
+      "volume_gt_0": 0,
+      "volume_eq_0": 8000,
+      "missing_bars_inside_sessions": 191,
+      "holiday_sessions_in_file": [
+        {
+          "date": "2027-01-01",
+          "bars": 375
+        }
+      ],
+      "sessions_not_starting_0915": [
+        {
+          "date": "2026-12-02",
+          "first": "2026-12-02T13:00:00+05:30",
+          "hm": 780
+        }
+      ],
+      "n_sessions_not_starting_0915": 1,
+      "sessions_odd_last_bar": [
+        {
+          "date": "2026-12-02",
+          "last": "2026-12-02T15:28:00+05:30",
+          "hm": 928
+        },
+        {
+          "date": "2026-12-08",
+          "last": "2026-12-08T15:39:00+05:30",
+          "hm": 939
+        },
+        {
+          "date": "2026-12-09",
+          "last": "2026-12-09T15:38:00+05:30",
+          "hm": 938
+        },
+        {
+          "date": "2026-12-10",
+          "last": "2026-12-10T15:39:00+05:30",
+          "hm": 939
+        },
+        {
+          "date": "2026-12-11",
+          "last": "2026-12-11T15:39:00+05:30",
+          "hm": 939
+        },
+        {
+          "date": "2026-12-14",
+          "last": "2026-12-14T15:39:00+05:30",
+          "hm": 939
+        },
+        {
+          "date": "2026-12-15",
+          "last": "2026-12-15T15:39:00+05:30",
+          "hm": 939
+        },
+        {
+          "date": "2026-12-16",
+          "last": "2026-12-16T15:39:00+05:30",
+          "hm": 939
+        }
+      ],
+      "n_sessions_odd_last": 18,
+      "incomplete_sessions": [
+        {
+          "date": "2026-12-02",
+          "bars": 136,
+          "expected": 375
+        }
+      ],
+      "n_incomplete": 1
+    },
+    "nifty-3m": {
+      "raw_candles": 5075,
+      "first": "2026-11-03T09:15:00+05:30",
+      "last": "2027-01-01T15:30:00+05:30",
+      "sessions": 42,
+      "duplicates": 0,
+      "tz_plus0530": 5075,
+      "tz_other": 0,
+      "bad_ohlc": 0,
+      "volume_gt_0": 0,
+      "volume_eq_0": 5075,
+      "missing_bars_inside_sessions": 140,
+      "holiday_sessions_in_file": [
+        {
+          "date": "2027-01-01",
+          "bars": 126
+        }
+      ],
+      "sessions_not_starting_0915": [
+        {
+          "date": "2026-11-08",
+          "first": "2026-11-08T14:20:00+05:30",
+          "hm": 860
+        }
+      ],
+      "n_sessions_not_starting_0915": 1,
+      "sessions_odd_last_bar": [
+        {
+          "date": "2026-11-03",
+          "last": "2026-11-03T15:27:00+05:30",
+          "hm": 927
+        },
+        {
+          "date": "2026-11-04",
+          "last": "2026-11-04T15:27:00+05:30",
+          "hm": 927
+        },
+        {
+          "date": "2026-11-05",
+          "last": "2026-11-05T15:27:00+05:30",
+          "hm": 927
+        },
+        {
+          "date": "2026-11-06",
+          "last": "2026-11-06T15:27:00+05:30",
+          "hm": 927
+        },
+        {
+          "date": "2026-11-08",
+          "last": "2026-11-08T15:29:00+05:30",
+          "hm": 929
+        },
+        {
+          "date": "2026-11-09",
+          "last": "2026-11-09T15:27:00+05:30",
+          "hm": 927
+        },
+        {
+          "date": "2026-11-11",
+          "last": "2026-11-11T15:27:00+05:30",
+          "hm": 927
+        },
+        {
+          "date": "2026-11-12",
+          "last": "2026-11-12T15:27:00+05:30",
+          "hm": 927
+        }
+      ],
+      "n_sessions_odd_last": 41,
+      "incomplete_sessions": [
+        {
+          "date": "2026-11-08",
+          "bars": 20,
+          "expected": 125
+        }
+      ],
+      "n_incomplete": 1
+    },
+    "nifty-5m": {
+      "raw_candles": 4959,
+      "first": "2026-09-24T09:15:00+05:30",
+      "last": "2027-01-01T15:30:00+05:30",
+      "sessions": 68,
+      "duplicates": 0,
+      "tz_plus0530": 4959,
+      "tz_other": 0,
+      "bad_ohlc": 0,
+      "volume_gt_0": 0,
+      "volume_eq_0": 4959,
+      "missing_bars_inside_sessions": 115,
+      "holiday_sessions_in_file": [
+        {
+          "date": "2027-01-01",
+          "bars": 76
+        }
+      ],
+      "sessions_not_starting_0915": [
+        {
+          "date": "2026-11-08",
+          "first": "2026-11-08T14:20:00+05:30",
+          "hm": 860
+        }
+      ],
+      "n_sessions_not_starting_0915": 1,
+      "sessions_odd_last_bar": [
+        {
+          "date": "2026-09-24",
+          "last": "2026-09-24T15:25:00+05:30",
+          "hm": 925
+        },
+        {
+          "date": "2026-09-25",
+          "last": "2026-09-25T15:25:00+05:30",
+          "hm": 925
+        },
+        {
+          "date": "2026-09-28",
+          "last": "2026-09-28T15:25:00+05:30",
+          "hm": 925
+        },
+        {
+          "date": "2026-09-29",
+          "last": "2026-09-29T15:25:00+05:30",
+          "hm": 925
+        },
+        {
+          "date": "2026-09-30",
+          "last": "2026-09-30T15:25:00+05:30",
+          "hm": 925
+        },
+        {
+          "date": "2026-10-01",
+          "last": "2026-10-01T15:25:00+05:30",
+          "hm": 925
+        },
+        {
+          "date": "2026-10-05",
+          "last": "2026-10-05T15:25:00+05:30",
+          "hm": 925
+        },
+        {
+          "date": "2026-10-06",
+          "last": "2026-10-06T15:25:00+05:30",
+          "hm": 925
+        }
+      ],
+      "n_sessions_odd_last": 67,
+      "incomplete_sessions": [
+        {
+          "date": "2026-11-08",
+          "bars": 12,
+          "expected": 75
+        }
+      ],
+      "n_incomplete": 1
+    },
+    "nifty-10m": {
+      "raw_candles": 2522,
+      "first": "2026-09-24T09:15:00+05:30",
+      "last": "2027-01-01T15:25:00+05:30",
+      "sessions": 68,
+      "duplicates": 0,
+      "tz_plus0530": 2522,
+      "tz_other": 0,
+      "bad_ohlc": 0,
+      "volume_gt_0": 0,
+      "volume_eq_0": 2522,
+      "missing_bars_inside_sessions": 48,
+      "holiday_sessions_in_file": [
+        {
+          "date": "2027-01-01",
+          "bars": 38
+        }
+      ],
+      "sessions_not_starting_0915": [
+        {
+          "date": "2026-11-08",
+          "first": "2026-11-08T14:20:00+05:30",
+          "hm": 860
+        }
+      ],
+      "n_sessions_not_starting_0915": 1,
+      "sessions_odd_last_bar": [
+        {
+          "date": "2026-11-08",
+          "last": "2026-11-08T15:20:00+05:30",
+          "hm": 920
+        },
+        {
+          "date": "2026-12-08",
+          "last": "2026-12-08T15:35:00+05:30",
+          "hm": 935
+        },
+        {
+          "date": "2026-12-09",
+          "last": "2026-12-09T15:35:00+05:30",
+          "hm": 935
+        },
+        {
+          "date": "2026-12-10",
+          "last": "2026-12-10T15:35:00+05:30",
+          "hm": 935
+        },
+        {
+          "date": "2026-12-11",
+          "last": "2026-12-11T15:35:00+05:30",
+          "hm": 935
+        },
+        {
+          "date": "2026-12-14",
+          "last": "2026-12-14T15:35:00+05:30",
+          "hm": 935
+        },
+        {
+          "date": "2026-12-15",
+          "last": "2026-12-15T15:35:00+05:30",
+          "hm": 935
+        },
+        {
+          "date": "2026-12-16",
+          "last": "2026-12-16T15:35:00+05:30",
+          "hm": 935
+        }
+      ],
+      "n_sessions_odd_last": 18,
+      "incomplete_sessions": [
+        {
+          "date": "2026-11-08",
+          "bars": 7,
+          "expected": 38
+        }
+      ],
+      "n_incomplete": 1
+    },
+    "nifty-15m": {
+      "raw_candles": 3448,
+      "first": "2026-06-16T09:15:00+05:30",
+      "last": "2027-01-01T15:30:00+05:30",
+      "sessions": 138,
+      "duplicates": 0,
+      "tz_plus0530": 3448,
+      "tz_other": 0,
+      "bad_ohlc": 0,
+      "volume_gt_0": 0,
+      "volume_eq_0": 3448,
+      "missing_bars_inside_sessions": 0,
+      "holiday_sessions_in_file": [
+        {
+          "date": "2027-01-01",
+          "bars": 26
+        }
+      ],
+      "sessions_not_starting_0915": [
+        {
+          "date": "2026-11-08",
+          "first": "2026-11-08T14:20:00+05:30",
+          "hm": 860
+        }
+      ],
+      "n_sessions_not_starting_0915": 1,
+      "sessions_odd_last_bar": [
+        {
+          "date": "2026-06-16",
+          "last": "2026-06-16T15:15:00+05:30",
+          "hm": 915
+        },
+        {
+          "date": "2026-06-17",
+          "last": "2026-06-17T15:15:00+05:30",
+          "hm": 915
+        },
+        {
+          "date": "2026-06-18",
+          "last": "2026-06-18T15:15:00+05:30",
+          "hm": 915
+        },
+        {
+          "date": "2026-06-19",
+          "last": "2026-06-19T15:15:00+05:30",
+          "hm": 915
+        },
+        {
+          "date": "2026-06-22",
+          "last": "2026-06-22T15:15:00+05:30",
+          "hm": 915
+        },
+        {
+          "date": "2026-06-23",
+          "last": "2026-06-23T15:15:00+05:30",
+          "hm": 915
+        },
+        {
+          "date": "2026-06-24",
+          "last": "2026-06-24T15:15:00+05:30",
+          "hm": 915
+        },
+        {
+          "date": "2026-06-25",
+          "last": "2026-06-25T15:15:00+05:30",
+          "hm": 915
+        }
+      ],
+      "n_sessions_odd_last": 120,
+      "incomplete_sessions": [
+        {
+          "date": "2026-11-08",
+          "bars": 5,
+          "expected": 25
+        }
+      ],
+      "n_incomplete": 1
+    },
+    "nifty-30m": {
+      "raw_candles": 1784,
+      "first": "2026-06-16T09:15:00+05:30",
+      "last": "2027-01-01T15:15:00+05:30",
+      "sessions": 138,
+      "duplicates": 0,
+      "tz_plus0530": 1784,
+      "tz_other": 0,
+      "bad_ohlc": 0,
+      "volume_gt_0": 0,
+      "volume_eq_0": 1784,
+      "missing_bars_inside_sessions": 0,
+      "holiday_sessions_in_file": [
+        {
+          "date": "2027-01-01",
+          "bars": 13
+        }
+      ],
+      "sessions_not_starting_0915": [
+        {
+          "date": "2026-11-08",
+          "first": "2026-11-08T14:20:00+05:30",
+          "hm": 860
+        }
+      ],
+      "n_sessions_not_starting_0915": 1,
+      "sessions_odd_last_bar": [
+        {
+          "date": "2026-11-08",
+          "last": "2026-11-08T15:20:00+05:30",
+          "hm": 920
+        }
+      ],
+      "n_sessions_odd_last": 1,
+      "incomplete_sessions": [
+        {
+          "date": "2026-11-08",
+          "bars": 3,
+          "expected": 13
+        }
+      ],
+      "n_incomplete": 1
+    }
+  },
+  "resample_check": {
+    "nifty-5m": {
+      "overlap_bars": 1616,
+      "ohlc_match": 1616,
+      "match_pct": 100.0,
+      "incomplete_1m_buckets": 20,
+      "mismatch_sample": [],
+      "note": "1m series starts 2026-12-02 13:00 so overlap is only the last ~21 sessions."
+    },
+    "nifty-15m": {
+      "overlap_bars": 552,
+      "ohlc_match": 552,
+      "match_pct": 100.0,
+      "incomplete_1m_buckets": 20,
+      "mismatch_sample": [],
+      "note": "1m series starts 2026-12-02 13:00 so overlap is only the last ~21 sessions."
+    },
+    "nifty-30m": {
+      "overlap_bars": 279,
+      "ohlc_match": 277,
+      "match_pct": 99.28,
+      "incomplete_1m_buckets": 23,
+      "mismatch_sample": [
+        {
+          "key": "2026-12-02 12:45",
+          "native": [
+            25612.0,
+            25644.1,
+            25597.45,
+            25639.55
+          ],
+          "from_1m": [
+            25626.2,
+            25644.1,
+            25617.7,
+            25639.55
+          ],
+          "1m_bars": 15
+        },
+        {
+          "key": "2027-01-01 15:15",
+          "native": [
+            25304.65,
+            25349.15,
+            25256.1,
+            25275.5
+          ],
+          "from_1m": [
+            25304.65,
+            25316.35,
+            25288.35,
+            25292.8
+          ],
+          "1m_bars": 15
+        }
+      ],
+      "note": "1m series starts 2026-12-02 13:00 so overlap is only the last ~21 sessions."
+    }
+  },
+  "option_data_in_this_file": false
+}

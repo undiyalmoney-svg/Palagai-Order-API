@@ -1,0 +1,1590 @@
+{
+  "cycle": "nifty-50-phase6e-1",
+  "ran_at": "2027-01-02T18:52:56Z",
+  "seconds": 1.1,
+  "live_trading": false,
+  "paper_trading": false,
+  "parameters_fit_on_test": false,
+  "rules_changed": false,
+  "expired_weeklies_purchased": false,
+  "otm_not_substituted_into_atm": true,
+  "preserved": {
+    "last-cycle.json": "096d6e364ab2",
+    "last-verify.json": "9bff282f6fef",
+    "last-audit.json": "cbfe7ffc4b18",
+    "last-phase2.json": "bfda123d00a5",
+    "last-phase3.json": "cc060ffc4721",
+    "last-phase4.json": "c6dd5b31a131",
+    "last-phase5.json": "33a40512e074",
+    "phase6-data-audit.json": "9c566779c93d",
+    "phase6-strategy-results.json": "b56ca5cffa08",
+    "phase6-oos-validation.json": "f651ba39f921",
+    "phase6-research-summary.md": "58c3f773e1d4",
+    "phase6-listed-fetch.json": "84b4b4b33974",
+    "phase6b-capital-feasibility.json": "54f5831746ff",
+    "phase6b-strike-comparison.json": "897a12d48e74",
+    "phase6b-execution-audit.md": "3d6a0d4e7b5c",
+    "phase6c-capital-sensitivity.json": "e856a23abd6d",
+    "phase6c-execution-economics.json": "658ef45e53b5",
+    "phase6c-research-summary.md": "aeb6a1ae6e28",
+    "phase6d-cheap-premium.json": "c03426169a83",
+    "phase6d-raised-capital.json": "0c10647ef412",
+    "phase6d-cash-book.json": "128f00707e8f",
+    "phase6d-research-summary.md": "942a6e54b7d4"
+  },
+  "missing_data": [
+    "Option bid/ask and LTP \u2014 not in Angel 5m OHLCV.",
+    "Exchange fills \u2014 next 5-minute close is a candle print.",
+    "1-second / tick tape \u2014 not archived.",
+    "Expired December Nifty weeklies \u2014 delisted, not purchased.",
+    "50-point option strikes \u2014 100-point grid only.",
+    "Angel contract notes for this account \u2014 published schedule only.",
+    "Historical lot other than current scrip 65.",
+    "NSE 5m cash names: only 10 symbols, 2026-12-14 to 2026-12-31, cached, session expired.",
+    "Live Angel session was expired at 6D/6E fetch time; 1d cache ends 2026-12-31."
+  ],
+  "promotion_policy": "Repeatable train/val/test, median daily P&L > 0, adverse and 1.5\u00d7 charges green on test, drawdown inside half of capital, profits not concentrated in the top 10% of days, measured bid/ask, and a separate explicit paper authorization. A green backtest is not enough.",
+  "vehicles": [
+    {
+      "label": "cheap_otm1_10k",
+      "capital_rs": 10000,
+      "otm_substituted_into_atm": false,
+      "rules_changed": false,
+      "parameters_fit_on_test": false,
+      "eligible": 604,
+      "filled_next_close": 33,
+      "skip_reasons": {
+        "UNTESTABLE_no_listed_contract": 376,
+        "capital_exceeds_10000": 195
+      },
+      "split": {
+        "insufficient_days_for_60_20_20": false,
+        "split": "chronological 60/20/20 on executable fill dates \u2014 not fit on test",
+        "train": {
+          "n_days": 3,
+          "mean_day_rs": -5026.09,
+          "median_day_rs": -2581.66,
+          "worst_day_rs": -16660.94,
+          "best_day_rs": 4164.33,
+          "green_pct": 33.3,
+          "ge_250_pct": 33.3,
+          "days_ge_250": 1,
+          "max_dd_rs": -19242.6,
+          "dd_vs_capital_pct": -192.4,
+          "end_rs_vs_start": -15078.27,
+          "concentration": {
+            "top_1_day_share_of_abs_net": 17.8,
+            "top_10pct_days_share_of_gross_profit": 100.0,
+            "positive_days": 1,
+            "mean_minus_median": -2444.43
+          },
+          "from": "2026-12-22",
+          "to": "2026-12-24"
+        },
+        "val": {
+          "n_days": 1,
+          "mean_day_rs": -3885.66,
+          "median_day_rs": -3885.66,
+          "worst_day_rs": -3885.66,
+          "best_day_rs": -3885.66,
+          "green_pct": 0.0,
+          "ge_250_pct": 0.0,
+          "days_ge_250": 0,
+          "max_dd_rs": -3885.66,
+          "dd_vs_capital_pct": -38.9,
+          "end_rs_vs_start": -3885.66,
+          "concentration": {
+            "top_1_day_share_of_abs_net": -100.0,
+            "top_10pct_days_share_of_gross_profit": 0.0,
+            "positive_days": 0,
+            "mean_minus_median": 0.0
+          },
+          "from": "2026-12-29",
+          "to": "2026-12-29"
+        },
+        "test": {
+          "n_days": 2,
+          "mean_day_rs": 7768.86,
+          "median_day_rs": 7768.86,
+          "worst_day_rs": -44.49,
+          "best_day_rs": 15582.22,
+          "green_pct": 50.0,
+          "ge_250_pct": 50.0,
+          "days_ge_250": 1,
+          "max_dd_rs": -44.49,
+          "dd_vs_capital_pct": -0.4,
+          "end_rs_vs_start": 15537.73,
+          "concentration": {
+            "top_1_day_share_of_abs_net": 99.7,
+            "top_10pct_days_share_of_gross_profit": 100.0,
+            "positive_days": 1,
+            "mean_minus_median": 0.0
+          },
+          "from": "2026-12-30",
+          "to": "2026-12-31"
+        },
+        "all": {
+          "n_days": 6,
+          "mean_day_rs": -571.03,
+          "median_day_rs": -1313.07,
+          "worst_day_rs": -16660.94,
+          "best_day_rs": 15582.22,
+          "green_pct": 33.3,
+          "ge_250_pct": 33.3,
+          "days_ge_250": 2,
+          "max_dd_rs": -19242.6,
+          "dd_vs_capital_pct": -192.4,
+          "end_rs_vs_start": -3426.2,
+          "concentration": {
+            "top_1_day_share_of_abs_net": 36.3,
+            "top_10pct_days_share_of_gross_profit": 78.9,
+            "positive_days": 2,
+            "mean_minus_median": 742.04
+          },
+          "from": "2026-12-22",
+          "to": "2026-12-31"
+        },
+        "metrics_train": {
+          "trades": 12,
+          "wins": 4,
+          "losses": 8,
+          "win_rate": 33.33,
+          "gross": -14094.94,
+          "costs": 983.34,
+          "net": -15078.27,
+          "avg_trade": -1256.52,
+          "avg_day": -5026.09,
+          "avg_day_traded": -5026.09,
+          "profit_factor": 0.22,
+          "max_dd": -17140.07,
+          "expectancy": -1256.52,
+          "max_lose_streak": 7,
+          "days": 3,
+          "days_traded": 3,
+          "green_days": 1
+        },
+        "metrics_val": {
+          "trades": 6,
+          "wins": 2,
+          "losses": 4,
+          "win_rate": 33.33,
+          "gross": -3419.98,
+          "costs": 465.69,
+          "net": -3885.66,
+          "avg_trade": -647.61,
+          "avg_day": -3885.66,
+          "avg_day_traded": -3885.66,
+          "profit_factor": 0.41,
+          "max_dd": -5363.39,
+          "expectancy": -647.61,
+          "max_lose_streak": 2,
+          "days": 1,
+          "days_traded": 1,
+          "green_days": 0
+        },
+        "metrics_test": {
+          "trades": 15,
+          "wins": 9,
+          "losses": 6,
+          "win_rate": 60.0,
+          "gross": 16725.8,
+          "costs": 1188.07,
+          "net": 15537.73,
+          "avg_trade": 1035.85,
+          "avg_day": 7768.86,
+          "avg_day_traded": 7768.86,
+          "profit_factor": 2.11,
+          "max_dd": -4754.24,
+          "expectancy": 1035.85,
+          "max_lose_streak": 2,
+          "days": 2,
+          "days_traded": 2,
+          "green_days": 1
+        },
+        "n_fills": 33,
+        "n_fill_days": 6,
+        "train_days": [
+          "2026-12-22",
+          "\u2026",
+          "2026-12-24"
+        ],
+        "val_from_to": [
+          "2026-12-29",
+          "2026-12-29"
+        ],
+        "test_from_to": [
+          "2026-12-30",
+          "2026-12-31"
+        ]
+      },
+      "regimes": {
+        "index_green": {
+          "n": 15,
+          "mean": 2243.63,
+          "median": 2462.19,
+          "net": 33654.44
+        },
+        "index_red": {
+          "n": 18,
+          "mean": -2060.04,
+          "median": -2733.36,
+          "net": -37080.64
+        }
+      },
+      "promotion": {
+        "vehicle": "cheap_otm1_10k",
+        "passed": false,
+        "failed_gates": [
+          "train_net_gt_0",
+          "val_net_gt_0",
+          "test_days_enough",
+          "train_median_day_gt_0",
+          "val_median_day_gt_0",
+          "dd_gt_minus_half_capital",
+          "top_10pct_days_lt_70pct_gross",
+          "bid_ask_measured",
+          "explicit_paper_authorization"
+        ],
+        "checks": [
+          {
+            "gate": "train_net_gt_0",
+            "pass": false,
+            "value": -15078.27
+          },
+          {
+            "gate": "val_net_gt_0",
+            "pass": false,
+            "value": -3885.66
+          },
+          {
+            "gate": "test_net_gt_0",
+            "pass": true,
+            "value": 15537.73
+          },
+          {
+            "gate": "test_days_enough",
+            "pass": false,
+            "value": 2
+          },
+          {
+            "gate": "test_pf_ge_1_05",
+            "pass": true,
+            "value": 2.11
+          },
+          {
+            "gate": "test_wr_not_suspect",
+            "pass": true,
+            "value": 60.0
+          },
+          {
+            "gate": "train_median_day_gt_0",
+            "pass": false,
+            "value": -2581.66
+          },
+          {
+            "gate": "val_median_day_gt_0",
+            "pass": false,
+            "value": -3885.66
+          },
+          {
+            "gate": "median_test_day_gt_0",
+            "pass": true,
+            "value": 7768.86
+          },
+          {
+            "gate": "dd_gt_minus_half_capital",
+            "pass": false,
+            "value": -19242.6
+          },
+          {
+            "gate": "adverse_test_net_gt_0",
+            "pass": true,
+            "value": 4781.330000000001
+          },
+          {
+            "gate": "charges_1_5x_test_net_gt_0",
+            "pass": true,
+            "value": 15044.429999999998
+          },
+          {
+            "gate": "top_10pct_days_lt_70pct_gross",
+            "pass": false,
+            "value": 100.0
+          },
+          {
+            "gate": "bid_ask_measured",
+            "pass": false,
+            "value": false
+          },
+          {
+            "gate": "explicit_paper_authorization",
+            "pass": false,
+            "value": false
+          }
+        ],
+        "paper_candidate": false,
+        "reason": "A profitable next-close backtest is not sufficient. Failed gates block promotion. Paper stays off without a separate explicit authorization."
+      },
+      "data": {
+        "actual": [
+          "listed Angel 5m OHLCV+volume on surviving contracts",
+          "index signal timestamps from frozen Phase 6B"
+        ],
+        "estimated": [
+          "Angel published F&O schedule",
+          "modelled 1-tick+0.10% slip on next_close"
+        ],
+        "assumed": [
+          "next 5-minute close is tradable at that print",
+          "lot 65",
+          "premium 30% SL / 60% TP / EOD overlay"
+        ],
+        "missing": [
+          "Option bid/ask and LTP \u2014 not in Angel 5m OHLCV.",
+          "Exchange fills \u2014 next 5-minute close is a candle print.",
+          "1-second / tick tape \u2014 not archived.",
+          "50-point option strikes \u2014 100-point grid only.",
+          "Angel contract notes for this account \u2014 published schedule only.",
+          "Historical lot other than current scrip 65."
+        ]
+      }
+    },
+    {
+      "label": "cheap_otm_walk_10k",
+      "capital_rs": 10000,
+      "otm_substituted_into_atm": false,
+      "rules_changed": false,
+      "parameters_fit_on_test": false,
+      "eligible": 604,
+      "filled_next_close": 103,
+      "skip_reasons": {
+        "UNTESTABLE_no_listed_contract": 501
+      },
+      "split": {
+        "insufficient_days_for_60_20_20": false,
+        "split": "chronological 60/20/20 on executable fill dates \u2014 not fit on test",
+        "train": {
+          "n_days": 10,
+          "mean_day_rs": -46.79,
+          "median_day_rs": -1948.85,
+          "worst_day_rs": -10567.42,
+          "best_day_rs": 9342.39,
+          "green_pct": 40.0,
+          "ge_250_pct": 40.0,
+          "days_ge_250": 4,
+          "max_dd_rs": -15989.43,
+          "dd_vs_capital_pct": -159.9,
+          "end_rs_vs_start": -467.94,
+          "concentration": {
+            "top_1_day_share_of_abs_net": 16.3,
+            "top_10pct_days_share_of_gross_profit": 32.9,
+            "positive_days": 4,
+            "mean_minus_median": 1902.06
+          },
+          "from": "2026-12-08",
+          "to": "2026-12-21"
+        },
+        "val": {
+          "n_days": 3,
+          "mean_day_rs": -443.68,
+          "median_day_rs": 3455.8,
+          "worst_day_rs": -8951.18,
+          "best_day_rs": 4164.33,
+          "green_pct": 66.7,
+          "ge_250_pct": 66.7,
+          "days_ge_250": 2,
+          "max_dd_rs": -8951.18,
+          "dd_vs_capital_pct": -89.5,
+          "end_rs_vs_start": -1331.05,
+          "concentration": {
+            "top_1_day_share_of_abs_net": 25.1,
+            "top_10pct_days_share_of_gross_profit": 54.6,
+            "positive_days": 2,
+            "mean_minus_median": -3899.48
+          },
+          "from": "2026-12-22",
+          "to": "2026-12-24"
+        },
+        "test": {
+          "n_days": 4,
+          "mean_day_rs": 2508.52,
+          "median_day_rs": 248.58,
+          "worst_day_rs": -3885.66,
+          "best_day_rs": 13422.58,
+          "green_pct": 50.0,
+          "ge_250_pct": 50.0,
+          "days_ge_250": 2,
+          "max_dd_rs": -3885.66,
+          "dd_vs_capital_pct": -38.9,
+          "end_rs_vs_start": 10034.08,
+          "concentration": {
+            "top_1_day_share_of_abs_net": 75.0,
+            "top_10pct_days_share_of_gross_profit": 96.1,
+            "positive_days": 2,
+            "mean_minus_median": 2259.94
+          },
+          "from": "2026-12-28",
+          "to": "2026-12-31"
+        },
+        "all": {
+          "n_days": 17,
+          "mean_day_rs": 484.42,
+          "median_day_rs": -44.49,
+          "worst_day_rs": -10567.42,
+          "best_day_rs": 13422.58,
+          "green_pct": 47.1,
+          "ge_250_pct": 47.1,
+          "days_ge_250": 8,
+          "max_dd_rs": -15989.43,
+          "dd_vs_capital_pct": -159.9,
+          "end_rs_vs_start": 8235.09,
+          "concentration": {
+            "top_1_day_share_of_abs_net": 14.6,
+            "top_10pct_days_share_of_gross_profit": 45.5,
+            "positive_days": 8,
+            "mean_minus_median": 528.91
+          },
+          "from": "2026-12-08",
+          "to": "2026-12-31"
+        },
+        "metrics_train": {
+          "trades": 46,
+          "wins": 22,
+          "losses": 24,
+          "win_rate": 47.83,
+          "gross": 3433.94,
+          "costs": 3901.89,
+          "net": -467.94,
+          "avg_trade": -10.17,
+          "avg_day": -46.79,
+          "avg_day_traded": -46.79,
+          "profit_factor": 0.99,
+          "max_dd": -10405.97,
+          "expectancy": -10.17,
+          "max_lose_streak": 4,
+          "days": 10,
+          "days_traded": 10,
+          "green_days": 4
+        },
+        "metrics_val": {
+          "trades": 26,
+          "wins": 17,
+          "losses": 9,
+          "win_rate": 65.38,
+          "gross": 844.66,
+          "costs": 2175.72,
+          "net": -1331.05,
+          "avg_trade": -51.19,
+          "avg_day": -443.68,
+          "avg_day_traded": -443.68,
+          "profit_factor": 0.94,
+          "max_dd": -11451.62,
+          "expectancy": -51.19,
+          "max_lose_streak": 4,
+          "days": 3,
+          "days_traded": 3,
+          "green_days": 2
+        },
+        "metrics_test": {
+          "trades": 31,
+          "wins": 19,
+          "losses": 12,
+          "win_rate": 61.29,
+          "gross": 12503.07,
+          "costs": 2469.0,
+          "net": 10034.08,
+          "avg_trade": 323.68,
+          "avg_day": 2508.52,
+          "avg_day_traded": 2508.52,
+          "profit_factor": 1.39,
+          "max_dd": -6222.51,
+          "expectancy": 323.68,
+          "max_lose_streak": 3,
+          "days": 4,
+          "days_traded": 4,
+          "green_days": 2
+        },
+        "n_fills": 103,
+        "n_fill_days": 17,
+        "train_days": [
+          "2026-12-08",
+          "\u2026",
+          "2026-12-21"
+        ],
+        "val_from_to": [
+          "2026-12-22",
+          "2026-12-24"
+        ],
+        "test_from_to": [
+          "2026-12-28",
+          "2026-12-31"
+        ]
+      },
+      "regimes": {
+        "index_green": {
+          "n": 52,
+          "mean": 1405.8,
+          "median": 1316.61,
+          "net": 73101.65
+        },
+        "index_red": {
+          "n": 51,
+          "mean": -1271.89,
+          "median": -1543.79,
+          "net": -64866.56
+        }
+      },
+      "promotion": {
+        "vehicle": "cheap_otm_walk_10k",
+        "passed": false,
+        "failed_gates": [
+          "train_net_gt_0",
+          "val_net_gt_0",
+          "test_days_enough",
+          "train_median_day_gt_0",
+          "dd_gt_minus_half_capital",
+          "adverse_test_net_gt_0",
+          "top_10pct_days_lt_70pct_gross",
+          "bid_ask_measured",
+          "explicit_paper_authorization"
+        ],
+        "checks": [
+          {
+            "gate": "train_net_gt_0",
+            "pass": false,
+            "value": -467.94
+          },
+          {
+            "gate": "val_net_gt_0",
+            "pass": false,
+            "value": -1331.05
+          },
+          {
+            "gate": "test_net_gt_0",
+            "pass": true,
+            "value": 10034.08
+          },
+          {
+            "gate": "test_days_enough",
+            "pass": false,
+            "value": 4
+          },
+          {
+            "gate": "test_pf_ge_1_05",
+            "pass": true,
+            "value": 1.39
+          },
+          {
+            "gate": "test_wr_not_suspect",
+            "pass": true,
+            "value": 61.29
+          },
+          {
+            "gate": "train_median_day_gt_0",
+            "pass": false,
+            "value": -1948.85
+          },
+          {
+            "gate": "val_median_day_gt_0",
+            "pass": true,
+            "value": 3455.8
+          },
+          {
+            "gate": "median_test_day_gt_0",
+            "pass": true,
+            "value": 248.58
+          },
+          {
+            "gate": "dd_gt_minus_half_capital",
+            "pass": false,
+            "value": -15989.43
+          },
+          {
+            "gate": "adverse_test_net_gt_0",
+            "pass": false,
+            "value": -22049.829999999998
+          },
+          {
+            "gate": "charges_1_5x_test_net_gt_0",
+            "pass": true,
+            "value": 9016.099999999999
+          },
+          {
+            "gate": "top_10pct_days_lt_70pct_gross",
+            "pass": false,
+            "value": 96.1
+          },
+          {
+            "gate": "bid_ask_measured",
+            "pass": false,
+            "value": false
+          },
+          {
+            "gate": "explicit_paper_authorization",
+            "pass": false,
+            "value": false
+          }
+        ],
+        "paper_candidate": false,
+        "reason": "A profitable next-close backtest is not sufficient. Failed gates block promotion. Paper stays off without a separate explicit authorization."
+      },
+      "data": {
+        "actual": [
+          "listed Angel 5m OHLCV+volume on surviving contracts",
+          "index signal timestamps from frozen Phase 6B"
+        ],
+        "estimated": [
+          "Angel published F&O schedule",
+          "modelled 1-tick+0.10% slip on next_close"
+        ],
+        "assumed": [
+          "next 5-minute close is tradable at that print",
+          "lot 65",
+          "premium 30% SL / 60% TP / EOD overlay"
+        ],
+        "missing": [
+          "Option bid/ask and LTP \u2014 not in Angel 5m OHLCV.",
+          "Exchange fills \u2014 next 5-minute close is a candle print.",
+          "1-second / tick tape \u2014 not archived.",
+          "50-point option strikes \u2014 100-point grid only.",
+          "Angel contract notes for this account \u2014 published schedule only.",
+          "Historical lot other than current scrip 65."
+        ]
+      }
+    },
+    {
+      "label": "atm_30000",
+      "capital_rs": 30000,
+      "otm_substituted_into_atm": false,
+      "rules_changed": false,
+      "parameters_fit_on_test": false,
+      "eligible": 604,
+      "filled_next_close": 153,
+      "skip_reasons": {
+        "UNTESTABLE_no_listed_contract": 359,
+        "capital_exceeds_30000": 92
+      },
+      "split": {
+        "insufficient_days_for_60_20_20": false,
+        "split": "chronological 60/20/20 on executable fill dates \u2014 not fit on test",
+        "train": {
+          "n_days": 19,
+          "mean_day_rs": 226.64,
+          "median_day_rs": -1840.83,
+          "worst_day_rs": -14451.37,
+          "best_day_rs": 17283.46,
+          "green_pct": 36.8,
+          "ge_250_pct": 36.8,
+          "days_ge_250": 7,
+          "max_dd_rs": -33276.83,
+          "dd_vs_capital_pct": -110.9,
+          "end_rs_vs_start": 4306.14,
+          "concentration": {
+            "top_1_day_share_of_abs_net": 16.9,
+            "top_10pct_days_share_of_gross_profit": 63.7,
+            "positive_days": 7,
+            "mean_minus_median": 2067.47
+          },
+          "from": "2026-11-09",
+          "to": "2026-12-11"
+        },
+        "val": {
+          "n_days": 6,
+          "mean_day_rs": 459.09,
+          "median_day_rs": -4496.48,
+          "worst_day_rs": -17973.85,
+          "best_day_rs": 21079.32,
+          "green_pct": 33.3,
+          "ge_250_pct": 33.3,
+          "days_ge_250": 2,
+          "max_dd_rs": -24762.84,
+          "dd_vs_capital_pct": -82.5,
+          "end_rs_vs_start": 2754.51,
+          "concentration": {
+            "top_1_day_share_of_abs_net": 28.5,
+            "top_10pct_days_share_of_gross_profit": 55.0,
+            "positive_days": 2,
+            "mean_minus_median": 4955.57
+          },
+          "from": "2026-12-14",
+          "to": "2026-12-21"
+        },
+        "test": {
+          "n_days": 7,
+          "mean_day_rs": 2145.28,
+          "median_day_rs": 698.68,
+          "worst_day_rs": -6920.46,
+          "best_day_rs": 18307.53,
+          "green_pct": 57.1,
+          "ge_250_pct": 57.1,
+          "days_ge_250": 4,
+          "max_dd_rs": -10015.6,
+          "dd_vs_capital_pct": -33.4,
+          "end_rs_vs_start": 15016.98,
+          "concentration": {
+            "top_1_day_share_of_abs_net": 39.5,
+            "top_10pct_days_share_of_gross_profit": 59.7,
+            "positive_days": 4,
+            "mean_minus_median": 1446.6
+          },
+          "from": "2026-12-22",
+          "to": "2026-12-31"
+        },
+        "all": {
+          "n_days": 32,
+          "mean_day_rs": 689.93,
+          "median_day_rs": -2022.39,
+          "worst_day_rs": -17973.85,
+          "best_day_rs": 21079.32,
+          "green_pct": 40.6,
+          "ge_250_pct": 40.6,
+          "days_ge_250": 13,
+          "max_dd_rs": -33276.83,
+          "dd_vs_capital_pct": -110.9,
+          "end_rs_vs_start": 22077.63,
+          "concentration": {
+            "top_1_day_share_of_abs_net": 9.5,
+            "top_10pct_days_share_of_gross_profit": 46.4,
+            "positive_days": 13,
+            "mean_minus_median": 2712.32
+          },
+          "from": "2026-11-09",
+          "to": "2026-12-31"
+        },
+        "metrics_train": {
+          "trades": 54,
+          "wins": 25,
+          "losses": 29,
+          "win_rate": 46.3,
+          "gross": 11846.25,
+          "costs": 7540.11,
+          "net": 4306.14,
+          "avg_trade": 79.74,
+          "avg_day": 226.64,
+          "avg_day_traded": 226.64,
+          "profit_factor": 1.07,
+          "max_dd": -25119.0,
+          "expectancy": 79.74,
+          "max_lose_streak": 5,
+          "days": 19,
+          "days_traded": 19,
+          "green_days": 7
+        },
+        "metrics_val": {
+          "trades": 42,
+          "wins": 19,
+          "losses": 23,
+          "win_rate": 45.24,
+          "gross": 7889.69,
+          "costs": 5135.18,
+          "net": 2754.51,
+          "avg_trade": 65.58,
+          "avg_day": 459.09,
+          "avg_day_traded": 459.09,
+          "profit_factor": 1.05,
+          "max_dd": -17734.92,
+          "expectancy": 65.58,
+          "max_lose_streak": 5,
+          "days": 6,
+          "days_traded": 6,
+          "green_days": 2
+        },
+        "metrics_test": {
+          "trades": 57,
+          "wins": 35,
+          "losses": 22,
+          "win_rate": 61.4,
+          "gross": 20635.51,
+          "costs": 5618.58,
+          "net": 15016.98,
+          "avg_trade": 263.46,
+          "avg_day": 2145.28,
+          "avg_day_traded": 2145.28,
+          "profit_factor": 1.24,
+          "max_dd": -16273.37,
+          "expectancy": 263.46,
+          "max_lose_streak": 4,
+          "days": 7,
+          "days_traded": 7,
+          "green_days": 4
+        },
+        "n_fills": 153,
+        "n_fill_days": 32,
+        "train_days": [
+          "2026-11-09",
+          "\u2026",
+          "2026-12-11"
+        ],
+        "val_from_to": [
+          "2026-12-14",
+          "2026-12-21"
+        ],
+        "test_from_to": [
+          "2026-12-22",
+          "2026-12-31"
+        ]
+      },
+      "regimes": {
+        "index_green": {
+          "n": 68,
+          "mean": 2365.97,
+          "median": 1880.0,
+          "net": 160885.9
+        },
+        "index_red": {
+          "n": 85,
+          "mean": -1633.04,
+          "median": -1350.4,
+          "net": -138808.27
+        }
+      },
+      "promotion": {
+        "vehicle": "atm_30000",
+        "passed": false,
+        "failed_gates": [
+          "test_days_enough",
+          "train_median_day_gt_0",
+          "val_median_day_gt_0",
+          "dd_gt_minus_half_capital",
+          "adverse_test_net_gt_0",
+          "bid_ask_measured",
+          "explicit_paper_authorization"
+        ],
+        "checks": [
+          {
+            "gate": "train_net_gt_0",
+            "pass": true,
+            "value": 4306.14
+          },
+          {
+            "gate": "val_net_gt_0",
+            "pass": true,
+            "value": 2754.51
+          },
+          {
+            "gate": "test_net_gt_0",
+            "pass": true,
+            "value": 15016.98
+          },
+          {
+            "gate": "test_days_enough",
+            "pass": false,
+            "value": 7
+          },
+          {
+            "gate": "test_pf_ge_1_05",
+            "pass": true,
+            "value": 1.24
+          },
+          {
+            "gate": "test_wr_not_suspect",
+            "pass": true,
+            "value": 61.4
+          },
+          {
+            "gate": "train_median_day_gt_0",
+            "pass": false,
+            "value": -1840.83
+          },
+          {
+            "gate": "val_median_day_gt_0",
+            "pass": false,
+            "value": -4496.48
+          },
+          {
+            "gate": "median_test_day_gt_0",
+            "pass": true,
+            "value": 698.68
+          },
+          {
+            "gate": "dd_gt_minus_half_capital",
+            "pass": false,
+            "value": -33276.83
+          },
+          {
+            "gate": "adverse_test_net_gt_0",
+            "pass": false,
+            "value": -33812.4
+          },
+          {
+            "gate": "charges_1_5x_test_net_gt_0",
+            "pass": true,
+            "value": 12766.489999999998
+          },
+          {
+            "gate": "top_10pct_days_lt_70pct_gross",
+            "pass": true,
+            "value": 59.7
+          },
+          {
+            "gate": "bid_ask_measured",
+            "pass": false,
+            "value": false
+          },
+          {
+            "gate": "explicit_paper_authorization",
+            "pass": false,
+            "value": false
+          }
+        ],
+        "paper_candidate": false,
+        "reason": "A profitable next-close backtest is not sufficient. Failed gates block promotion. Paper stays off without a separate explicit authorization."
+      },
+      "data": {
+        "actual": [
+          "listed Angel 5m OHLCV+volume on surviving contracts",
+          "index signal timestamps from frozen Phase 6B"
+        ],
+        "estimated": [
+          "Angel published F&O schedule",
+          "modelled 1-tick+0.10% slip on next_close"
+        ],
+        "assumed": [
+          "next 5-minute close is tradable at that print",
+          "lot 65",
+          "premium 30% SL / 60% TP / EOD overlay"
+        ],
+        "missing": [
+          "Option bid/ask and LTP \u2014 not in Angel 5m OHLCV.",
+          "Exchange fills \u2014 next 5-minute close is a candle print.",
+          "1-second / tick tape \u2014 not archived.",
+          "50-point option strikes \u2014 100-point grid only.",
+          "Angel contract notes for this account \u2014 published schedule only.",
+          "Historical lot other than current scrip 65."
+        ]
+      }
+    },
+    {
+      "label": "atm_40000",
+      "capital_rs": 40000,
+      "otm_substituted_into_atm": false,
+      "rules_changed": false,
+      "parameters_fit_on_test": false,
+      "eligible": 604,
+      "filled_next_close": 194,
+      "skip_reasons": {
+        "UNTESTABLE_no_listed_contract": 359,
+        "capital_exceeds_40000": 51
+      },
+      "split": {
+        "insufficient_days_for_60_20_20": false,
+        "split": "chronological 60/20/20 on executable fill dates \u2014 not fit on test",
+        "train": {
+          "n_days": 21,
+          "mean_day_rs": -21.32,
+          "median_day_rs": -1159.45,
+          "worst_day_rs": -18061.01,
+          "best_day_rs": 18931.33,
+          "green_pct": 42.9,
+          "ge_250_pct": 42.9,
+          "days_ge_250": 9,
+          "max_dd_rs": -28156.56,
+          "dd_vs_capital_pct": -70.4,
+          "end_rs_vs_start": -447.75,
+          "concentration": {
+            "top_1_day_share_of_abs_net": 11.0,
+            "top_10pct_days_share_of_gross_profit": 42.2,
+            "positive_days": 9,
+            "mean_minus_median": 1138.13
+          },
+          "from": "2026-11-08",
+          "to": "2026-12-10"
+        },
+        "val": {
+          "n_days": 7,
+          "mean_day_rs": 2761.9,
+          "median_day_rs": -2203.96,
+          "worst_day_rs": -17973.85,
+          "best_day_rs": 21079.32,
+          "green_pct": 42.9,
+          "ge_250_pct": 42.9,
+          "days_ge_250": 3,
+          "max_dd_rs": -24762.84,
+          "dd_vs_capital_pct": -61.9,
+          "end_rs_vs_start": 19333.27,
+          "concentration": {
+            "top_1_day_share_of_abs_net": 23.3,
+            "top_10pct_days_share_of_gross_profit": 38.4,
+            "positive_days": 3,
+            "mean_minus_median": 4965.86
+          },
+          "from": "2026-12-11",
+          "to": "2026-12-21"
+        },
+        "test": {
+          "n_days": 7,
+          "mean_day_rs": 2145.28,
+          "median_day_rs": 698.68,
+          "worst_day_rs": -6920.46,
+          "best_day_rs": 18307.53,
+          "green_pct": 57.1,
+          "ge_250_pct": 57.1,
+          "days_ge_250": 4,
+          "max_dd_rs": -10015.6,
+          "dd_vs_capital_pct": -25.0,
+          "end_rs_vs_start": 15016.98,
+          "concentration": {
+            "top_1_day_share_of_abs_net": 39.5,
+            "top_10pct_days_share_of_gross_profit": 59.7,
+            "positive_days": 4,
+            "mean_minus_median": 1446.6
+          },
+          "from": "2026-12-22",
+          "to": "2026-12-31"
+        },
+        "all": {
+          "n_days": 35,
+          "mean_day_rs": 968.64,
+          "median_day_rs": -1159.45,
+          "worst_day_rs": -18061.01,
+          "best_day_rs": 21079.32,
+          "green_pct": 45.7,
+          "ge_250_pct": 45.7,
+          "days_ge_250": 16,
+          "max_dd_rs": -28156.56,
+          "dd_vs_capital_pct": -70.4,
+          "end_rs_vs_start": 33902.5,
+          "concentration": {
+            "top_1_day_share_of_abs_net": 6.8,
+            "top_10pct_days_share_of_gross_profit": 44.1,
+            "positive_days": 16,
+            "mean_minus_median": 2128.09
+          },
+          "from": "2026-11-08",
+          "to": "2026-12-31"
+        },
+        "metrics_train": {
+          "trades": 87,
+          "wins": 41,
+          "losses": 46,
+          "win_rate": 47.13,
+          "gross": 12573.6,
+          "costs": 13021.35,
+          "net": -447.75,
+          "avg_trade": -5.15,
+          "avg_day": -21.32,
+          "avg_day_traded": -21.32,
+          "profit_factor": 1.0,
+          "max_dd": -35244.96,
+          "expectancy": -5.15,
+          "max_lose_streak": 8,
+          "days": 21,
+          "days_traded": 21,
+          "green_days": 9
+        },
+        "metrics_val": {
+          "trades": 50,
+          "wins": 25,
+          "losses": 25,
+          "win_rate": 50.0,
+          "gross": 25649.64,
+          "costs": 6316.37,
+          "net": 19333.27,
+          "avg_trade": 386.67,
+          "avg_day": 2761.9,
+          "avg_day_traded": 2761.9,
+          "profit_factor": 1.3,
+          "max_dd": -15725.74,
+          "expectancy": 386.67,
+          "max_lose_streak": 4,
+          "days": 7,
+          "days_traded": 7,
+          "green_days": 3
+        },
+        "metrics_test": {
+          "trades": 57,
+          "wins": 35,
+          "losses": 22,
+          "win_rate": 61.4,
+          "gross": 20635.51,
+          "costs": 5618.58,
+          "net": 15016.98,
+          "avg_trade": 263.46,
+          "avg_day": 2145.28,
+          "avg_day_traded": 2145.28,
+          "profit_factor": 1.24,
+          "max_dd": -16273.37,
+          "expectancy": 263.46,
+          "max_lose_streak": 4,
+          "days": 7,
+          "days_traded": 7,
+          "green_days": 4
+        },
+        "n_fills": 194,
+        "n_fill_days": 35,
+        "train_days": [
+          "2026-11-08",
+          "\u2026",
+          "2026-12-10"
+        ],
+        "val_from_to": [
+          "2026-12-11",
+          "2026-12-21"
+        ],
+        "test_from_to": [
+          "2026-12-22",
+          "2026-12-31"
+        ]
+      },
+      "regimes": {
+        "index_green": {
+          "n": 87,
+          "mean": 2344.15,
+          "median": 2009.18,
+          "net": 203941.42
+        },
+        "index_red": {
+          "n": 107,
+          "mean": -1589.15,
+          "median": -1350.4,
+          "net": -170038.92
+        }
+      },
+      "promotion": {
+        "vehicle": "atm_40000",
+        "passed": false,
+        "failed_gates": [
+          "train_net_gt_0",
+          "test_days_enough",
+          "train_median_day_gt_0",
+          "val_median_day_gt_0",
+          "dd_gt_minus_half_capital",
+          "adverse_test_net_gt_0",
+          "bid_ask_measured",
+          "explicit_paper_authorization"
+        ],
+        "checks": [
+          {
+            "gate": "train_net_gt_0",
+            "pass": false,
+            "value": -447.75
+          },
+          {
+            "gate": "val_net_gt_0",
+            "pass": true,
+            "value": 19333.27
+          },
+          {
+            "gate": "test_net_gt_0",
+            "pass": true,
+            "value": 15016.98
+          },
+          {
+            "gate": "test_days_enough",
+            "pass": false,
+            "value": 7
+          },
+          {
+            "gate": "test_pf_ge_1_05",
+            "pass": true,
+            "value": 1.24
+          },
+          {
+            "gate": "test_wr_not_suspect",
+            "pass": true,
+            "value": 61.4
+          },
+          {
+            "gate": "train_median_day_gt_0",
+            "pass": false,
+            "value": -1159.45
+          },
+          {
+            "gate": "val_median_day_gt_0",
+            "pass": false,
+            "value": -2203.96
+          },
+          {
+            "gate": "median_test_day_gt_0",
+            "pass": true,
+            "value": 698.68
+          },
+          {
+            "gate": "dd_gt_minus_half_capital",
+            "pass": false,
+            "value": -28156.56
+          },
+          {
+            "gate": "adverse_test_net_gt_0",
+            "pass": false,
+            "value": -33812.4
+          },
+          {
+            "gate": "charges_1_5x_test_net_gt_0",
+            "pass": true,
+            "value": 12766.489999999998
+          },
+          {
+            "gate": "top_10pct_days_lt_70pct_gross",
+            "pass": true,
+            "value": 59.7
+          },
+          {
+            "gate": "bid_ask_measured",
+            "pass": false,
+            "value": false
+          },
+          {
+            "gate": "explicit_paper_authorization",
+            "pass": false,
+            "value": false
+          }
+        ],
+        "paper_candidate": false,
+        "reason": "A profitable next-close backtest is not sufficient. Failed gates block promotion. Paper stays off without a separate explicit authorization."
+      },
+      "data": {
+        "actual": [
+          "listed Angel 5m OHLCV+volume on surviving contracts",
+          "index signal timestamps from frozen Phase 6B"
+        ],
+        "estimated": [
+          "Angel published F&O schedule",
+          "modelled 1-tick+0.10% slip on next_close"
+        ],
+        "assumed": [
+          "next 5-minute close is tradable at that print",
+          "lot 65",
+          "premium 30% SL / 60% TP / EOD overlay"
+        ],
+        "missing": [
+          "Option bid/ask and LTP \u2014 not in Angel 5m OHLCV.",
+          "Exchange fills \u2014 next 5-minute close is a candle print.",
+          "1-second / tick tape \u2014 not archived.",
+          "50-point option strikes \u2014 100-point grid only.",
+          "Angel contract notes for this account \u2014 published schedule only.",
+          "Historical lot other than current scrip 65."
+        ]
+      }
+    },
+    {
+      "label": "cash_gap_up_10k",
+      "capital_rs": 10000,
+      "otm_substituted_into_atm": false,
+      "rules_changed": false,
+      "parameters_fit_on_test": false,
+      "eligible": 703,
+      "filled_next_close": 703,
+      "skip_reasons": {},
+      "split": {
+        "insufficient_days_for_60_20_20": false,
+        "split": "chronological 60/20/20 on executable fill dates \u2014 not fit on test",
+        "train": {
+          "n_days": 421,
+          "mean_day_rs": 13.63,
+          "median_day_rs": -3.64,
+          "worst_day_rs": -194.94,
+          "best_day_rs": 793.48,
+          "green_pct": 48.7,
+          "ge_250_pct": 10.0,
+          "days_ge_250": 42,
+          "max_dd_rs": -4443.69,
+          "dd_vs_capital_pct": -44.4,
+          "end_rs_vs_start": 5739.03,
+          "concentration": {
+            "top_1_day_share_of_abs_net": 1.3,
+            "top_10pct_days_share_of_gross_profit": 45.8,
+            "positive_days": 205,
+            "mean_minus_median": 17.27
+          },
+          "from": "2024-01-03",
+          "to": "2025-10-15"
+        },
+        "val": {
+          "n_days": 141,
+          "mean_day_rs": 25.4,
+          "median_day_rs": 3.95,
+          "worst_day_rs": -265.89,
+          "best_day_rs": 1168.62,
+          "green_pct": 51.1,
+          "ge_250_pct": 17.0,
+          "days_ge_250": 24,
+          "max_dd_rs": -2708.67,
+          "dd_vs_capital_pct": -27.1,
+          "end_rs_vs_start": 3581.85,
+          "concentration": {
+            "top_1_day_share_of_abs_net": 4.1,
+            "top_10pct_days_share_of_gross_profit": 49.8,
+            "positive_days": 72,
+            "mean_minus_median": 21.45
+          },
+          "from": "2025-10-16",
+          "to": "2026-05-26"
+        },
+        "test": {
+          "n_days": 141,
+          "mean_day_rs": 72.98,
+          "median_day_rs": 45.88,
+          "worst_day_rs": -354.2,
+          "best_day_rs": 1304.97,
+          "green_pct": 53.2,
+          "ge_250_pct": 33.3,
+          "days_ge_250": 47,
+          "max_dd_rs": -2058.57,
+          "dd_vs_capital_pct": -20.6,
+          "end_rs_vs_start": 10289.72,
+          "concentration": {
+            "top_1_day_share_of_abs_net": 3.1,
+            "top_10pct_days_share_of_gross_profit": 39.9,
+            "positive_days": 75,
+            "mean_minus_median": 27.1
+          },
+          "from": "2026-05-27",
+          "to": "2026-12-31"
+        },
+        "all": {
+          "n_days": 703,
+          "mean_day_rs": 27.9,
+          "median_day_rs": 3.02,
+          "worst_day_rs": -354.2,
+          "best_day_rs": 1304.97,
+          "green_pct": 50.1,
+          "ge_250_pct": 16.1,
+          "days_ge_250": 113,
+          "max_dd_rs": -4443.69,
+          "dd_vs_capital_pct": -44.4,
+          "end_rs_vs_start": 19610.6,
+          "concentration": {
+            "top_1_day_share_of_abs_net": 1.0,
+            "top_10pct_days_share_of_gross_profit": 48.8,
+            "positive_days": 352,
+            "mean_minus_median": 24.88
+          },
+          "from": "2024-01-03",
+          "to": "2026-12-31"
+        },
+        "metrics_train": {
+          "trades": 421,
+          "wins": 205,
+          "losses": 216,
+          "win_rate": 48.69,
+          "gross": 19711.23,
+          "costs": 13972.2,
+          "net": 5739.03,
+          "avg_trade": 13.63,
+          "avg_day": 13.63,
+          "avg_day_traded": 13.63,
+          "profit_factor": 1.2,
+          "max_dd": -4443.69,
+          "expectancy": 13.63,
+          "max_lose_streak": 7,
+          "days": 421,
+          "days_traded": 421,
+          "green_days": 205
+        },
+        "metrics_val": {
+          "trades": 141,
+          "wins": 72,
+          "losses": 69,
+          "win_rate": 51.06,
+          "gross": 10175.04,
+          "costs": 6593.19,
+          "net": 3581.85,
+          "avg_trade": 25.4,
+          "avg_day": 25.4,
+          "avg_day_traded": 25.4,
+          "profit_factor": 1.28,
+          "max_dd": -2708.67,
+          "expectancy": 25.4,
+          "max_lose_streak": 7,
+          "days": 141,
+          "days_traded": 141,
+          "green_days": 72
+        },
+        "metrics_test": {
+          "trades": 141,
+          "wins": 75,
+          "losses": 66,
+          "win_rate": 53.19,
+          "gross": 18094.91,
+          "costs": 7805.18,
+          "net": 10289.72,
+          "avg_trade": 72.98,
+          "avg_day": 72.98,
+          "avg_day_traded": 72.98,
+          "profit_factor": 1.64,
+          "max_dd": -2058.57,
+          "expectancy": 72.98,
+          "max_lose_streak": 5,
+          "days": 141,
+          "days_traded": 141,
+          "green_days": 75
+        },
+        "n_fills": 703,
+        "n_fill_days": 703,
+        "train_days": [
+          "2024-01-03",
+          "\u2026",
+          "2025-10-15"
+        ],
+        "val_from_to": [
+          "2025-10-16",
+          "2026-05-26"
+        ],
+        "test_from_to": [
+          "2026-05-27",
+          "2026-12-31"
+        ]
+      },
+      "regimes": {
+        "by_year": {
+          "2024": {
+            "n": 236,
+            "mean": 9.73,
+            "median": -12.36,
+            "net": 2296.75
+          },
+          "2025": {
+            "n": 234,
+            "mean": 18.76,
+            "median": 4.63,
+            "net": 4388.74
+          },
+          "2026": {
+            "n": 233,
+            "mean": 55.47,
+            "median": 27.51,
+            "net": 12925.11
+          }
+        },
+        "by_gap_size": {
+          "gap_0.3_0.6": {
+            "n": 101,
+            "mean": -11.2,
+            "median": -16.75,
+            "net": -1131.2
+          },
+          "gap_0.6_1.0": {
+            "n": 188,
+            "mean": 24.15,
+            "median": 10.96,
+            "net": 4540.16
+          },
+          "gap_ge_1.0": {
+            "n": 414,
+            "mean": 39.13,
+            "median": 3.05,
+            "net": 16201.64
+          }
+        }
+      },
+      "promotion": {
+        "vehicle": "cash_gap_up_10k",
+        "passed": false,
+        "failed_gates": [
+          "train_median_day_gt_0",
+          "bid_ask_measured",
+          "explicit_paper_authorization",
+          "intraday_stop_path_observed"
+        ],
+        "checks": [
+          {
+            "gate": "train_net_gt_0",
+            "pass": true,
+            "value": 5739.03
+          },
+          {
+            "gate": "val_net_gt_0",
+            "pass": true,
+            "value": 3581.85
+          },
+          {
+            "gate": "test_net_gt_0",
+            "pass": true,
+            "value": 10289.72
+          },
+          {
+            "gate": "test_days_enough",
+            "pass": true,
+            "value": 141
+          },
+          {
+            "gate": "test_pf_ge_1_05",
+            "pass": true,
+            "value": 1.64
+          },
+          {
+            "gate": "test_wr_not_suspect",
+            "pass": true,
+            "value": 53.19
+          },
+          {
+            "gate": "train_median_day_gt_0",
+            "pass": false,
+            "value": -3.64
+          },
+          {
+            "gate": "val_median_day_gt_0",
+            "pass": true,
+            "value": 3.95
+          },
+          {
+            "gate": "median_test_day_gt_0",
+            "pass": true,
+            "value": 45.88
+          },
+          {
+            "gate": "dd_gt_minus_half_capital",
+            "pass": true,
+            "value": -4443.69
+          },
+          {
+            "gate": "adverse_test_net_gt_0",
+            "pass": true,
+            "value": 3272.38
+          },
+          {
+            "gate": "charges_1_5x_test_net_gt_0",
+            "pass": true,
+            "value": 2229.9
+          },
+          {
+            "gate": "top_10pct_days_lt_70pct_gross",
+            "pass": true,
+            "value": 39.9
+          },
+          {
+            "gate": "bid_ask_measured",
+            "pass": false,
+            "value": false
+          },
+          {
+            "gate": "explicit_paper_authorization",
+            "pass": false,
+            "value": false
+          },
+          {
+            "gate": "intraday_stop_path_observed",
+            "pass": false,
+            "value": false
+          }
+        ],
+        "paper_candidate": false,
+        "reason": "A profitable next-close backtest is not sufficient. Failed gates block promotion. Paper stays off without a separate explicit authorization."
+      },
+      "data": {
+        "actual": [
+          "cached Angel NSE 1d OHLCV, 28 names, 2024-01-02 to 2026-12-31"
+        ],
+        "estimated": [
+          "Angel published equity-intraday schedule"
+        ],
+        "assumed": [
+          "short at the daily open",
+          "1% stop using that day's high (intraday path unobserved)",
+          "one name per day"
+        ],
+        "missing": [
+          "intraday path for the stop",
+          "bid/ask",
+          "1-second tape",
+          "contract notes",
+          "names beyond the 28-name cache"
+        ]
+      }
+    }
+  ],
+  "paper_trading_candidates": [],
+  "final_status": "PAPER-TRADING CANDIDATES: NONE.",
+  "live_status": "LIVE TRADING: DISABLED."
+}

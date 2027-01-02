@@ -1,0 +1,6813 @@
+{
+  "cycle": "nifty-50-intraday-1",
+  "ran_at": "2027-01-01T17:44:01Z",
+  "seconds": 2.2,
+  "generated": 178,
+  "tested": 178,
+  "failed": 171,
+  "promising": 7,
+  "historically_validated": 0,
+  "paper_trading": 0,
+  "live_validated": 0,
+  "target_avg_day_rs": 250,
+  "capital_rs": 10000,
+  "vehicle": "1-lot modelled Nifty ATM option (delta 0.50). Nifty futures 1 lot is not executable at \u20b910,000 (margin). Index volume is 0 so volume rules use range expansion.",
+  "limitations": [
+    "Option P&L is modelled from index points, not listed option prints.",
+    "Angel 1m history starts mid-session 2026-12-02 (8000-bar cap).",
+    "2027-01-01 holiday bars dropped.",
+    "Same-bar stop and target fills the stop (conservative).",
+    "Never live-validated. Never a guaranteed live profit."
+  ],
+  "unexplored": [
+    "Listed option chain premiums / Greeks",
+    "Nifty futures with real SPAN margin",
+    "Bayesian / walk-forward parameter search on PROMISING cells",
+    "Expiry-day vs non-expiry split on a longer 1m archive"
+  ],
+  "family_counts": {
+    "trend": 36,
+    "candle": 26,
+    "smc": 20,
+    "combo": 26,
+    "breakout": 54,
+    "reversal": 16
+  },
+  "leaderboard": [
+    {
+      "rank": 1,
+      "name": "EMA 9/21 crossover / 15m / atr1.2 / eod",
+      "family": "trend",
+      "tf": "15m",
+      "win_rate": 42.86,
+      "profit_factor": 1.8,
+      "avg_day": 689.62,
+      "max_dd": -6424.5,
+      "trades": 21,
+      "status": "PROMISING",
+      "all_avg_day": 169.07,
+      "all_net": 23162.13,
+      "costs": 5397.96
+    },
+    {
+      "rank": 2,
+      "name": "Marubozu / 5m / or_opp / rr3",
+      "family": "candle",
+      "tf": "5m",
+      "win_rate": 38.46,
+      "profit_factor": 1.54,
+      "avg_day": 414.95,
+      "max_dd": -6437.6,
+      "trades": 13,
+      "status": "PROMISING",
+      "all_avg_day": 647.26,
+      "all_net": 43366.62,
+      "costs": 4135.5
+    },
+    {
+      "rank": 3,
+      "name": "Fair value gap / 5m / or_opp / rr3",
+      "family": "smc",
+      "tf": "5m",
+      "win_rate": 41.67,
+      "profit_factor": 1.29,
+      "avg_day": 209.65,
+      "max_dd": -4528.83,
+      "trades": 12,
+      "status": "PROMISING",
+      "all_avg_day": 324.95,
+      "all_net": 21771.87,
+      "costs": 3933.4
+    },
+    {
+      "rank": 4,
+      "name": "ATR + price action / 15m / atr1.2 / eod",
+      "family": "combo",
+      "tf": "15m",
+      "win_rate": 37.5,
+      "profit_factor": 1.38,
+      "avg_day": 268.46,
+      "max_dd": -7459.51,
+      "trades": 16,
+      "status": "PROMISING",
+      "all_avg_day": 228.76,
+      "all_net": 31339.59,
+      "costs": 5313.45
+    },
+    {
+      "rank": 5,
+      "name": "Multi-candle resistance/support break / 30m / candle / eod",
+      "family": "breakout",
+      "tf": "30m",
+      "win_rate": 41.18,
+      "profit_factor": 1.34,
+      "avg_day": 187.52,
+      "max_dd": -10808.84,
+      "trades": 17,
+      "status": "PROMISING",
+      "all_avg_day": 354.91,
+      "all_net": 48622.25,
+      "costs": 6928.15
+    },
+    {
+      "rank": 6,
+      "name": "Three black crows / 5m / atr2 / rr3",
+      "family": "candle",
+      "tf": "5m",
+      "win_rate": 30.0,
+      "profit_factor": 1.07,
+      "avg_day": 97.93,
+      "max_dd": -5855.87,
+      "trades": 20,
+      "status": "PROMISING",
+      "all_avg_day": 337.11,
+      "all_net": 22586.16,
+      "costs": 5926.35
+    },
+    {
+      "rank": 7,
+      "name": "First 15-minute break / 15m / or_opp / rr2",
+      "family": "breakout",
+      "tf": "15m",
+      "win_rate": 42.86,
+      "profit_factor": 1.1,
+      "avg_day": 153.43,
+      "max_dd": -13071.65,
+      "trades": 28,
+      "status": "PROMISING",
+      "all_avg_day": 201.39,
+      "all_net": 27590.35,
+      "costs": 10195.8
+    },
+    {
+      "rank": 8,
+      "name": "Inside bar breakout / 5m / atr2 / rr3",
+      "family": "breakout",
+      "tf": "5m",
+      "win_rate": 47.06,
+      "profit_factor": 1.96,
+      "avg_day": 898.63,
+      "max_dd": -4923.82,
+      "trades": 17,
+      "status": "FAILED",
+      "all_avg_day": 10.03,
+      "all_net": 671.87,
+      "costs": 5732.07
+    },
+    {
+      "rank": 9,
+      "name": "EMA 20/50 crossover / 15m / atr1.5 / rr1.25",
+      "family": "trend",
+      "tf": "15m",
+      "win_rate": 76.92,
+      "profit_factor": 3.5,
+      "avg_day": 728.8,
+      "max_dd": -4663.12,
+      "trades": 13,
+      "status": "FAILED",
+      "all_avg_day": 149.47,
+      "all_net": 20477.12,
+      "costs": 4071.58
+    },
+    {
+      "rank": 10,
+      "name": "Multi-candle resistance/support break / 10m / swing / rr3",
+      "family": "breakout",
+      "tf": "10m",
+      "win_rate": 43.75,
+      "profit_factor": 1.52,
+      "avg_day": 680.64,
+      "max_dd": -6642.84,
+      "trades": 16,
+      "status": "FAILED",
+      "all_avg_day": 220.32,
+      "all_net": 14761.54,
+      "costs": 5691.14
+    }
+  ],
+  "best": {
+    "id": "trend|ema9_21|ema21|atr1.2|eod|15m|both",
+    "name": "EMA 9/21 crossover / 15m / atr1.2 / eod",
+    "family": "trend",
+    "tf": "15m",
+    "entry": "ema9_21",
+    "confirm": "ema21",
+    "stop": "atr1.2",
+    "target": "eod",
+    "side": "both",
+    "sample": {
+      "from": "2026-06-16",
+      "to": "2026-12-31",
+      "sessions": 137
+    },
+    "train": {
+      "trades": 37,
+      "wins": 19,
+      "losses": 18,
+      "win_rate": 51.35,
+      "gross": 5645.26,
+      "costs": 2848.65,
+      "net": 2796.61,
+      "avg_trade": 75.58,
+      "avg_day": 34.1,
+      "profit_factor": 1.11,
+      "max_dd": -14238.78,
+      "expectancy": 75.58,
+      "max_lose_streak": 4,
+      "days": 82,
+      "days_traded": 37,
+      "green_days": 19
+    },
+    "val": {
+      "trades": 11,
+      "wins": 3,
+      "losses": 8,
+      "win_rate": 27.27,
+      "gross": 1907.07,
+      "costs": 851.01,
+      "net": 1056.05,
+      "avg_trade": 96.0,
+      "avg_day": 39.11,
+      "profit_factor": 1.06,
+      "max_dd": -16070.32,
+      "expectancy": 96.0,
+      "max_lose_streak": 7,
+      "days": 27,
+      "days_traded": 11,
+      "green_days": 3
+    },
+    "oos": {
+      "trades": 21,
+      "wins": 9,
+      "losses": 12,
+      "win_rate": 42.86,
+      "gross": 21007.77,
+      "costs": 1698.3,
+      "net": 19309.47,
+      "avg_trade": 919.5,
+      "avg_day": 689.62,
+      "profit_factor": 1.8,
+      "max_dd": -6424.5,
+      "expectancy": 919.5,
+      "max_lose_streak": 4,
+      "days": 28,
+      "days_traded": 21,
+      "green_days": 9
+    },
+    "all": {
+      "trades": 69,
+      "wins": 31,
+      "losses": 38,
+      "win_rate": 44.93,
+      "gross": 28560.1,
+      "costs": 5397.96,
+      "net": 23162.13,
+      "avg_trade": 335.68,
+      "avg_day": 169.07,
+      "profit_factor": 1.34,
+      "max_dd": -16070.32,
+      "expectancy": 335.68,
+      "max_lose_streak": 7,
+      "days": 137,
+      "days_traded": 69,
+      "green_days": 31
+    },
+    "status": "PROMISING",
+    "score": 11126.45,
+    "executable_at_10k": true,
+    "vehicle": "modelled 1-lot Nifty ATM option, delta 0.50, lot 65",
+    "not_live_validated": true
+  },
+  "rejected_sample": [
+    {
+      "name": "Inside bar breakout / 5m / atr2 / rr3",
+      "family": "breakout",
+      "tf": "5m",
+      "oos_avg_day": 898.63,
+      "oos_net": 12580.83,
+      "status": "FAILED"
+    },
+    {
+      "name": "EMA 20/50 crossover / 15m / atr1.5 / rr1.25",
+      "family": "trend",
+      "tf": "15m",
+      "oos_avg_day": 728.8,
+      "oos_net": 20406.27,
+      "status": "FAILED"
+    },
+    {
+      "name": "Multi-candle resistance/support break / 10m / swing / rr3",
+      "family": "breakout",
+      "tf": "10m",
+      "oos_avg_day": 680.64,
+      "oos_net": 9528.94,
+      "status": "FAILED"
+    },
+    {
+      "name": "Shooting star / 15m / atr2 / rr2",
+      "family": "candle",
+      "tf": "15m",
+      "oos_avg_day": 522.44,
+      "oos_net": 14628.34,
+      "status": "FAILED"
+    },
+    {
+      "name": "Hanging man / 5m / swing / rr1",
+      "family": "candle",
+      "tf": "5m",
+      "oos_avg_day": 392.73,
+      "oos_net": 5498.26,
+      "status": "FAILED"
+    },
+    {
+      "name": "Three black crows / 15m / swing / eod",
+      "family": "candle",
+      "tf": "15m",
+      "oos_avg_day": 503.92,
+      "oos_net": 14109.68,
+      "status": "FAILED"
+    },
+    {
+      "name": "Supertrend flip / 15m / swing / eod",
+      "family": "trend",
+      "tf": "15m",
+      "oos_avg_day": 531.76,
+      "oos_net": 14889.26,
+      "status": "FAILED"
+    },
+    {
+      "name": "MACD histogram flip / 15m / swing / eod",
+      "family": "trend",
+      "tf": "15m",
+      "oos_avg_day": 533.31,
+      "oos_net": 14932.78,
+      "status": "FAILED"
+    },
+    {
+      "name": "Evening star / 15m / atr1.2 / eod",
+      "family": "candle",
+      "tf": "15m",
+      "oos_avg_day": 378.17,
+      "oos_net": 10588.81,
+      "status": "FAILED"
+    },
+    {
+      "name": "Inverted hammer / 15m / swing / eod",
+      "family": "candle",
+      "tf": "15m",
+      "oos_avg_day": 330.35,
+      "oos_net": 9249.76,
+      "status": "FAILED"
+    },
+    {
+      "name": "Pin bar / 15m / or_opp / rr2",
+      "family": "candle",
+      "tf": "15m",
+      "oos_avg_day": 444.0,
+      "oos_net": 12432.09,
+      "status": "FAILED"
+    },
+    {
+      "name": "Change of character / 5m / swing / rr1",
+      "family": "smc",
+      "tf": "5m",
+      "oos_avg_day": 265.62,
+      "oos_net": 3718.7,
+      "status": "FAILED"
+    },
+    {
+      "name": "Marubozu / 15m / atr1.2 / eod",
+      "family": "candle",
+      "tf": "15m",
+      "oos_avg_day": 379.95,
+      "oos_net": 10638.61,
+      "status": "FAILED"
+    },
+    {
+      "name": "Supertrend flip / 1m / atr1.2 / rr1.25",
+      "family": "trend",
+      "tf": "1m",
+      "oos_avg_day": 151.19,
+      "oos_net": 755.95,
+      "status": "FAILED"
+    },
+    {
+      "name": "Supertrend flip / 10m / atr2 / rr2",
+      "family": "trend",
+      "tf": "10m",
+      "oos_avg_day": 214.28,
+      "oos_net": 2999.86,
+      "status": "FAILED"
+    }
+  ],
+  "all": [
+    {
+      "id": "trend|ema9_21|ema21|atr1.2|eod|15m|both",
+      "name": "EMA 9/21 crossover / 15m / atr1.2 / eod",
+      "family": "trend",
+      "tf": "15m",
+      "status": "PROMISING",
+      "score": 11126.45,
+      "oos": {
+        "trades": 21,
+        "wins": 9,
+        "losses": 12,
+        "win_rate": 42.86,
+        "gross": 21007.77,
+        "costs": 1698.3,
+        "net": 19309.47,
+        "avg_trade": 919.5,
+        "avg_day": 689.62,
+        "profit_factor": 1.8,
+        "max_dd": -6424.5,
+        "expectancy": 919.5,
+        "max_lose_streak": 4,
+        "days": 28,
+        "days_traded": 21,
+        "green_days": 9
+      },
+      "train": {
+        "net": 2796.61,
+        "avg_day": 34.1,
+        "trades": 37
+      },
+      "val": {
+        "net": 1056.05,
+        "avg_day": 39.11,
+        "trades": 11
+      }
+    },
+    {
+      "id": "candle|marubozu|expand|or_opp|rr3|5m|both",
+      "name": "Marubozu / 5m / or_opp / rr3",
+      "family": "candle",
+      "tf": "5m",
+      "status": "PROMISING",
+      "score": 10516.07,
+      "oos": {
+        "trades": 13,
+        "wins": 5,
+        "losses": 8,
+        "win_rate": 38.46,
+        "gross": 6816.97,
+        "costs": 1007.71,
+        "net": 5809.27,
+        "avg_trade": 446.87,
+        "avg_day": 414.95,
+        "profit_factor": 1.54,
+        "max_dd": -6437.6,
+        "expectancy": 446.87,
+        "max_lose_streak": 4,
+        "days": 14,
+        "days_traded": 11,
+        "green_days": 4
+      },
+      "train": {
+        "net": 31483.69,
+        "avg_day": 787.09,
+        "trades": 33
+      },
+      "val": {
+        "net": 6073.66,
+        "avg_day": 467.2,
+        "trades": 7
+      }
+    },
+    {
+      "id": "smc|fvg|expand|or_opp|rr3|5m|both",
+      "name": "Fair value gap / 5m / or_opp / rr3",
+      "family": "smc",
+      "tf": "5m",
+      "status": "PROMISING",
+      "score": 10252.59,
+      "oos": {
+        "trades": 12,
+        "wins": 5,
+        "losses": 7,
+        "win_rate": 41.67,
+        "gross": 3857.84,
+        "costs": 922.74,
+        "net": 2935.09,
+        "avg_trade": 244.59,
+        "avg_day": 209.65,
+        "profit_factor": 1.29,
+        "max_dd": -4528.83,
+        "expectancy": 244.59,
+        "max_lose_streak": 3,
+        "days": 14,
+        "days_traded": 11,
+        "green_days": 5
+      },
+      "train": {
+        "net": 11215.2,
+        "avg_day": 280.38,
+        "trades": 30
+      },
+      "val": {
+        "net": 7621.58,
+        "avg_day": 586.28,
+        "trades": 9
+      }
+    },
+    {
+      "id": "combo|atr_pa|ema21|atr1.2|eod|15m|both",
+      "name": "ATR + price action / 15m / atr1.2 / eod",
+      "family": "combo",
+      "tf": "15m",
+      "status": "PROMISING",
+      "score": 10246.72,
+      "oos": {
+        "trades": 16,
+        "wins": 6,
+        "losses": 10,
+        "win_rate": 37.5,
+        "gross": 8795.48,
+        "costs": 1278.67,
+        "net": 7516.8,
+        "avg_trade": 469.8,
+        "avg_day": 268.46,
+        "profit_factor": 1.38,
+        "max_dd": -7459.51,
+        "expectancy": 469.8,
+        "max_lose_streak": 4,
+        "days": 28,
+        "days_traded": 16,
+        "green_days": 6
+      },
+      "train": {
+        "net": 9005.53,
+        "avg_day": 109.82,
+        "trades": 35
+      },
+      "val": {
+        "net": 14817.26,
+        "avg_day": 548.79,
+        "trades": 17
+      }
+    },
+    {
+      "id": "breakout|range_break|adx20|candle|eod|30m|both",
+      "name": "Multi-candle resistance/support break / 30m / candle / eod",
+      "family": "breakout",
+      "tf": "30m",
+      "status": "PROMISING",
+      "score": 9893.67,
+      "oos": {
+        "trades": 17,
+        "wins": 7,
+        "losses": 10,
+        "win_rate": 41.18,
+        "gross": 6604.8,
+        "costs": 1354.3,
+        "net": 5250.51,
+        "avg_trade": 308.85,
+        "avg_day": 187.52,
+        "profit_factor": 1.34,
+        "max_dd": -10808.84,
+        "expectancy": 308.85,
+        "max_lose_streak": 8,
+        "days": 28,
+        "days_traded": 17,
+        "green_days": 7
+      },
+      "train": {
+        "net": 28233.37,
+        "avg_day": 344.31,
+        "trades": 53
+      },
+      "val": {
+        "net": 15138.37,
+        "avg_day": 560.68,
+        "trades": 18
+      }
+    },
+    {
+      "id": "candle|crows|rsi50|atr2|rr3|5m|both",
+      "name": "Three black crows / 5m / atr2 / rr3",
+      "family": "candle",
+      "tf": "5m",
+      "status": "PROMISING",
+      "score": 9887.87,
+      "oos": {
+        "trades": 20,
+        "wins": 6,
+        "losses": 14,
+        "win_rate": 30.0,
+        "gross": 2904.17,
+        "costs": 1533.09,
+        "net": 1371.06,
+        "avg_trade": 68.55,
+        "avg_day": 97.93,
+        "profit_factor": 1.07,
+        "max_dd": -5855.87,
+        "expectancy": 68.55,
+        "max_lose_streak": 3,
+        "days": 14,
+        "days_traded": 14,
+        "green_days": 4
+      },
+      "train": {
+        "net": 13478.05,
+        "avg_day": 336.95,
+        "trades": 42
+      },
+      "val": {
+        "net": 7737.05,
+        "avg_day": 595.16,
+        "trades": 15
+      }
+    },
+    {
+      "id": "breakout|first15|none|or_opp|rr2|15m|both",
+      "name": "First 15-minute break / 15m / or_opp / rr2",
+      "family": "breakout",
+      "tf": "15m",
+      "status": "PROMISING",
+      "score": 9730.77,
+      "oos": {
+        "trades": 28,
+        "wins": 12,
+        "losses": 16,
+        "win_rate": 42.86,
+        "gross": 6519.25,
+        "costs": 2223.04,
+        "net": 4296.16,
+        "avg_trade": 153.43,
+        "avg_day": 153.43,
+        "profit_factor": 1.1,
+        "max_dd": -13071.65,
+        "expectancy": 153.43,
+        "max_lose_streak": 3,
+        "days": 28,
+        "days_traded": 28,
+        "green_days": 12
+      },
+      "train": {
+        "net": 9994.26,
+        "avg_day": 121.88,
+        "trades": 78
+      },
+      "val": {
+        "net": 13299.93,
+        "avg_day": 492.59,
+        "trades": 25
+      }
+    },
+    {
+      "id": "breakout|inside_break|rsi50|atr2|rr3|5m|both",
+      "name": "Inside bar breakout / 5m / atr2 / rr3",
+      "family": "breakout",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -8490.79,
+      "oos": {
+        "trades": 17,
+        "wins": 8,
+        "losses": 9,
+        "win_rate": 47.06,
+        "gross": 13905.17,
+        "costs": 1324.35,
+        "net": 12580.83,
+        "avg_trade": 740.05,
+        "avg_day": 898.63,
+        "profit_factor": 1.96,
+        "max_dd": -4923.82,
+        "expectancy": 740.05,
+        "max_lose_streak": 3,
+        "days": 14,
+        "days_traded": 14,
+        "green_days": 6
+      },
+      "train": {
+        "net": 3135.95,
+        "avg_day": 78.4,
+        "trades": 45
+      },
+      "val": {
+        "net": -15044.91,
+        "avg_day": -1157.3,
+        "trades": 13
+      }
+    },
+    {
+      "id": "trend|ema20_50|rsi50|atr1.5|rr1.25|15m|both",
+      "name": "EMA 20/50 crossover / 15m / atr1.5 / rr1.25",
+      "family": "trend",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -8664.1,
+      "oos": {
+        "trades": 13,
+        "wins": 10,
+        "losses": 3,
+        "win_rate": 76.92,
+        "gross": 21474.58,
+        "costs": 1068.3,
+        "net": 20406.27,
+        "avg_trade": 1569.71,
+        "avg_day": 728.8,
+        "profit_factor": 3.5,
+        "max_dd": -4663.12,
+        "expectancy": 1569.71,
+        "max_lose_streak": 2,
+        "days": 28,
+        "days_traded": 13,
+        "green_days": 10
+      },
+      "train": {
+        "net": -3817.68,
+        "avg_day": -46.56,
+        "trades": 31
+      },
+      "val": {
+        "net": 3888.53,
+        "avg_day": 144.02,
+        "trades": 8
+      }
+    },
+    {
+      "id": "breakout|range_break|rsi50|swing|rr3|10m|both",
+      "name": "Multi-candle resistance/support break / 10m / swing / rr3",
+      "family": "breakout",
+      "tf": "10m",
+      "status": "FAILED",
+      "score": -8869.02,
+      "oos": {
+        "trades": 16,
+        "wins": 7,
+        "losses": 9,
+        "win_rate": 43.75,
+        "gross": 10800.7,
+        "costs": 1271.76,
+        "net": 9528.94,
+        "avg_trade": 595.56,
+        "avg_day": 680.64,
+        "profit_factor": 1.52,
+        "max_dd": -6642.84,
+        "expectancy": 595.56,
+        "max_lose_streak": 3,
+        "days": 14,
+        "days_traded": 14,
+        "green_days": 7
+      },
+      "train": {
+        "net": 19993.04,
+        "avg_day": 499.83,
+        "trades": 43
+      },
+      "val": {
+        "net": -14760.44,
+        "avg_day": -1135.42,
+        "trades": 14
+      }
+    },
+    {
+      "id": "candle|shooting|adx20|atr2|rr2|15m|short",
+      "name": "Shooting star / 15m / atr2 / rr2",
+      "family": "candle",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -9060.64,
+      "oos": {
+        "trades": 14,
+        "wins": 9,
+        "losses": 5,
+        "win_rate": 64.29,
+        "gross": 15764.21,
+        "costs": 1135.85,
+        "net": 14628.34,
+        "avg_trade": 1044.88,
+        "avg_day": 522.44,
+        "profit_factor": 2.71,
+        "max_dd": -4576.73,
+        "expectancy": 1044.88,
+        "max_lose_streak": 2,
+        "days": 28,
+        "days_traded": 14,
+        "green_days": 9
+      },
+      "train": {
+        "net": 6932.22,
+        "avg_day": 84.54,
+        "trades": 32
+      },
+      "val": {
+        "net": -13748.67,
+        "avg_day": -509.21,
+        "trades": 17
+      }
+    },
+    {
+      "id": "candle|hanging|adx20|swing|rr1|5m|both",
+      "name": "Hanging man / 5m / swing / rr1",
+      "family": "candle",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -9128.25,
+      "oos": {
+        "trades": 9,
+        "wins": 6,
+        "losses": 3,
+        "win_rate": 66.67,
+        "gross": 6201.03,
+        "costs": 702.75,
+        "net": 5498.26,
+        "avg_trade": 610.92,
+        "avg_day": 392.73,
+        "profit_factor": 4.86,
+        "max_dd": -726.97,
+        "expectancy": 610.92,
+        "max_lose_streak": 1,
+        "days": 14,
+        "days_traded": 8,
+        "green_days": 5
+      },
+      "train": {
+        "net": -1189.69,
+        "avg_day": -29.74,
+        "trades": 31
+      },
+      "val": {
+        "net": 731.8,
+        "avg_day": 56.29,
+        "trades": 2
+      }
+    },
+    {
+      "id": "candle|crows|vwap|swing|eod|15m|both",
+      "name": "Three black crows / 15m / swing / eod",
+      "family": "candle",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -9141.3,
+      "oos": {
+        "trades": 24,
+        "wins": 12,
+        "losses": 12,
+        "win_rate": 50.0,
+        "gross": 16034.19,
+        "costs": 1924.48,
+        "net": 14109.68,
+        "avg_trade": 587.9,
+        "avg_day": 503.92,
+        "profit_factor": 1.66,
+        "max_dd": -4790.08,
+        "expectancy": 587.9,
+        "max_lose_streak": 2,
+        "days": 28,
+        "days_traded": 24,
+        "green_days": 12
+      },
+      "train": {
+        "net": 9306.48,
+        "avg_day": 113.49,
+        "trades": 65
+      },
+      "val": {
+        "net": -30485.88,
+        "avg_day": -1129.11,
+        "trades": 20
+      }
+    },
+    {
+      "id": "trend|supertrend|vwap|swing|eod|15m|both",
+      "name": "Supertrend flip / 15m / swing / eod",
+      "family": "trend",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -9164.3,
+      "oos": {
+        "trades": 19,
+        "wins": 11,
+        "losses": 8,
+        "win_rate": 57.89,
+        "gross": 16419.5,
+        "costs": 1530.21,
+        "net": 14889.26,
+        "avg_trade": 783.65,
+        "avg_day": 531.76,
+        "profit_factor": 1.72,
+        "max_dd": -6947.6,
+        "expectancy": 783.65,
+        "max_lose_streak": 2,
+        "days": 28,
+        "days_traded": 19,
+        "green_days": 11
+      },
+      "train": {
+        "net": 16781.31,
+        "avg_day": 204.65,
+        "trades": 28
+      },
+      "val": {
+        "net": -3671.45,
+        "avg_day": -135.98,
+        "trades": 7
+      }
+    },
+    {
+      "id": "trend|macd|vwap|swing|eod|15m|both",
+      "name": "MACD histogram flip / 15m / swing / eod",
+      "family": "trend",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -9336.31,
+      "oos": {
+        "trades": 20,
+        "wins": 11,
+        "losses": 9,
+        "win_rate": 55.0,
+        "gross": 16542.6,
+        "costs": 1609.8,
+        "net": 14932.78,
+        "avg_trade": 746.64,
+        "avg_day": 533.31,
+        "profit_factor": 1.73,
+        "max_dd": -8563.9,
+        "expectancy": 746.64,
+        "max_lose_streak": 3,
+        "days": 28,
+        "days_traded": 20,
+        "green_days": 11
+      },
+      "train": {
+        "net": -9094.54,
+        "avg_day": -110.91,
+        "trades": 45
+      },
+      "val": {
+        "net": 8083.64,
+        "avg_day": 299.39,
+        "trades": 17
+      }
+    },
+    {
+      "id": "candle|evening|ema21|atr1.2|eod|15m|short",
+      "name": "Evening star / 15m / atr1.2 / eod",
+      "family": "candle",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -9343.22,
+      "oos": {
+        "trades": 8,
+        "wins": 5,
+        "losses": 3,
+        "win_rate": 62.5,
+        "gross": 11240.79,
+        "costs": 651.98,
+        "net": 10588.81,
+        "avg_trade": 1323.6,
+        "avg_day": 378.17,
+        "profit_factor": 2.83,
+        "max_dd": -4290.31,
+        "expectancy": 1323.6,
+        "max_lose_streak": 2,
+        "days": 28,
+        "days_traded": 8,
+        "green_days": 5
+      },
+      "train": {
+        "net": 2546.7,
+        "avg_day": 31.06,
+        "trades": 15
+      },
+      "val": {
+        "net": -3194.7,
+        "avg_day": -118.32,
+        "trades": 3
+      }
+    },
+    {
+      "id": "candle|inv_hammer|vwap|swing|eod|15m|both",
+      "name": "Inverted hammer / 15m / swing / eod",
+      "family": "candle",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -9495.07,
+      "oos": {
+        "trades": 9,
+        "wins": 7,
+        "losses": 2,
+        "win_rate": 77.78,
+        "gross": 9979.85,
+        "costs": 730.13,
+        "net": 9249.76,
+        "avg_trade": 1027.75,
+        "avg_day": 330.35,
+        "profit_factor": 2.94,
+        "max_dd": -4765.55,
+        "expectancy": 1027.75,
+        "max_lose_streak": 2,
+        "days": 28,
+        "days_traded": 9,
+        "green_days": 7
+      },
+      "train": {
+        "net": -7786.2,
+        "avg_day": -94.95,
+        "trades": 28
+      },
+      "val": {
+        "net": 22174.47,
+        "avg_day": 821.28,
+        "trades": 15
+      }
+    },
+    {
+      "id": "candle|pin|none|or_opp|rr2|15m|both",
+      "name": "Pin bar / 15m / or_opp / rr2",
+      "family": "candle",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -9529.1,
+      "oos": {
+        "trades": 25,
+        "wins": 15,
+        "losses": 10,
+        "win_rate": 60.0,
+        "gross": 14434.69,
+        "costs": 2002.61,
+        "net": 12432.09,
+        "avg_trade": 497.28,
+        "avg_day": 444.0,
+        "profit_factor": 1.61,
+        "max_dd": -8584.24,
+        "expectancy": 497.28,
+        "max_lose_streak": 3,
+        "days": 28,
+        "days_traded": 23,
+        "green_days": 13
+      },
+      "train": {
+        "net": -11865.49,
+        "avg_day": -144.7,
+        "trades": 84
+      },
+      "val": {
+        "net": 501.6,
+        "avg_day": 18.58,
+        "trades": 25
+      }
+    },
+    {
+      "id": "smc|choch|adx20|swing|rr1|5m|both",
+      "name": "Change of character / 5m / swing / rr1",
+      "family": "smc",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -9600.8,
+      "oos": {
+        "trades": 9,
+        "wins": 6,
+        "losses": 3,
+        "win_rate": 66.67,
+        "gross": 4418.13,
+        "costs": 699.4,
+        "net": 3718.7,
+        "avg_trade": 413.19,
+        "avg_day": 265.62,
+        "profit_factor": 1.75,
+        "max_dd": -3562.01,
+        "expectancy": 413.19,
+        "max_lose_streak": 2,
+        "days": 14,
+        "days_traded": 8,
+        "green_days": 6
+      },
+      "train": {
+        "net": 2473.94,
+        "avg_day": 61.85,
+        "trades": 32
+      },
+      "val": {
+        "net": -550.51,
+        "avg_day": -42.35,
+        "trades": 11
+      }
+    },
+    {
+      "id": "candle|marubozu|ema21|atr1.2|eod|15m|both",
+      "name": "Marubozu / 15m / atr1.2 / eod",
+      "family": "candle",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -9657.9,
+      "oos": {
+        "trades": 21,
+        "wins": 10,
+        "losses": 11,
+        "win_rate": 47.62,
+        "gross": 12319.66,
+        "costs": 1681.05,
+        "net": 10638.61,
+        "avg_trade": 506.6,
+        "avg_day": 379.95,
+        "profit_factor": 1.47,
+        "max_dd": -8598.62,
+        "expectancy": 506.6,
+        "max_lose_streak": 4,
+        "days": 28,
+        "days_traded": 21,
+        "green_days": 10
+      },
+      "train": {
+        "net": -10677.9,
+        "avg_day": -130.22,
+        "trades": 56
+      },
+      "val": {
+        "net": 6089.98,
+        "avg_day": 225.55,
+        "trades": 18
+      }
+    },
+    {
+      "id": "trend|supertrend|expand|atr1.2|rr1.25|1m|both",
+      "name": "Supertrend flip / 1m / atr1.2 / rr1.25",
+      "family": "trend",
+      "tf": "1m",
+      "status": "FAILED",
+      "score": -9695.0,
+      "oos": {
+        "trades": 8,
+        "wins": 5,
+        "losses": 3,
+        "win_rate": 62.5,
+        "gross": 1344.61,
+        "costs": 588.69,
+        "net": 755.95,
+        "avg_trade": 94.49,
+        "avg_day": 151.19,
+        "profit_factor": 1.46,
+        "max_dd": -1146.81,
+        "expectancy": 94.49,
+        "max_lose_streak": 2,
+        "days": 5,
+        "days_traded": 5,
+        "green_days": 2
+      },
+      "train": {
+        "net": 2054.17,
+        "avg_day": 171.18,
+        "trades": 14
+      },
+      "val": {
+        "net": -612.95,
+        "avg_day": -153.24,
+        "trades": 6
+      }
+    },
+    {
+      "id": "trend|supertrend|ema21|atr2|rr2|10m|both",
+      "name": "Supertrend flip / 10m / atr2 / rr2",
+      "family": "trend",
+      "tf": "10m",
+      "status": "FAILED",
+      "score": -9764.26,
+      "oos": {
+        "trades": 9,
+        "wins": 5,
+        "losses": 4,
+        "win_rate": 55.56,
+        "gross": 3710.87,
+        "costs": 711.02,
+        "net": 2999.86,
+        "avg_trade": 333.32,
+        "avg_day": 214.28,
+        "profit_factor": 1.35,
+        "max_dd": -4212.58,
+        "expectancy": 333.32,
+        "max_lose_streak": 2,
+        "days": 14,
+        "days_traded": 9,
+        "green_days": 5
+      },
+      "train": {
+        "net": -254.52,
+        "avg_day": -6.36,
+        "trades": 25
+      },
+      "val": {
+        "net": -10359.58,
+        "avg_day": -796.89,
+        "trades": 9
+      }
+    },
+    {
+      "id": "breakout|range_exp|expand|atr1.2|rr1.25|10m|both",
+      "name": "Range-expansion breakout / 10m / atr1.2 / rr1.25",
+      "family": "breakout",
+      "tf": "10m",
+      "status": "FAILED",
+      "score": -9795.93,
+      "oos": {
+        "trades": 10,
+        "wins": 6,
+        "losses": 4,
+        "win_rate": 60.0,
+        "gross": 3347.51,
+        "costs": 788.68,
+        "net": 2558.83,
+        "avg_trade": 255.88,
+        "avg_day": 182.77,
+        "profit_factor": 1.37,
+        "max_dd": -3587.87,
+        "expectancy": 255.88,
+        "max_lose_streak": 2,
+        "days": 14,
+        "days_traded": 9,
+        "green_days": 6
+      },
+      "train": {
+        "net": -1017.13,
+        "avg_day": -25.43,
+        "trades": 19
+      },
+      "val": {
+        "net": -6586.53,
+        "avg_day": -506.66,
+        "trades": 7
+      }
+    },
+    {
+      "id": "breakout|inside_break|rsi50|swing|rr3|30m|both",
+      "name": "Inside bar breakout / 30m / swing / rr3",
+      "family": "breakout",
+      "tf": "30m",
+      "status": "FAILED",
+      "score": -9868.08,
+      "oos": {
+        "trades": 9,
+        "wins": 6,
+        "losses": 3,
+        "win_rate": 66.67,
+        "gross": 5501.88,
+        "costs": 721.24,
+        "net": 4780.65,
+        "avg_trade": 531.18,
+        "avg_day": 170.74,
+        "profit_factor": 1.55,
+        "max_dd": -4875.32,
+        "expectancy": 531.18,
+        "max_lose_streak": 1,
+        "days": 28,
+        "days_traded": 9,
+        "green_days": 6
+      },
+      "train": {
+        "net": -6662.56,
+        "avg_day": -81.25,
+        "trades": 34
+      },
+      "val": {
+        "net": 9811.15,
+        "avg_day": 363.38,
+        "trades": 14
+      }
+    },
+    {
+      "id": "trend|ema20_50|vwap|or_opp|rr1|3m|both",
+      "name": "EMA 20/50 crossover / 3m / or_opp / rr1",
+      "family": "trend",
+      "tf": "3m",
+      "status": "FAILED",
+      "score": -9879.71,
+      "oos": {
+        "trades": 9,
+        "wins": 5,
+        "losses": 4,
+        "win_rate": 55.56,
+        "gross": 1761.18,
+        "costs": 683.16,
+        "net": 1077.98,
+        "avg_trade": 119.78,
+        "avg_day": 119.78,
+        "profit_factor": 1.24,
+        "max_dd": -2515.24,
+        "expectancy": 119.78,
+        "max_lose_streak": 2,
+        "days": 9,
+        "days_traded": 8,
+        "green_days": 5
+      },
+      "train": {
+        "net": -1435.89,
+        "avg_day": -59.83,
+        "trades": 20
+      },
+      "val": {
+        "net": -1027.39,
+        "avg_day": -128.42,
+        "trades": 6
+      }
+    },
+    {
+      "id": "combo|ema_vol_candle|ema21|atr1.5|rr1.5|5m|both",
+      "name": "EMA + expansion + candle flip / 5m / atr1.5 / rr1.5",
+      "family": "combo",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -9929.97,
+      "oos": {
+        "trades": 8,
+        "wins": 4,
+        "losses": 4,
+        "win_rate": 50.0,
+        "gross": 2473.58,
+        "costs": 615.39,
+        "net": 1858.19,
+        "avg_trade": 232.27,
+        "avg_day": 132.73,
+        "profit_factor": 1.3,
+        "max_dd": -4529.05,
+        "expectancy": 232.27,
+        "max_lose_streak": 3,
+        "days": 14,
+        "days_traded": 7,
+        "green_days": 4
+      },
+      "train": {
+        "net": 34.11,
+        "avg_day": 0.85,
+        "trades": 16
+      },
+      "val": {
+        "net": -8150.73,
+        "avg_day": -626.98,
+        "trades": 5
+      }
+    },
+    {
+      "id": "candle|morning|vwap|candle|rr1.5|5m|long",
+      "name": "Morning star / 5m / candle / rr1.5",
+      "family": "candle",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -10055.77,
+      "oos": {
+        "trades": 8,
+        "wins": 3,
+        "losses": 5,
+        "win_rate": 37.5,
+        "gross": 875.69,
+        "costs": 612.05,
+        "net": 263.66,
+        "avg_trade": 32.96,
+        "avg_day": 18.83,
+        "profit_factor": 1.06,
+        "max_dd": -1712.13,
+        "expectancy": 32.96,
+        "max_lose_streak": 2,
+        "days": 14,
+        "days_traded": 7,
+        "green_days": 3
+      },
+      "train": {
+        "net": 7800.83,
+        "avg_day": 195.02,
+        "trades": 23
+      },
+      "val": {
+        "net": -1321.02,
+        "avg_day": -101.62,
+        "trades": 6
+      }
+    },
+    {
+      "id": "combo|vwap_exp|none|or_opp|rr2|15m|both",
+      "name": "VWAP + range expansion / 15m / or_opp / rr2",
+      "family": "combo",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -10057.18,
+      "oos": {
+        "trades": 11,
+        "wins": 5,
+        "losses": 6,
+        "win_rate": 45.45,
+        "gross": 4202.04,
+        "costs": 877.61,
+        "net": 3324.45,
+        "avg_trade": 302.22,
+        "avg_day": 118.73,
+        "profit_factor": 1.24,
+        "max_dd": -5925.79,
+        "expectancy": 302.22,
+        "max_lose_streak": 2,
+        "days": 28,
+        "days_traded": 11,
+        "green_days": 5
+      },
+      "train": {
+        "net": -12457.72,
+        "avg_day": -151.92,
+        "trades": 29
+      },
+      "val": {
+        "net": 10945.01,
+        "avg_day": 405.37,
+        "trades": 10
+      }
+    },
+    {
+      "id": "reversal|vwap_mr|none|or_opp|rr2|15m|both",
+      "name": "VWAP mean reversion / 15m / or_opp / rr2",
+      "family": "reversal",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -10061.95,
+      "oos": {
+        "trades": 8,
+        "wins": 4,
+        "losses": 4,
+        "win_rate": 50.0,
+        "gross": 2204.45,
+        "costs": 636.04,
+        "net": 1568.41,
+        "avg_trade": 196.05,
+        "avg_day": 56.01,
+        "profit_factor": 1.37,
+        "max_dd": -4288.67,
+        "expectancy": 196.05,
+        "max_lose_streak": 4,
+        "days": 28,
+        "days_traded": 7,
+        "green_days": 3
+      },
+      "train": {
+        "net": -3612.17,
+        "avg_day": -44.05,
+        "trades": 34
+      },
+      "val": {
+        "net": -4742.28,
+        "avg_day": -175.64,
+        "trades": 11
+      }
+    },
+    {
+      "id": "candle|hammer|none|atr1.2|rr1|5m|long",
+      "name": "Hammer / 5m / atr1.2 / rr1",
+      "family": "candle",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -10077.23,
+      "oos": {
+        "trades": 16,
+        "wins": 9,
+        "losses": 7,
+        "win_rate": 56.25,
+        "gross": 2237.17,
+        "costs": 1220.51,
+        "net": 1016.65,
+        "avg_trade": 63.54,
+        "avg_day": 72.62,
+        "profit_factor": 1.13,
+        "max_dd": -2871.76,
+        "expectancy": 63.54,
+        "max_lose_streak": 2,
+        "days": 14,
+        "days_traded": 12,
+        "green_days": 6
+      },
+      "train": {
+        "net": -14995.06,
+        "avg_day": -374.88,
+        "trades": 54
+      },
+      "val": {
+        "net": -12084.65,
+        "avg_day": -929.59,
+        "trades": 18
+      }
+    },
+    {
+      "id": "candle|engulf|ema21|atr1.2|eod|15m|both",
+      "name": "Engulfing / 15m / atr1.2 / eod",
+      "family": "candle",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -10131.48,
+      "oos": {
+        "trades": 21,
+        "wins": 8,
+        "losses": 13,
+        "win_rate": 38.1,
+        "gross": 8050.97,
+        "costs": 1671.74,
+        "net": 6379.23,
+        "avg_trade": 303.77,
+        "avg_day": 227.83,
+        "profit_factor": 1.27,
+        "max_dd": -12125.6,
+        "expectancy": 303.77,
+        "max_lose_streak": 6,
+        "days": 28,
+        "days_traded": 21,
+        "green_days": 8
+      },
+      "train": {
+        "net": -7407.32,
+        "avg_day": -90.33,
+        "trades": 66
+      },
+      "val": {
+        "net": -2293.61,
+        "avg_day": -84.95,
+        "trades": 13
+      }
+    },
+    {
+      "id": "trend|ema9_21|adx20|candle|eod|3m|both",
+      "name": "EMA 9/21 crossover / 3m / candle / eod",
+      "family": "trend",
+      "tf": "3m",
+      "status": "FAILED",
+      "score": -10133.58,
+      "oos": {
+        "trades": 10,
+        "wins": 1,
+        "losses": 9,
+        "win_rate": 10.0,
+        "gross": 3006.4,
+        "costs": 756.43,
+        "net": 2249.97,
+        "avg_trade": 225.0,
+        "avg_day": 250.0,
+        "profit_factor": 1.31,
+        "max_dd": -7193.54,
+        "expectancy": 225.0,
+        "max_lose_streak": 9,
+        "days": 9,
+        "days_traded": 8,
+        "green_days": 1
+      },
+      "train": {
+        "net": 33904.49,
+        "avg_day": 1412.69,
+        "trades": 25
+      },
+      "val": {
+        "net": -373.55,
+        "avg_day": -46.69,
+        "trades": 8
+      }
+    },
+    {
+      "id": "trend|supertrend|rsi50|atr2|rr3|5m|both",
+      "name": "Supertrend flip / 5m / atr2 / rr3",
+      "family": "trend",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -10201.39,
+      "oos": {
+        "trades": 8,
+        "wins": 3,
+        "losses": 5,
+        "win_rate": 37.5,
+        "gross": 510.31,
+        "costs": 615.37,
+        "net": -105.07,
+        "avg_trade": -13.13,
+        "avg_day": -7.5,
+        "profit_factor": 0.99,
+        "max_dd": -3610.15,
+        "expectancy": -13.13,
+        "max_lose_streak": 2,
+        "days": 14,
+        "days_traded": 8,
+        "green_days": 3
+      },
+      "train": {
+        "net": -6224.3,
+        "avg_day": -155.61,
+        "trades": 32
+      },
+      "val": {
+        "net": -9380.72,
+        "avg_day": -721.59,
+        "trades": 11
+      }
+    },
+    {
+      "id": "candle|outside|rsi50|atr1.5|rr1.25|15m|both",
+      "name": "Outside bar / 15m / atr1.5 / rr1.25",
+      "family": "candle",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -10211.06,
+      "oos": {
+        "trades": 18,
+        "wins": 9,
+        "losses": 9,
+        "win_rate": 50.0,
+        "gross": 2987.88,
+        "costs": 1427.52,
+        "net": 1560.38,
+        "avg_trade": 86.69,
+        "avg_day": 55.73,
+        "profit_factor": 1.07,
+        "max_dd": -6623.9,
+        "expectancy": 86.69,
+        "max_lose_streak": 2,
+        "days": 28,
+        "days_traded": 17,
+        "green_days": 9
+      },
+      "train": {
+        "net": -9021.33,
+        "avg_day": -110.02,
+        "trades": 63
+      },
+      "val": {
+        "net": 9729.28,
+        "avg_day": 360.34,
+        "trades": 14
+      }
+    },
+    {
+      "id": "combo|vwap_exp|vwap|candle|rr1.5|5m|both",
+      "name": "VWAP + range expansion / 5m / candle / rr1.5",
+      "family": "combo",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -10273.87,
+      "oos": {
+        "trades": 14,
+        "wins": 6,
+        "losses": 8,
+        "win_rate": 42.86,
+        "gross": 1011.15,
+        "costs": 1071.33,
+        "net": -60.18,
+        "avg_trade": -4.3,
+        "avg_day": -4.3,
+        "profit_factor": 0.99,
+        "max_dd": -5182.76,
+        "expectancy": -4.3,
+        "max_lose_streak": 3,
+        "days": 14,
+        "days_traded": 11,
+        "green_days": 5
+      },
+      "train": {
+        "net": -6188.6,
+        "avg_day": -154.72,
+        "trades": 44
+      },
+      "val": {
+        "net": -6522.77,
+        "avg_day": -501.75,
+        "trades": 13
+      }
+    },
+    {
+      "id": "candle|hammer|rsi50|atr1.5|rr1.25|15m|long",
+      "name": "Hammer / 15m / atr1.5 / rr1.25",
+      "family": "candle",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -10295.57,
+      "oos": {
+        "trades": 14,
+        "wins": 7,
+        "losses": 7,
+        "win_rate": 50.0,
+        "gross": 1577.84,
+        "costs": 1108.46,
+        "net": 469.38,
+        "avg_trade": 33.53,
+        "avg_day": 16.76,
+        "profit_factor": 1.03,
+        "max_dd": -6768.0,
+        "expectancy": 33.53,
+        "max_lose_streak": 2,
+        "days": 28,
+        "days_traded": 13,
+        "green_days": 7
+      },
+      "train": {
+        "net": -8625.24,
+        "avg_day": -105.19,
+        "trades": 29
+      },
+      "val": {
+        "net": 8851.28,
+        "avg_day": 327.83,
+        "trades": 12
+      }
+    },
+    {
+      "id": "trend|ema20_50|none|atr1.2|rr1|5m|both",
+      "name": "EMA 20/50 crossover / 5m / atr1.2 / rr1",
+      "family": "trend",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -10343.31,
+      "oos": {
+        "trades": 14,
+        "wins": 7,
+        "losses": 7,
+        "win_rate": 50.0,
+        "gross": -63.72,
+        "costs": 1070.29,
+        "net": -1134.03,
+        "avg_trade": -81.0,
+        "avg_day": -81.0,
+        "profit_factor": 0.87,
+        "max_dd": -3937.29,
+        "expectancy": -81.0,
+        "max_lose_streak": 3,
+        "days": 14,
+        "days_traded": 12,
+        "green_days": 5
+      },
+      "train": {
+        "net": -4293.63,
+        "avg_day": -107.34,
+        "trades": 25
+      },
+      "val": {
+        "net": -4330.44,
+        "avg_day": -333.11,
+        "trades": 14
+      }
+    },
+    {
+      "id": "trend|supertrend|rsi50|swing|rr3|30m|both",
+      "name": "Supertrend flip / 30m / swing / rr3",
+      "family": "trend",
+      "tf": "30m",
+      "status": "FAILED",
+      "score": -10346.4,
+      "oos": {
+        "trades": 9,
+        "wins": 4,
+        "losses": 5,
+        "win_rate": 44.44,
+        "gross": -16.25,
+        "costs": 710.26,
+        "net": -726.51,
+        "avg_trade": -80.72,
+        "avg_day": -25.95,
+        "profit_factor": 0.91,
+        "max_dd": -6240.67,
+        "expectancy": -80.72,
+        "max_lose_streak": 2,
+        "days": 28,
+        "days_traded": 9,
+        "green_days": 4
+      },
+      "train": {
+        "net": 1043.35,
+        "avg_day": 12.72,
+        "trades": 15
+      },
+      "val": {
+        "net": 2449.37,
+        "avg_day": 90.72,
+        "trades": 7
+      }
+    },
+    {
+      "id": "trend|ema9_21|vwap|or_opp|rr1|10m|both",
+      "name": "EMA 9/21 crossover / 10m / or_opp / rr1",
+      "family": "trend",
+      "tf": "10m",
+      "status": "FAILED",
+      "score": -10400.12,
+      "oos": {
+        "trades": 13,
+        "wins": 7,
+        "losses": 6,
+        "win_rate": 53.85,
+        "gross": 198.9,
+        "costs": 1018.05,
+        "net": -819.12,
+        "avg_trade": -63.01,
+        "avg_day": -58.51,
+        "profit_factor": 0.93,
+        "max_dd": -5806.43,
+        "expectancy": -63.01,
+        "max_lose_streak": 2,
+        "days": 14,
+        "days_traded": 13,
+        "green_days": 7
+      },
+      "train": {
+        "net": -5245.26,
+        "avg_day": -131.13,
+        "trades": 24
+      },
+      "val": {
+        "net": -5858.9,
+        "avg_day": -450.68,
+        "trades": 11
+      }
+    },
+    {
+      "id": "candle|soldiers|adx20|atr2|rr2|15m|both",
+      "name": "Three white soldiers / 15m / atr2 / rr2",
+      "family": "candle",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -10426.98,
+      "oos": {
+        "trades": 15,
+        "wins": 8,
+        "losses": 7,
+        "win_rate": 53.33,
+        "gross": 641.1,
+        "costs": 1184.99,
+        "net": -543.92,
+        "avg_trade": -36.26,
+        "avg_day": -19.43,
+        "profit_factor": 0.97,
+        "max_dd": -7023.34,
+        "expectancy": -36.26,
+        "max_lose_streak": 2,
+        "days": 28,
+        "days_traded": 13,
+        "green_days": 7
+      },
+      "train": {
+        "net": -20813.23,
+        "avg_day": -253.82,
+        "trades": 52
+      },
+      "val": {
+        "net": 20018.72,
+        "avg_day": 741.43,
+        "trades": 21
+      }
+    },
+    {
+      "id": "trend|supertrend|none|atr1.5|rr1.5|3m|both",
+      "name": "Supertrend flip / 3m / atr1.5 / rr1.5",
+      "family": "trend",
+      "tf": "3m",
+      "status": "FAILED",
+      "score": -10521.35,
+      "oos": {
+        "trades": 13,
+        "wins": 5,
+        "losses": 8,
+        "win_rate": 38.46,
+        "gross": 66.15,
+        "costs": 978.28,
+        "net": -912.14,
+        "avg_trade": -70.16,
+        "avg_day": -101.35,
+        "profit_factor": 0.9,
+        "max_dd": -5604.44,
+        "expectancy": -70.16,
+        "max_lose_streak": 5,
+        "days": 9,
+        "days_traded": 9,
+        "green_days": 4
+      },
+      "train": {
+        "net": 2791.89,
+        "avg_day": 116.33,
+        "trades": 31
+      },
+      "val": {
+        "net": 8915.26,
+        "avg_day": 1114.41,
+        "trades": 13
+      }
+    },
+    {
+      "id": "breakout|orb30|adx20|atr2|rr2|15m|both",
+      "name": "Opening range 30m break / 15m / atr2 / rr2",
+      "family": "breakout",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -10527.57,
+      "oos": {
+        "trades": 22,
+        "wins": 10,
+        "losses": 12,
+        "win_rate": 45.45,
+        "gross": 2462.64,
+        "costs": 1741.21,
+        "net": 721.43,
+        "avg_trade": 32.79,
+        "avg_day": 25.77,
+        "profit_factor": 1.03,
+        "max_dd": -10714.02,
+        "expectancy": 32.79,
+        "max_lose_streak": 3,
+        "days": 28,
+        "days_traded": 20,
+        "green_days": 10
+      },
+      "train": {
+        "net": 27210.69,
+        "avg_day": 331.84,
+        "trades": 59
+      },
+      "val": {
+        "net": 11656.11,
+        "avg_day": 431.71,
+        "trades": 20
+      }
+    },
+    {
+      "id": "combo|st_rsi|ema21|atr1.5|rr1.5|5m|both",
+      "name": "Supertrend + RSI / 5m / atr1.5 / rr1.5",
+      "family": "combo",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -10529.56,
+      "oos": {
+        "trades": 16,
+        "wins": 7,
+        "losses": 9,
+        "win_rate": 43.75,
+        "gross": -507.34,
+        "costs": 1220.21,
+        "net": -1727.53,
+        "avg_trade": -107.97,
+        "avg_day": -123.4,
+        "profit_factor": 0.88,
+        "max_dd": -4884.38,
+        "expectancy": -107.97,
+        "max_lose_streak": 3,
+        "days": 14,
+        "days_traded": 12,
+        "green_days": 6
+      },
+      "train": {
+        "net": -12464.63,
+        "avg_day": -311.62,
+        "trades": 40
+      },
+      "val": {
+        "net": 5609.71,
+        "avg_day": 431.52,
+        "trades": 15
+      }
+    },
+    {
+      "id": "trend|pullback|expand|or_opp|rr3|5m|both",
+      "name": "Trend pullback to EMA21 / 5m / or_opp / rr3",
+      "family": "trend",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -10541.42,
+      "oos": {
+        "trades": 12,
+        "wins": 3,
+        "losses": 9,
+        "win_rate": 25.0,
+        "gross": 126.99,
+        "costs": 916.98,
+        "net": -789.99,
+        "avg_trade": -65.83,
+        "avg_day": -56.43,
+        "profit_factor": 0.93,
+        "max_dd": -8331.46,
+        "expectancy": -65.83,
+        "max_lose_streak": 7,
+        "days": 14,
+        "days_traded": 10,
+        "green_days": 3
+      },
+      "train": {
+        "net": 3247.27,
+        "avg_day": 81.18,
+        "trades": 28
+      },
+      "val": {
+        "net": -2685.25,
+        "avg_day": -206.56,
+        "trades": 12
+      }
+    },
+    {
+      "id": "combo|ema_inside_atr|none|or_opp|rr2|15m|both",
+      "name": "EMA trend + inside bar + ATR stop / 15m / or_opp / rr2",
+      "family": "combo",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -10570.64,
+      "oos": {
+        "trades": 17,
+        "wins": 8,
+        "losses": 9,
+        "win_rate": 47.06,
+        "gross": -443.69,
+        "costs": 1339.89,
+        "net": -1783.59,
+        "avg_trade": -104.92,
+        "avg_day": -63.7,
+        "profit_factor": 0.91,
+        "max_dd": -8487.08,
+        "expectancy": -104.92,
+        "max_lose_streak": 2,
+        "days": 28,
+        "days_traded": 15,
+        "green_days": 7
+      },
+      "train": {
+        "net": -15458.24,
+        "avg_day": -188.52,
+        "trades": 66
+      },
+      "val": {
+        "net": -4935.98,
+        "avg_day": -182.81,
+        "trades": 21
+      }
+    },
+    {
+      "id": "trend|hh_hl|expand|candle|rr1.25|15m|both",
+      "name": "Higher high higher low / 15m / candle / rr1.25",
+      "family": "trend",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -10595.94,
+      "oos": {
+        "trades": 13,
+        "wins": 7,
+        "losses": 6,
+        "win_rate": 53.85,
+        "gross": 496.48,
+        "costs": 1027.26,
+        "net": -530.77,
+        "avg_trade": -40.83,
+        "avg_day": -18.96,
+        "profit_factor": 0.96,
+        "max_dd": -11432.97,
+        "expectancy": -40.83,
+        "max_lose_streak": 3,
+        "days": 28,
+        "days_traded": 13,
+        "green_days": 7
+      },
+      "train": {
+        "net": -6874.93,
+        "avg_day": -83.84,
+        "trades": 24
+      },
+      "val": {
+        "net": 11737.95,
+        "avg_day": 434.74,
+        "trades": 14
+      }
+    },
+    {
+      "id": "breakout|pdl|vwap|or_opp|rr1|30m|both",
+      "name": "Previous day low break / 30m / or_opp / rr1",
+      "family": "breakout",
+      "tf": "30m",
+      "status": "FAILED",
+      "score": -10624.4,
+      "oos": {
+        "trades": 8,
+        "wins": 4,
+        "losses": 4,
+        "win_rate": 50.0,
+        "gross": -2528.67,
+        "costs": 626.38,
+        "net": -3155.07,
+        "avg_trade": -394.38,
+        "avg_day": -112.68,
+        "profit_factor": 0.7,
+        "max_dd": -7671.03,
+        "expectancy": -394.38,
+        "max_lose_streak": 2,
+        "days": 28,
+        "days_traded": 8,
+        "green_days": 4
+      },
+      "train": {
+        "net": -5975.93,
+        "avg_day": -72.88,
+        "trades": 15
+      },
+      "val": {
+        "net": -4722.7,
+        "avg_day": -174.91,
+        "trades": 6
+      }
+    },
+    {
+      "id": "breakout|range_exp|none|atr1.2|rr1|5m|both",
+      "name": "Range-expansion breakout / 5m / atr1.2 / rr1",
+      "family": "breakout",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -10628.08,
+      "oos": {
+        "trades": 15,
+        "wins": 7,
+        "losses": 8,
+        "win_rate": 46.67,
+        "gross": -877.9,
+        "costs": 1144.66,
+        "net": -2022.55,
+        "avg_trade": -134.84,
+        "avg_day": -144.47,
+        "profit_factor": 0.79,
+        "max_dd": -4286.4,
+        "expectancy": -134.84,
+        "max_lose_streak": 2,
+        "days": 14,
+        "days_traded": 12,
+        "green_days": 6
+      },
+      "train": {
+        "net": 12379.89,
+        "avg_day": 309.5,
+        "trades": 47
+      },
+      "val": {
+        "net": -6269.08,
+        "avg_day": -482.24,
+        "trades": 12
+      }
+    },
+    {
+      "id": "breakout|range_exp|rsi50|atr1.5|rr1.25|15m|both",
+      "name": "Range-expansion breakout / 15m / atr1.5 / rr1.25",
+      "family": "breakout",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -10688.94,
+      "oos": {
+        "trades": 8,
+        "wins": 3,
+        "losses": 5,
+        "win_rate": 37.5,
+        "gross": -4185.35,
+        "costs": 624.04,
+        "net": -4809.36,
+        "avg_trade": -601.17,
+        "avg_day": -171.76,
+        "profit_factor": 0.64,
+        "max_dd": -5925.79,
+        "expectancy": -601.17,
+        "max_lose_streak": 2,
+        "days": 28,
+        "days_traded": 8,
+        "green_days": 3
+      },
+      "train": {
+        "net": -6804.1,
+        "avg_day": -82.98,
+        "trades": 26
+      },
+      "val": {
+        "net": 2660.5,
+        "avg_day": 98.54,
+        "trades": 8
+      }
+    },
+    {
+      "id": "reversal|rsi_os|adx20|swing|rr1|5m|long",
+      "name": "RSI oversold reversal / 5m / swing / rr1",
+      "family": "reversal",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -10726.57,
+      "oos": {
+        "trades": 9,
+        "wins": 4,
+        "losses": 5,
+        "win_rate": 44.44,
+        "gross": -2101.27,
+        "costs": 683.55,
+        "net": -2784.83,
+        "avg_trade": -309.43,
+        "avg_day": -198.92,
+        "profit_factor": 0.63,
+        "max_dd": -5243.67,
+        "expectancy": -309.43,
+        "max_lose_streak": 3,
+        "days": 14,
+        "days_traded": 9,
+        "green_days": 4
+      },
+      "train": {
+        "net": 563.77,
+        "avg_day": 14.09,
+        "trades": 25
+      },
+      "val": {
+        "net": 1612.23,
+        "avg_day": 124.02,
+        "trades": 7
+      }
+    },
+    {
+      "id": "trend|vwap_trend|adx20|atr2|rr2|15m|both",
+      "name": "VWAP trend following / 15m / atr2 / rr2",
+      "family": "trend",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -10757.9,
+      "oos": {
+        "trades": 13,
+        "wins": 5,
+        "losses": 8,
+        "win_rate": 38.46,
+        "gross": -3624.14,
+        "costs": 1018.8,
+        "net": -4642.93,
+        "avg_trade": -357.15,
+        "avg_day": -165.82,
+        "profit_factor": 0.78,
+        "max_dd": -8063.51,
+        "expectancy": -357.15,
+        "max_lose_streak": 3,
+        "days": 28,
+        "days_traded": 13,
+        "green_days": 5
+      },
+      "train": {
+        "net": -11450.31,
+        "avg_day": -139.64,
+        "trades": 58
+      },
+      "val": {
+        "net": 9960.22,
+        "avg_day": 368.9,
+        "trades": 18
+      }
+    },
+    {
+      "id": "breakout|orb15|none|atr1.2|rr1|5m|both",
+      "name": "Opening range 15m break / 5m / atr1.2 / rr1",
+      "family": "breakout",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -10769.97,
+      "oos": {
+        "trades": 19,
+        "wins": 9,
+        "losses": 10,
+        "win_rate": 47.37,
+        "gross": -1212.17,
+        "costs": 1455.67,
+        "net": -2667.84,
+        "avg_trade": -140.41,
+        "avg_day": -190.56,
+        "profit_factor": 0.79,
+        "max_dd": -6718.69,
+        "expectancy": -140.41,
+        "max_lose_streak": 3,
+        "days": 14,
+        "days_traded": 14,
+        "green_days": 5
+      },
+      "train": {
+        "net": 88.94,
+        "avg_day": 2.22,
+        "trades": 44
+      },
+      "val": {
+        "net": -4028.85,
+        "avg_day": -309.91,
+        "trades": 13
+      }
+    },
+    {
+      "id": "candle|doji|adx20|swing|rr1|5m|both",
+      "name": "Doji reversal / 5m / swing / rr1",
+      "family": "candle",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -10792.12,
+      "oos": {
+        "trades": 20,
+        "wins": 9,
+        "losses": 11,
+        "win_rate": 45.0,
+        "gross": -1486.22,
+        "costs": 1520.05,
+        "net": -3006.24,
+        "avg_trade": -150.31,
+        "avg_day": -214.73,
+        "profit_factor": 0.74,
+        "max_dd": -7200.59,
+        "expectancy": -150.31,
+        "max_lose_streak": 4,
+        "days": 14,
+        "days_traded": 13,
+        "green_days": 4
+      },
+      "train": {
+        "net": -8299.44,
+        "avg_day": -207.49,
+        "trades": 59
+      },
+      "val": {
+        "net": -1442.95,
+        "avg_day": -111.0,
+        "trades": 22
+      }
+    },
+    {
+      "id": "breakout|orb30|ema21|atr1.5|rr1.5|5m|both",
+      "name": "Opening range 30m break / 5m / atr1.5 / rr1.5",
+      "family": "breakout",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -10811.76,
+      "oos": {
+        "trades": 16,
+        "wins": 6,
+        "losses": 10,
+        "win_rate": 37.5,
+        "gross": -1052.91,
+        "costs": 1224.8,
+        "net": -2277.69,
+        "avg_trade": -142.36,
+        "avg_day": -162.69,
+        "profit_factor": 0.85,
+        "max_dd": -8880.05,
+        "expectancy": -142.36,
+        "max_lose_streak": 4,
+        "days": 14,
+        "days_traded": 14,
+        "green_days": 5
+      },
+      "train": {
+        "net": 639.02,
+        "avg_day": 15.98,
+        "trades": 37
+      },
+      "val": {
+        "net": 6055.01,
+        "avg_day": 465.77,
+        "trades": 12
+      }
+    },
+    {
+      "id": "combo|stoch_rsi|none|atr1.2|rr1|5m|both",
+      "name": "Stochastic + RSI / 5m / atr1.2 / rr1",
+      "family": "combo",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -10821.19,
+      "oos": {
+        "trades": 18,
+        "wins": 8,
+        "losses": 10,
+        "win_rate": 44.44,
+        "gross": -1990.01,
+        "costs": 1366.51,
+        "net": -3356.49,
+        "avg_trade": -186.47,
+        "avg_day": -239.75,
+        "profit_factor": 0.71,
+        "max_dd": -6485.6,
+        "expectancy": -186.47,
+        "max_lose_streak": 6,
+        "days": 14,
+        "days_traded": 13,
+        "green_days": 5
+      },
+      "train": {
+        "net": -7957.67,
+        "avg_day": -198.94,
+        "trades": 46
+      },
+      "val": {
+        "net": 916.38,
+        "avg_day": 70.49,
+        "trades": 11
+      }
+    },
+    {
+      "id": "breakout|range_exp|vwap|or_opp|rr1|3m|both",
+      "name": "Range-expansion breakout / 3m / or_opp / rr1",
+      "family": "breakout",
+      "tf": "3m",
+      "status": "FAILED",
+      "score": -10833.16,
+      "oos": {
+        "trades": 9,
+        "wins": 4,
+        "losses": 5,
+        "win_rate": 44.44,
+        "gross": -1930.12,
+        "costs": 675.56,
+        "net": -2605.67,
+        "avg_trade": -289.52,
+        "avg_day": -289.52,
+        "profit_factor": 0.61,
+        "max_dd": -4336.87,
+        "expectancy": -289.52,
+        "max_lose_streak": 3,
+        "days": 9,
+        "days_traded": 7,
+        "green_days": 4
+      },
+      "train": {
+        "net": -9797.81,
+        "avg_day": -408.24,
+        "trades": 23
+      },
+      "val": {
+        "net": 1392.16,
+        "avg_day": 174.02,
+        "trades": 8
+      }
+    },
+    {
+      "id": "smc|eq_high_sweep|none|atr1.2|rr1|5m|short",
+      "name": "Equal high liquidity sweep / 5m / atr1.2 / rr1",
+      "family": "smc",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -10838.03,
+      "oos": {
+        "trades": 10,
+        "wins": 4,
+        "losses": 6,
+        "win_rate": 40.0,
+        "gross": -2886.07,
+        "costs": 756.32,
+        "net": -3642.37,
+        "avg_trade": -364.24,
+        "avg_day": -260.17,
+        "profit_factor": 0.51,
+        "max_dd": -5572.7,
+        "expectancy": -364.24,
+        "max_lose_streak": 3,
+        "days": 14,
+        "days_traded": 9,
+        "green_days": 4
+      },
+      "train": {
+        "net": -7335.98,
+        "avg_day": -183.4,
+        "trades": 32
+      },
+      "val": {
+        "net": 1826.3,
+        "avg_day": 140.48,
+        "trades": 13
+      }
+    },
+    {
+      "id": "combo|adx_ema|adx20|swing|rr1|5m|both",
+      "name": "ADX + EMA / 5m / swing / rr1",
+      "family": "combo",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -10881.3,
+      "oos": {
+        "trades": 32,
+        "wins": 16,
+        "losses": 16,
+        "win_rate": 50.0,
+        "gross": -1243.74,
+        "costs": 2443.83,
+        "net": -3687.53,
+        "avg_trade": -115.24,
+        "avg_day": -263.39,
+        "profit_factor": 0.85,
+        "max_dd": -5222.19,
+        "expectancy": -115.24,
+        "max_lose_streak": 3,
+        "days": 14,
+        "days_traded": 14,
+        "green_days": 7
+      },
+      "train": {
+        "net": 1536.19,
+        "avg_day": 38.4,
+        "trades": 83
+      },
+      "val": {
+        "net": 4809.41,
+        "avg_day": 369.95,
+        "trades": 22
+      }
+    },
+    {
+      "id": "breakout|inside_break|vwap|swing|eod|15m|both",
+      "name": "Inside bar breakout / 15m / swing / eod",
+      "family": "breakout",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -10890.82,
+      "oos": {
+        "trades": 17,
+        "wins": 8,
+        "losses": 9,
+        "win_rate": 47.06,
+        "gross": -2424.49,
+        "costs": 1336.0,
+        "net": -3760.49,
+        "avg_trade": -221.21,
+        "avg_day": -134.3,
+        "profit_factor": 0.83,
+        "max_dd": -12120.18,
+        "expectancy": -221.21,
+        "max_lose_streak": 3,
+        "days": 28,
+        "days_traded": 17,
+        "green_days": 8
+      },
+      "train": {
+        "net": -7785.17,
+        "avg_day": -94.94,
+        "trades": 68
+      },
+      "val": {
+        "net": -1947.58,
+        "avg_day": -72.13,
+        "trades": 23
+      }
+    },
+    {
+      "id": "candle|outside|none|atr1.2|rr1|5m|both",
+      "name": "Outside bar / 5m / atr1.2 / rr1",
+      "family": "candle",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -10930.82,
+      "oos": {
+        "trades": 22,
+        "wins": 11,
+        "losses": 11,
+        "win_rate": 50.0,
+        "gross": -1077.96,
+        "costs": 1679.75,
+        "net": -2757.72,
+        "avg_trade": -125.35,
+        "avg_day": -196.98,
+        "profit_factor": 0.81,
+        "max_dd": -6490.63,
+        "expectancy": -125.35,
+        "max_lose_streak": 4,
+        "days": 14,
+        "days_traded": 14,
+        "green_days": 5
+      },
+      "train": {
+        "net": 21074.23,
+        "avg_day": 526.86,
+        "trades": 76
+      },
+      "val": {
+        "net": -6557.64,
+        "avg_day": -504.43,
+        "trades": 24
+      }
+    },
+    {
+      "id": "breakout|orb15|rsi50|atr1.5|rr1.25|15m|both",
+      "name": "Opening range 15m break / 15m / atr1.5 / rr1.25",
+      "family": "breakout",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -10935.66,
+      "oos": {
+        "trades": 25,
+        "wins": 11,
+        "losses": 14,
+        "win_rate": 44.0,
+        "gross": 161.98,
+        "costs": 1973.39,
+        "net": -1811.46,
+        "avg_trade": -72.46,
+        "avg_day": -64.69,
+        "profit_factor": 0.95,
+        "max_dd": -16504.17,
+        "expectancy": -72.46,
+        "max_lose_streak": 5,
+        "days": 28,
+        "days_traded": 25,
+        "green_days": 11
+      },
+      "train": {
+        "net": -5567.02,
+        "avg_day": -67.89,
+        "trades": 71
+      },
+      "val": {
+        "net": 2784.07,
+        "avg_day": 103.11,
+        "trades": 24
+      }
+    },
+    {
+      "id": "trend|vwap_trend|ema21|atr1.5|rr1.5|5m|both",
+      "name": "VWAP trend following / 5m / atr1.5 / rr1.5",
+      "family": "trend",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -11022.93,
+      "oos": {
+        "trades": 13,
+        "wins": 5,
+        "losses": 8,
+        "win_rate": 38.46,
+        "gross": -3255.22,
+        "costs": 990.02,
+        "net": -4245.24,
+        "avg_trade": -326.56,
+        "avg_day": -303.23,
+        "profit_factor": 0.69,
+        "max_dd": -5167.12,
+        "expectancy": -326.56,
+        "max_lose_streak": 3,
+        "days": 14,
+        "days_traded": 12,
+        "green_days": 4
+      },
+      "train": {
+        "net": 6972.65,
+        "avg_day": 174.32,
+        "trades": 42
+      },
+      "val": {
+        "net": -2603.84,
+        "avg_day": -200.3,
+        "trades": 9
+      }
+    },
+    {
+      "id": "trend|ma_retest|rsi50|atr1.5|rr1.25|15m|both",
+      "name": "EMA20 retest / 15m / atr1.5 / rr1.25",
+      "family": "trend",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -11076.81,
+      "oos": {
+        "trades": 17,
+        "wins": 8,
+        "losses": 9,
+        "win_rate": 47.06,
+        "gross": -4517.92,
+        "costs": 1333.1,
+        "net": -5851.01,
+        "avg_trade": -344.18,
+        "avg_day": -208.96,
+        "profit_factor": 0.73,
+        "max_dd": -12219.33,
+        "expectancy": -344.18,
+        "max_lose_streak": 4,
+        "days": 28,
+        "days_traded": 17,
+        "green_days": 8
+      },
+      "train": {
+        "net": -22223.73,
+        "avg_day": -271.02,
+        "trades": 46
+      },
+      "val": {
+        "net": 19565.46,
+        "avg_day": 724.65,
+        "trades": 16
+      }
+    },
+    {
+      "id": "smc|bos|rsi50|atr2|rr3|5m|both",
+      "name": "Break of structure / 5m / atr2 / rr3",
+      "family": "smc",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -11083.91,
+      "oos": {
+        "trades": 18,
+        "wins": 5,
+        "losses": 13,
+        "win_rate": 27.78,
+        "gross": -1737.29,
+        "costs": 1374.07,
+        "net": -3111.36,
+        "avg_trade": -172.85,
+        "avg_day": -222.24,
+        "profit_factor": 0.85,
+        "max_dd": -8647.03,
+        "expectancy": -172.85,
+        "max_lose_streak": 5,
+        "days": 14,
+        "days_traded": 14,
+        "green_days": 3
+      },
+      "train": {
+        "net": 19105.85,
+        "avg_day": 477.65,
+        "trades": 52
+      },
+      "val": {
+        "net": -3163.55,
+        "avg_day": -243.35,
+        "trades": 16
+      }
+    },
+    {
+      "id": "trend|vwap_trend|ema21|atr2|rr2|30m|both",
+      "name": "VWAP trend following / 30m / atr2 / rr2",
+      "family": "trend",
+      "tf": "30m",
+      "status": "FAILED",
+      "score": -11084.27,
+      "oos": {
+        "trades": 15,
+        "wins": 7,
+        "losses": 8,
+        "win_rate": 46.67,
+        "gross": -5568.54,
+        "costs": 1174.55,
+        "net": -6743.09,
+        "avg_trade": -449.54,
+        "avg_day": -240.82,
+        "profit_factor": 0.7,
+        "max_dd": -10513.91,
+        "expectancy": -449.54,
+        "max_lose_streak": 3,
+        "days": 28,
+        "days_traded": 15,
+        "green_days": 7
+      },
+      "train": {
+        "net": -29999.17,
+        "avg_day": -365.84,
+        "trades": 52
+      },
+      "val": {
+        "net": -3144.15,
+        "avg_day": -116.45,
+        "trades": 18
+      }
+    },
+    {
+      "id": "candle|inv_hammer|rsi50|atr2|rr3|5m|both",
+      "name": "Inverted hammer / 5m / atr2 / rr3",
+      "family": "candle",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -11098.49,
+      "oos": {
+        "trades": 8,
+        "wins": 3,
+        "losses": 5,
+        "win_rate": 37.5,
+        "gross": -3542.3,
+        "costs": 603.42,
+        "net": -4145.73,
+        "avg_trade": -518.22,
+        "avg_day": -296.12,
+        "profit_factor": 0.48,
+        "max_dd": -5422.66,
+        "expectancy": -518.22,
+        "max_lose_streak": 2,
+        "days": 14,
+        "days_traded": 8,
+        "green_days": 3
+      },
+      "train": {
+        "net": 16536.57,
+        "avg_day": 413.41,
+        "trades": 28
+      },
+      "val": {
+        "net": -1370.6,
+        "avg_day": -105.43,
+        "trades": 8
+      }
+    },
+    {
+      "id": "candle|engulf|expand|or_opp|rr3|5m|both",
+      "name": "Engulfing / 5m / or_opp / rr3",
+      "family": "candle",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -11134.49,
+      "oos": {
+        "trades": 10,
+        "wins": 3,
+        "losses": 7,
+        "win_rate": 30.0,
+        "gross": -3204.48,
+        "costs": 761.66,
+        "net": -3966.15,
+        "avg_trade": -396.62,
+        "avg_day": -283.3,
+        "profit_factor": 0.64,
+        "max_dd": -8013.02,
+        "expectancy": -396.62,
+        "max_lose_streak": 4,
+        "days": 14,
+        "days_traded": 10,
+        "green_days": 3
+      },
+      "train": {
+        "net": 9091.41,
+        "avg_day": 227.29,
+        "trades": 26
+      },
+      "val": {
+        "net": -8104.56,
+        "avg_day": -623.43,
+        "trades": 8
+      }
+    },
+    {
+      "id": "trend|macd|rsi50|atr2|rr3|5m|both",
+      "name": "MACD histogram flip / 5m / atr2 / rr3",
+      "family": "trend",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -11158.71,
+      "oos": {
+        "trades": 15,
+        "wins": 4,
+        "losses": 11,
+        "win_rate": 26.67,
+        "gross": -2438.14,
+        "costs": 1137.64,
+        "net": -3575.76,
+        "avg_trade": -238.38,
+        "avg_day": -255.41,
+        "profit_factor": 0.77,
+        "max_dd": -6668.36,
+        "expectancy": -238.38,
+        "max_lose_streak": 5,
+        "days": 14,
+        "days_traded": 13,
+        "green_days": 3
+      },
+      "train": {
+        "net": 31052.62,
+        "avg_day": 776.32,
+        "trades": 35
+      },
+      "val": {
+        "net": 13283.34,
+        "avg_day": 1021.8,
+        "trades": 13
+      }
+    },
+    {
+      "id": "breakout|range_break|adx20|swing|rr1|5m|both",
+      "name": "Multi-candle resistance/support break / 5m / swing / rr1",
+      "family": "breakout",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -11248.42,
+      "oos": {
+        "trades": 20,
+        "wins": 9,
+        "losses": 11,
+        "win_rate": 45.0,
+        "gross": -3624.6,
+        "costs": 1522.12,
+        "net": -5146.72,
+        "avg_trade": -257.34,
+        "avg_day": -367.62,
+        "profit_factor": 0.7,
+        "max_dd": -8833.59,
+        "expectancy": -257.34,
+        "max_lose_streak": 3,
+        "days": 14,
+        "days_traded": 14,
+        "green_days": 4
+      },
+      "train": {
+        "net": -8300.44,
+        "avg_day": -207.51,
+        "trades": 58
+      },
+      "val": {
+        "net": 2140.1,
+        "avg_day": 164.62,
+        "trades": 18
+      }
+    },
+    {
+      "id": "breakout|range_break|expand|candle|rr1.25|15m|both",
+      "name": "Multi-candle resistance/support break / 15m / candle / rr1.25",
+      "family": "breakout",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -11256.7,
+      "oos": {
+        "trades": 15,
+        "wins": 6,
+        "losses": 9,
+        "win_rate": 40.0,
+        "gross": -5223.91,
+        "costs": 1173.71,
+        "net": -6397.58,
+        "avg_trade": -426.51,
+        "avg_day": -228.48,
+        "profit_factor": 0.7,
+        "max_dd": -13405.02,
+        "expectancy": -426.51,
+        "max_lose_streak": 4,
+        "days": 28,
+        "days_traded": 15,
+        "green_days": 6
+      },
+      "train": {
+        "net": 6824.41,
+        "avg_day": 83.22,
+        "trades": 44
+      },
+      "val": {
+        "net": -3054.13,
+        "avg_day": -113.12,
+        "trades": 18
+      }
+    },
+    {
+      "id": "reversal|double_top|none|atr1.2|rr1|5m|short",
+      "name": "Double top / 5m / atr1.2 / rr1",
+      "family": "reversal",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -11257.42,
+      "oos": {
+        "trades": 24,
+        "wins": 11,
+        "losses": 13,
+        "win_rate": 45.83,
+        "gross": -3488.34,
+        "costs": 1817.98,
+        "net": -5306.29,
+        "avg_trade": -221.1,
+        "avg_day": -379.02,
+        "profit_factor": 0.66,
+        "max_dd": -7403.57,
+        "expectancy": -221.1,
+        "max_lose_streak": 4,
+        "days": 14,
+        "days_traded": 13,
+        "green_days": 5
+      },
+      "train": {
+        "net": -1489.21,
+        "avg_day": -37.23,
+        "trades": 71
+      },
+      "val": {
+        "net": 5589.06,
+        "avg_day": 429.93,
+        "trades": 27
+      }
+    },
+    {
+      "id": "breakout|first15|vwap|candle|rr1.5|5m|both",
+      "name": "First 15-minute break / 5m / candle / rr1.5",
+      "family": "breakout",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -11285.04,
+      "oos": {
+        "trades": 17,
+        "wins": 7,
+        "losses": 10,
+        "win_rate": 41.18,
+        "gross": -3680.65,
+        "costs": 1298.33,
+        "net": -4978.97,
+        "avg_trade": -292.88,
+        "avg_day": -355.64,
+        "profit_factor": 0.61,
+        "max_dd": -8503.85,
+        "expectancy": -292.88,
+        "max_lose_streak": 3,
+        "days": 14,
+        "days_traded": 14,
+        "green_days": 5
+      },
+      "train": {
+        "net": 2197.71,
+        "avg_day": 54.94,
+        "trades": 42
+      },
+      "val": {
+        "net": -7054.0,
+        "avg_day": -542.62,
+        "trades": 13
+      }
+    },
+    {
+      "id": "trend|pullback|ema21|atr1.2|eod|15m|both",
+      "name": "Trend pullback to EMA21 / 15m / atr1.2 / eod",
+      "family": "trend",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -11319.49,
+      "oos": {
+        "trades": 23,
+        "wins": 8,
+        "losses": 15,
+        "win_rate": 34.78,
+        "gross": -1596.99,
+        "costs": 1813.32,
+        "net": -3410.34,
+        "avg_trade": -148.28,
+        "avg_day": -121.8,
+        "profit_factor": 0.9,
+        "max_dd": -21462.24,
+        "expectancy": -148.28,
+        "max_lose_streak": 5,
+        "days": 28,
+        "days_traded": 23,
+        "green_days": 8
+      },
+      "train": {
+        "net": -11265.18,
+        "avg_day": -137.38,
+        "trades": 59
+      },
+      "val": {
+        "net": -9820.92,
+        "avg_day": -363.74,
+        "trades": 20
+      }
+    },
+    {
+      "id": "trend|lh_ll|vwap|candle|rr1.5|5m|both",
+      "name": "Lower high lower low / 5m / candle / rr1.5",
+      "family": "trend",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -11339.52,
+      "oos": {
+        "trades": 23,
+        "wins": 8,
+        "losses": 15,
+        "win_rate": 34.78,
+        "gross": -3568.68,
+        "costs": 1755.12,
+        "net": -5323.81,
+        "avg_trade": -231.47,
+        "avg_day": -380.27,
+        "profit_factor": 0.63,
+        "max_dd": -9143.46,
+        "expectancy": -231.47,
+        "max_lose_streak": 5,
+        "days": 14,
+        "days_traded": 14,
+        "green_days": 3
+      },
+      "train": {
+        "net": -2708.7,
+        "avg_day": -67.72,
+        "trades": 62
+      },
+      "val": {
+        "net": 916.27,
+        "avg_day": 70.48,
+        "trades": 25
+      }
+    },
+    {
+      "id": "combo|ema_inside_atr|vwap|candle|rr1.5|5m|both",
+      "name": "EMA trend + inside bar + ATR stop / 5m / candle / rr1.5",
+      "family": "combo",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -11410.0,
+      "oos": {
+        "trades": 22,
+        "wins": 7,
+        "losses": 15,
+        "win_rate": 31.82,
+        "gross": -4527.07,
+        "costs": 1669.11,
+        "net": -6196.19,
+        "avg_trade": -281.64,
+        "avg_day": -442.58,
+        "profit_factor": 0.57,
+        "max_dd": -7935.21,
+        "expectancy": -281.64,
+        "max_lose_streak": 4,
+        "days": 14,
+        "days_traded": 14,
+        "green_days": 5
+      },
+      "train": {
+        "net": -5847.17,
+        "avg_day": -146.18,
+        "trades": 63
+      },
+      "val": {
+        "net": -5403.57,
+        "avg_day": -415.66,
+        "trades": 18
+      }
+    },
+    {
+      "id": "breakout|inside_break|ema21|atr2|rr2|10m|both",
+      "name": "Inside bar breakout / 10m / atr2 / rr2",
+      "family": "breakout",
+      "tf": "10m",
+      "status": "FAILED",
+      "score": -11435.8,
+      "oos": {
+        "trades": 12,
+        "wins": 5,
+        "losses": 7,
+        "win_rate": 41.67,
+        "gross": -3487.24,
+        "costs": 927.62,
+        "net": -4414.88,
+        "avg_trade": -367.91,
+        "avg_day": -315.35,
+        "profit_factor": 0.65,
+        "max_dd": -10360.12,
+        "expectancy": -367.91,
+        "max_lose_streak": 6,
+        "days": 14,
+        "days_traded": 11,
+        "green_days": 4
+      },
+      "train": {
+        "net": 23244.73,
+        "avg_day": 581.12,
+        "trades": 40
+      },
+      "val": {
+        "net": 1955.81,
+        "avg_day": 150.45,
+        "trades": 13
+      }
+    },
+    {
+      "id": "trend|ma_retest|none|atr1.2|rr1|5m|both",
+      "name": "EMA20 retest / 5m / atr1.2 / rr1",
+      "family": "trend",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -11504.33,
+      "oos": {
+        "trades": 23,
+        "wins": 10,
+        "losses": 13,
+        "win_rate": 43.48,
+        "gross": -4712.95,
+        "costs": 1741.1,
+        "net": -6454.07,
+        "avg_trade": -280.61,
+        "avg_day": -461.0,
+        "profit_factor": 0.59,
+        "max_dd": -6823.45,
+        "expectancy": -280.61,
+        "max_lose_streak": 5,
+        "days": 14,
+        "days_traded": 14,
+        "green_days": 4
+      },
+      "train": {
+        "net": 8255.34,
+        "avg_day": 206.38,
+        "trades": 70
+      },
+      "val": {
+        "net": -5572.19,
+        "avg_day": -428.63,
+        "trades": 22
+      }
+    },
+    {
+      "id": "smc|liq_sweep|none|atr1.2|rr1|5m|both",
+      "name": "Liquidity sweep / 5m / atr1.2 / rr1",
+      "family": "smc",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -11519.22,
+      "oos": {
+        "trades": 8,
+        "wins": 1,
+        "losses": 7,
+        "win_rate": 12.5,
+        "gross": -6798.93,
+        "costs": 593.89,
+        "net": -7392.8,
+        "avg_trade": -924.1,
+        "avg_day": -528.06,
+        "profit_factor": 0.08,
+        "max_dd": -7392.8,
+        "expectancy": -924.1,
+        "max_lose_streak": 5,
+        "days": 14,
+        "days_traded": 8,
+        "green_days": 1
+      },
+      "train": {
+        "net": -24153.19,
+        "avg_day": -603.83,
+        "trades": 25
+      },
+      "val": {
+        "net": -10475.41,
+        "avg_day": -805.8,
+        "trades": 11
+      }
+    },
+    {
+      "id": "reversal|double_top|rsi50|atr1.5|rr1.25|15m|short",
+      "name": "Double top / 15m / atr1.5 / rr1.25",
+      "family": "reversal",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -11645.25,
+      "oos": {
+        "trades": 13,
+        "wins": 4,
+        "losses": 9,
+        "win_rate": 30.77,
+        "gross": -9676.17,
+        "costs": 1007.8,
+        "net": -10684.0,
+        "avg_trade": -821.85,
+        "avg_day": -381.57,
+        "profit_factor": 0.42,
+        "max_dd": -12935.46,
+        "expectancy": -821.85,
+        "max_lose_streak": 4,
+        "days": 28,
+        "days_traded": 12,
+        "green_days": 3
+      },
+      "train": {
+        "net": 8425.22,
+        "avg_day": 102.75,
+        "trades": 66
+      },
+      "val": {
+        "net": -5779.0,
+        "avg_day": -214.04,
+        "trades": 12
+      }
+    },
+    {
+      "id": "candle|pin|vwap|candle|rr1.5|5m|both",
+      "name": "Pin bar / 5m / candle / rr1.5",
+      "family": "candle",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -11650.58,
+      "oos": {
+        "trades": 20,
+        "wins": 5,
+        "losses": 15,
+        "win_rate": 25.0,
+        "gross": -5699.27,
+        "costs": 1517.4,
+        "net": -7216.6,
+        "avg_trade": -360.83,
+        "avg_day": -515.47,
+        "profit_factor": 0.48,
+        "max_dd": -7216.6,
+        "expectancy": -360.83,
+        "max_lose_streak": 5,
+        "days": 14,
+        "days_traded": 13,
+        "green_days": 4
+      },
+      "train": {
+        "net": 6826.26,
+        "avg_day": 170.66,
+        "trades": 74
+      },
+      "val": {
+        "net": 3191.8,
+        "avg_day": 245.52,
+        "trades": 22
+      }
+    },
+    {
+      "id": "trend|lh_ll|none|or_opp|rr2|15m|both",
+      "name": "Lower high lower low / 15m / or_opp / rr2",
+      "family": "trend",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -11656.36,
+      "oos": {
+        "trades": 27,
+        "wins": 8,
+        "losses": 19,
+        "win_rate": 29.63,
+        "gross": -6725.24,
+        "costs": 2114.83,
+        "net": -8840.04,
+        "avg_trade": -327.41,
+        "avg_day": -315.72,
+        "profit_factor": 0.76,
+        "max_dd": -17030.65,
+        "expectancy": -327.41,
+        "max_lose_streak": 6,
+        "days": 28,
+        "days_traded": 24,
+        "green_days": 8
+      },
+      "train": {
+        "net": 5648.63,
+        "avg_day": 68.89,
+        "trades": 80
+      },
+      "val": {
+        "net": 946.21,
+        "avg_day": 35.04,
+        "trades": 19
+      }
+    },
+    {
+      "id": "combo|atr_pa|expand|or_opp|rr3|5m|both",
+      "name": "ATR + price action / 5m / or_opp / rr3",
+      "family": "combo",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -11664.39,
+      "oos": {
+        "trades": 13,
+        "wins": 2,
+        "losses": 11,
+        "win_rate": 15.38,
+        "gross": -4966.04,
+        "costs": 989.64,
+        "net": -5955.66,
+        "avg_trade": -458.13,
+        "avg_day": -425.4,
+        "profit_factor": 0.64,
+        "max_dd": -11324.9,
+        "expectancy": -458.13,
+        "max_lose_streak": 7,
+        "days": 14,
+        "days_traded": 12,
+        "green_days": 2
+      },
+      "train": {
+        "net": 11435.36,
+        "avg_day": 285.88,
+        "trades": 41
+      },
+      "val": {
+        "net": -2068.89,
+        "avg_day": -159.15,
+        "trades": 15
+      }
+    },
+    {
+      "id": "candle|shooting|ema21|atr1.5|rr1.5|5m|short",
+      "name": "Shooting star / 5m / atr1.5 / rr1.5",
+      "family": "candle",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -11755.96,
+      "oos": {
+        "trades": 15,
+        "wins": 5,
+        "losses": 10,
+        "win_rate": 33.33,
+        "gross": -5800.71,
+        "costs": 1136.14,
+        "net": -6936.84,
+        "avg_trade": -462.46,
+        "avg_day": -495.49,
+        "profit_factor": 0.57,
+        "max_dd": -9878.77,
+        "expectancy": -462.46,
+        "max_lose_streak": 5,
+        "days": 14,
+        "days_traded": 11,
+        "green_days": 3
+      },
+      "train": {
+        "net": 10109.79,
+        "avg_day": 252.74,
+        "trades": 33
+      },
+      "val": {
+        "net": 8604.56,
+        "avg_day": 661.89,
+        "trades": 10
+      }
+    },
+    {
+      "id": "trend|vwap_trend|none|atr1.5|rr1.5|10m|both",
+      "name": "VWAP trend following / 10m / atr1.5 / rr1.5",
+      "family": "trend",
+      "tf": "10m",
+      "status": "FAILED",
+      "score": -11843.67,
+      "oos": {
+        "trades": 10,
+        "wins": 3,
+        "losses": 7,
+        "win_rate": 30.0,
+        "gross": -7130.52,
+        "costs": 769.97,
+        "net": -7900.5,
+        "avg_trade": -790.05,
+        "avg_day": -564.32,
+        "profit_factor": 0.47,
+        "max_dd": -8304.52,
+        "expectancy": -790.05,
+        "max_lose_streak": 4,
+        "days": 14,
+        "days_traded": 10,
+        "green_days": 3
+      },
+      "train": {
+        "net": 9373.89,
+        "avg_day": 234.35,
+        "trades": 32
+      },
+      "val": {
+        "net": 6477.27,
+        "avg_day": 498.25,
+        "trades": 11
+      }
+    },
+    {
+      "id": "combo|adx_ema|expand|candle|rr1.25|15m|both",
+      "name": "ADX + EMA / 15m / candle / rr1.25",
+      "family": "combo",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -11870.95,
+      "oos": {
+        "trades": 14,
+        "wins": 3,
+        "losses": 11,
+        "win_rate": 21.43,
+        "gross": -11303.67,
+        "costs": 1082.26,
+        "net": -12385.9,
+        "avg_trade": -884.71,
+        "avg_day": -442.35,
+        "profit_factor": 0.34,
+        "max_dd": -15231.1,
+        "expectancy": -884.71,
+        "max_lose_streak": 5,
+        "days": 28,
+        "days_traded": 13,
+        "green_days": 2
+      },
+      "train": {
+        "net": -4994.3,
+        "avg_day": -60.91,
+        "trades": 48
+      },
+      "val": {
+        "net": 1851.3,
+        "avg_day": 68.57,
+        "trades": 22
+      }
+    },
+    {
+      "id": "reversal|double_bot|ema21|atr1.5|rr1.5|5m|long",
+      "name": "Double bottom / 5m / atr1.5 / rr1.5",
+      "family": "reversal",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -11952.19,
+      "oos": {
+        "trades": 16,
+        "wins": 5,
+        "losses": 11,
+        "win_rate": 31.25,
+        "gross": -7061.9,
+        "costs": 1206.29,
+        "net": -8268.17,
+        "avg_trade": -516.76,
+        "avg_day": -590.58,
+        "profit_factor": 0.5,
+        "max_dd": -8268.17,
+        "expectancy": -516.76,
+        "max_lose_streak": 4,
+        "days": 14,
+        "days_traded": 13,
+        "green_days": 4
+      },
+      "train": {
+        "net": 15702.3,
+        "avg_day": 392.56,
+        "trades": 61
+      },
+      "val": {
+        "net": 1961.05,
+        "avg_day": 150.85,
+        "trades": 22
+      }
+    },
+    {
+      "id": "trend|hh_hl|adx20|swing|rr1|5m|both",
+      "name": "Higher high higher low / 5m / swing / rr1",
+      "family": "trend",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -11963.21,
+      "oos": {
+        "trades": 24,
+        "wins": 9,
+        "losses": 15,
+        "win_rate": 37.5,
+        "gross": -7363.55,
+        "costs": 1816.61,
+        "net": -9180.16,
+        "avg_trade": -382.51,
+        "avg_day": -655.73,
+        "profit_factor": 0.58,
+        "max_dd": -9180.16,
+        "expectancy": -382.51,
+        "max_lose_streak": 4,
+        "days": 14,
+        "days_traded": 14,
+        "green_days": 4
+      },
+      "train": {
+        "net": -9677.17,
+        "avg_day": -241.93,
+        "trades": 68
+      },
+      "val": {
+        "net": 5170.87,
+        "avg_day": 397.76,
+        "trades": 20
+      }
+    },
+    {
+      "id": "smc|bos|vwap|swing|eod|15m|both",
+      "name": "Break of structure / 15m / swing / eod",
+      "family": "smc",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -12070.46,
+      "oos": {
+        "trades": 28,
+        "wins": 9,
+        "losses": 19,
+        "win_rate": 32.14,
+        "gross": -8081.53,
+        "costs": 2194.72,
+        "net": -10276.23,
+        "avg_trade": -367.01,
+        "avg_day": -367.01,
+        "profit_factor": 0.77,
+        "max_dd": -22760.08,
+        "expectancy": -367.01,
+        "max_lose_streak": 8,
+        "days": 28,
+        "days_traded": 28,
+        "green_days": 9
+      },
+      "train": {
+        "net": 4473.87,
+        "avg_day": 54.56,
+        "trades": 80
+      },
+      "val": {
+        "net": 20503.77,
+        "avg_day": 759.4,
+        "trades": 26
+      }
+    },
+    {
+      "id": "reversal|double_bot|adx20|atr2|rr2|15m|long",
+      "name": "Double bottom / 15m / atr2 / rr2",
+      "family": "reversal",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -12232.83,
+      "oos": {
+        "trades": 15,
+        "wins": 6,
+        "losses": 9,
+        "win_rate": 40.0,
+        "gross": -14734.26,
+        "costs": 1157.34,
+        "net": -15891.58,
+        "avg_trade": -1059.44,
+        "avg_day": -567.56,
+        "profit_factor": 0.33,
+        "max_dd": -16954.5,
+        "expectancy": -1059.44,
+        "max_lose_streak": 4,
+        "days": 28,
+        "days_traded": 15,
+        "green_days": 6
+      },
+      "train": {
+        "net": -18040.09,
+        "avg_day": -220.0,
+        "trades": 41
+      },
+      "val": {
+        "net": -421.52,
+        "avg_day": -15.61,
+        "trades": 19
+      }
+    },
+    {
+      "id": "combo|macd_ema|rsi50|atr1.5|rr1.25|15m|both",
+      "name": "MACD + EMA / 15m / atr1.5 / rr1.25",
+      "family": "combo",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -12557.02,
+      "oos": {
+        "trades": 41,
+        "wins": 19,
+        "losses": 22,
+        "win_rate": 46.34,
+        "gross": -5324.58,
+        "costs": 3225.6,
+        "net": -8550.22,
+        "avg_trade": -208.54,
+        "avg_day": -305.36,
+        "profit_factor": 0.85,
+        "max_dd": -36076.51,
+        "expectancy": -208.54,
+        "max_lose_streak": 6,
+        "days": 28,
+        "days_traded": 28,
+        "green_days": 9
+      },
+      "train": {
+        "net": -172.69,
+        "avg_day": -2.11,
+        "trades": 118
+      },
+      "val": {
+        "net": 1716.77,
+        "avg_day": 63.58,
+        "trades": 38
+      }
+    },
+    {
+      "id": "combo|macd_ema|none|atr1.2|rr1|5m|both",
+      "name": "MACD + EMA / 5m / atr1.2 / rr1",
+      "family": "combo",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -12604.53,
+      "oos": {
+        "trades": 22,
+        "wins": 7,
+        "losses": 15,
+        "win_rate": 31.82,
+        "gross": -9749.02,
+        "costs": 1671.64,
+        "net": -11420.69,
+        "avg_trade": -519.12,
+        "avg_day": -815.76,
+        "profit_factor": 0.42,
+        "max_dd": -11420.69,
+        "expectancy": -519.12,
+        "max_lose_streak": 5,
+        "days": 14,
+        "days_traded": 14,
+        "green_days": 3
+      },
+      "train": {
+        "net": 7978.59,
+        "avg_day": 199.46,
+        "trades": 88
+      },
+      "val": {
+        "net": -1719.58,
+        "avg_day": -132.28,
+        "trades": 23
+      }
+    },
+    {
+      "id": "breakout|range_break|ema21|atr2|rr2|3m|both",
+      "name": "Multi-candle resistance/support break / 3m / atr2 / rr2",
+      "family": "breakout",
+      "tf": "3m",
+      "status": "FAILED",
+      "score": -12610.59,
+      "oos": {
+        "trades": 11,
+        "wins": 2,
+        "losses": 9,
+        "win_rate": 18.18,
+        "gross": -7186.4,
+        "costs": 820.55,
+        "net": -8006.94,
+        "avg_trade": -727.9,
+        "avg_day": -889.66,
+        "profit_factor": 0.36,
+        "max_dd": -8006.94,
+        "expectancy": -727.9,
+        "max_lose_streak": 5,
+        "days": 9,
+        "days_traded": 9,
+        "green_days": 2
+      },
+      "train": {
+        "net": 7868.61,
+        "avg_day": 327.86,
+        "trades": 33
+      },
+      "val": {
+        "net": 286.89,
+        "avg_day": 35.86,
+        "trades": 11
+      }
+    },
+    {
+      "id": "smc|fvg|ema21|atr1.2|eod|15m|both",
+      "name": "Fair value gap / 15m / atr1.2 / eod",
+      "family": "smc",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -12622.75,
+      "oos": {
+        "trades": 28,
+        "wins": 8,
+        "losses": 20,
+        "win_rate": 28.57,
+        "gross": -12207.9,
+        "costs": 2186.48,
+        "net": -14394.39,
+        "avg_trade": -514.09,
+        "avg_day": -514.09,
+        "profit_factor": 0.66,
+        "max_dd": -26744.25,
+        "expectancy": -514.09,
+        "max_lose_streak": 6,
+        "days": 28,
+        "days_traded": 28,
+        "green_days": 8
+      },
+      "train": {
+        "net": -3940.35,
+        "avg_day": -48.05,
+        "trades": 77
+      },
+      "val": {
+        "net": 15580.93,
+        "avg_day": 577.07,
+        "trades": 27
+      }
+    },
+    {
+      "id": "candle|soldiers|ema21|atr1.5|rr1.5|5m|both",
+      "name": "Three white soldiers / 5m / atr1.5 / rr1.5",
+      "family": "candle",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -12680.8,
+      "oos": {
+        "trades": 16,
+        "wins": 4,
+        "losses": 12,
+        "win_rate": 25.0,
+        "gross": -10770.79,
+        "costs": 1202.38,
+        "net": -11973.19,
+        "avg_trade": -748.32,
+        "avg_day": -855.23,
+        "profit_factor": 0.36,
+        "max_dd": -11973.19,
+        "expectancy": -748.32,
+        "max_lose_streak": 5,
+        "days": 14,
+        "days_traded": 12,
+        "green_days": 2
+      },
+      "train": {
+        "net": 1303.92,
+        "avg_day": 32.6,
+        "trades": 57
+      },
+      "val": {
+        "net": -11170.94,
+        "avg_day": -859.3,
+        "trades": 18
+      }
+    },
+    {
+      "id": "breakout|inside_break|none|atr1.5|rr1.5|3m|both",
+      "name": "Inside bar breakout / 3m / atr1.5 / rr1.5",
+      "family": "breakout",
+      "tf": "3m",
+      "status": "FAILED",
+      "score": -12915.06,
+      "oos": {
+        "trades": 10,
+        "wins": 1,
+        "losses": 9,
+        "win_rate": 10.0,
+        "gross": -9011.74,
+        "costs": 738.15,
+        "net": -9749.87,
+        "avg_trade": -974.99,
+        "avg_day": -1083.32,
+        "profit_factor": 0.15,
+        "max_dd": -9749.87,
+        "expectancy": -974.99,
+        "max_lose_streak": 7,
+        "days": 9,
+        "days_traded": 9,
+        "green_days": 1
+      },
+      "train": {
+        "net": -12445.6,
+        "avg_day": -518.57,
+        "trades": 29
+      },
+      "val": {
+        "net": -766.07,
+        "avg_day": -95.76,
+        "trades": 12
+      }
+    },
+    {
+      "id": "breakout|pdh|rsi50|atr2|rr3|5m|short",
+      "name": "Previous day high break / 5m / atr2 / rr3",
+      "family": "breakout",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 14,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "breakout|pdh|vwap|swing|eod|15m|short",
+      "name": "Previous day high break / 15m / swing / eod",
+      "family": "breakout",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 28,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "breakout|pdl|adx20|swing|rr1|5m|long",
+      "name": "Previous day low break / 5m / swing / rr1",
+      "family": "breakout",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 14,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "breakout|pdl|expand|candle|rr1.25|15m|long",
+      "name": "Previous day low break / 15m / candle / rr1.25",
+      "family": "breakout",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 28,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "breakout|consol_break|expand|or_opp|rr3|5m|both",
+      "name": "Consolidation breakout / 5m / or_opp / rr3",
+      "family": "breakout",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 14,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "breakout|consol_break|ema21|atr1.2|eod|15m|both",
+      "name": "Consolidation breakout / 15m / atr1.2 / eod",
+      "family": "breakout",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 28,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "breakout|squeeze_break|ema21|atr1.5|rr1.5|5m|both",
+      "name": "Bollinger squeeze breakout / 5m / atr1.5 / rr1.5",
+      "family": "breakout",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 5,
+        "wins": 3,
+        "losses": 2,
+        "win_rate": 60.0,
+        "gross": 2747.99,
+        "costs": 385.79,
+        "net": 2362.2,
+        "avg_trade": 472.44,
+        "avg_day": 168.73,
+        "profit_factor": 1.76,
+        "max_dd": -1829.66,
+        "expectancy": 472.44,
+        "max_lose_streak": 1,
+        "days": 14,
+        "days_traded": 5,
+        "green_days": 3
+      },
+      "train": {
+        "net": 995.27,
+        "avg_day": 24.88,
+        "trades": 20
+      },
+      "val": {
+        "net": 1406.39,
+        "avg_day": 108.18,
+        "trades": 4
+      }
+    },
+    {
+      "id": "breakout|squeeze_break|adx20|atr2|rr2|15m|both",
+      "name": "Bollinger squeeze breakout / 15m / atr2 / rr2",
+      "family": "breakout",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 1,
+        "wins": 0,
+        "losses": 1,
+        "win_rate": 0.0,
+        "gross": -2122.53,
+        "costs": 74.78,
+        "net": -2197.32,
+        "avg_trade": -2197.32,
+        "avg_day": -78.48,
+        "profit_factor": 0.0,
+        "max_dd": -2197.32,
+        "expectancy": -2197.32,
+        "max_lose_streak": 1,
+        "days": 28,
+        "days_traded": 1,
+        "green_days": 0
+      },
+      "train": {
+        "net": -11129.22,
+        "avg_day": -135.72,
+        "trades": 15
+      },
+      "val": {
+        "net": 10591.47,
+        "avg_day": 392.28,
+        "trades": 4
+      }
+    },
+    {
+      "id": "breakout|failed_break|vwap|candle|rr1.5|5m|both",
+      "name": "Failed breakout reversal / 5m / candle / rr1.5",
+      "family": "breakout",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 14,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "breakout|failed_break|none|or_opp|rr2|15m|both",
+      "name": "Failed breakout reversal / 15m / or_opp / rr2",
+      "family": "breakout",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 28,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "trend|ema9_21|expand|or_opp|rr3|5m|both",
+      "name": "EMA 9/21 crossover / 5m / or_opp / rr3",
+      "family": "trend",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 4,
+        "wins": 1,
+        "losses": 3,
+        "win_rate": 25.0,
+        "gross": -3569.06,
+        "costs": 299.52,
+        "net": -3868.58,
+        "avg_trade": -967.14,
+        "avg_day": -276.33,
+        "profit_factor": 0.21,
+        "max_dd": -4880.77,
+        "expectancy": -967.14,
+        "max_lose_streak": 3,
+        "days": 14,
+        "days_traded": 4,
+        "green_days": 1
+      },
+      "train": {
+        "net": -5869.59,
+        "avg_day": -146.74,
+        "trades": 9
+      },
+      "val": {
+        "net": -9472.08,
+        "avg_day": -728.62,
+        "trades": 5
+      }
+    },
+    {
+      "id": "trend|adx_trend|ema21|atr1.5|rr1.5|5m|both",
+      "name": "ADX trend strength / 5m / atr1.5 / rr1.5",
+      "family": "trend",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 5,
+        "wins": 0,
+        "losses": 5,
+        "win_rate": 0.0,
+        "gross": -7437.22,
+        "costs": 368.6,
+        "net": -7805.82,
+        "avg_trade": -1561.16,
+        "avg_day": -557.56,
+        "profit_factor": 0.0,
+        "max_dd": -7805.82,
+        "expectancy": -1561.16,
+        "max_lose_streak": 5,
+        "days": 14,
+        "days_traded": 5,
+        "green_days": 0
+      },
+      "train": {
+        "net": -1514.62,
+        "avg_day": -37.87,
+        "trades": 30
+      },
+      "val": {
+        "net": 84.13,
+        "avg_day": 6.47,
+        "trades": 4
+      }
+    },
+    {
+      "id": "trend|adx_trend|adx20|atr2|rr2|15m|both",
+      "name": "ADX trend strength / 15m / atr2 / rr2",
+      "family": "trend",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 2,
+        "wins": 0,
+        "losses": 2,
+        "win_rate": 0.0,
+        "gross": -5672.22,
+        "costs": 147.57,
+        "net": -5819.78,
+        "avg_trade": -2909.89,
+        "avg_day": -207.85,
+        "profit_factor": 0.0,
+        "max_dd": -5819.78,
+        "expectancy": -2909.89,
+        "max_lose_streak": 2,
+        "days": 28,
+        "days_traded": 2,
+        "green_days": 0
+      },
+      "train": {
+        "net": -3199.82,
+        "avg_day": -39.02,
+        "trades": 15
+      },
+      "val": {
+        "net": 12710.57,
+        "avg_day": 470.76,
+        "trades": 5
+      }
+    },
+    {
+      "id": "reversal|rsi_os|expand|candle|rr1.25|15m|long",
+      "name": "RSI oversold reversal / 15m / candle / rr1.25",
+      "family": "reversal",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 2,
+        "wins": 1,
+        "losses": 1,
+        "win_rate": 50.0,
+        "gross": 713.82,
+        "costs": 158.57,
+        "net": 555.25,
+        "avg_trade": 277.62,
+        "avg_day": 19.83,
+        "profit_factor": 1.33,
+        "max_dd": -1675.6,
+        "expectancy": 277.62,
+        "max_lose_streak": 1,
+        "days": 28,
+        "days_traded": 2,
+        "green_days": 1
+      },
+      "train": {
+        "net": -5416.17,
+        "avg_day": -66.05,
+        "trades": 5
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "reversal|rsi_ob|vwap|candle|rr1.5|5m|short",
+      "name": "RSI overbought reversal / 5m / candle / rr1.5",
+      "family": "reversal",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 2,
+        "wins": 2,
+        "losses": 0,
+        "win_rate": 100.0,
+        "gross": 3754.06,
+        "costs": 160.73,
+        "net": 3593.33,
+        "avg_trade": 1796.66,
+        "avg_day": 256.67,
+        "profit_factor": 9.99,
+        "max_dd": 0,
+        "expectancy": 1796.66,
+        "max_lose_streak": 0,
+        "days": 14,
+        "days_traded": 2,
+        "green_days": 2
+      },
+      "train": {
+        "net": -2714.36,
+        "avg_day": -67.86,
+        "trades": 7
+      },
+      "val": {
+        "net": -939.85,
+        "avg_day": -72.3,
+        "trades": 3
+      }
+    },
+    {
+      "id": "reversal|rsi_ob|none|or_opp|rr2|15m|short",
+      "name": "RSI overbought reversal / 15m / or_opp / rr2",
+      "family": "reversal",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 1,
+        "wins": 1,
+        "losses": 0,
+        "win_rate": 100.0,
+        "gross": 1436.5,
+        "costs": 81.55,
+        "net": 1354.95,
+        "avg_trade": 1354.95,
+        "avg_day": 48.39,
+        "profit_factor": 9.99,
+        "max_dd": 0,
+        "expectancy": 1354.95,
+        "max_lose_streak": 0,
+        "days": 28,
+        "days_traded": 1,
+        "green_days": 1
+      },
+      "train": {
+        "net": 2673.76,
+        "avg_day": 32.61,
+        "trades": 7
+      },
+      "val": {
+        "net": 3610.63,
+        "avg_day": 133.73,
+        "trades": 6
+      }
+    },
+    {
+      "id": "reversal|bb_rev|expand|or_opp|rr3|5m|both",
+      "name": "Bollinger band reversal / 5m / or_opp / rr3",
+      "family": "reversal",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 6,
+        "wins": 4,
+        "losses": 2,
+        "win_rate": 66.67,
+        "gross": 10482.62,
+        "costs": 478.78,
+        "net": 10003.85,
+        "avg_trade": 1667.31,
+        "avg_day": 714.56,
+        "profit_factor": 4.55,
+        "max_dd": -1790.04,
+        "expectancy": 1667.31,
+        "max_lose_streak": 1,
+        "days": 14,
+        "days_traded": 6,
+        "green_days": 4
+      },
+      "train": {
+        "net": 8383.5,
+        "avg_day": 209.59,
+        "trades": 18
+      },
+      "val": {
+        "net": 4988.29,
+        "avg_day": 383.71,
+        "trades": 6
+      }
+    },
+    {
+      "id": "reversal|bb_rev|ema21|atr1.2|eod|15m|both",
+      "name": "Bollinger band reversal / 15m / atr1.2 / eod",
+      "family": "reversal",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 3,
+        "wins": 3,
+        "losses": 0,
+        "win_rate": 100.0,
+        "gross": 10531.62,
+        "costs": 257.28,
+        "net": 10274.35,
+        "avg_trade": 3424.78,
+        "avg_day": 366.94,
+        "profit_factor": 9.99,
+        "max_dd": 0,
+        "expectancy": 3424.78,
+        "max_lose_streak": 0,
+        "days": 28,
+        "days_traded": 3,
+        "green_days": 3
+      },
+      "train": {
+        "net": -1836.37,
+        "avg_day": -22.39,
+        "trades": 1
+      },
+      "val": {
+        "net": -2384.09,
+        "avg_day": -88.3,
+        "trades": 1
+      }
+    },
+    {
+      "id": "reversal|support_rej|rsi50|atr2|rr3|5m|both",
+      "name": "PDL support rejection / 5m / atr2 / rr3",
+      "family": "reversal",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 2,
+        "wins": 0,
+        "losses": 2,
+        "win_rate": 0.0,
+        "gross": -3159.17,
+        "costs": 147.75,
+        "net": -3306.92,
+        "avg_trade": -1653.46,
+        "avg_day": -236.21,
+        "profit_factor": 0.0,
+        "max_dd": -3306.92,
+        "expectancy": -1653.46,
+        "max_lose_streak": 2,
+        "days": 14,
+        "days_traded": 2,
+        "green_days": 0
+      },
+      "train": {
+        "net": -3337.91,
+        "avg_day": -83.45,
+        "trades": 5
+      },
+      "val": {
+        "net": 2517.41,
+        "avg_day": 193.65,
+        "trades": 1
+      }
+    },
+    {
+      "id": "reversal|support_rej|vwap|swing|eod|15m|both",
+      "name": "PDL support rejection / 15m / swing / eod",
+      "family": "reversal",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 2,
+        "wins": 1,
+        "losses": 1,
+        "win_rate": 50.0,
+        "gross": -1741.38,
+        "costs": 154.72,
+        "net": -1896.1,
+        "avg_trade": -948.05,
+        "avg_day": -67.72,
+        "profit_factor": 0.22,
+        "max_dd": -2422.08,
+        "expectancy": -948.05,
+        "max_lose_streak": 1,
+        "days": 28,
+        "days_traded": 2,
+        "green_days": 1
+      },
+      "train": {
+        "net": -5634.15,
+        "avg_day": -68.71,
+        "trades": 12
+      },
+      "val": {
+        "net": -316.39,
+        "avg_day": -11.72,
+        "trades": 3
+      }
+    },
+    {
+      "id": "reversal|resist_rej|adx20|swing|rr1|5m|both",
+      "name": "PDH resistance rejection / 5m / swing / rr1",
+      "family": "reversal",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 3,
+        "wins": 3,
+        "losses": 0,
+        "win_rate": 100.0,
+        "gross": 4349.43,
+        "costs": 237.68,
+        "net": 4111.75,
+        "avg_trade": 1370.58,
+        "avg_day": 293.7,
+        "profit_factor": 9.99,
+        "max_dd": 0,
+        "expectancy": 1370.58,
+        "max_lose_streak": 0,
+        "days": 14,
+        "days_traded": 3,
+        "green_days": 3
+      },
+      "train": {
+        "net": -5472.96,
+        "avg_day": -136.82,
+        "trades": 12
+      },
+      "val": {
+        "net": 2559.36,
+        "avg_day": 196.87,
+        "trades": 3
+      }
+    },
+    {
+      "id": "reversal|resist_rej|expand|candle|rr1.25|15m|both",
+      "name": "PDH resistance rejection / 15m / candle / rr1.25",
+      "family": "reversal",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 28,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 230.48,
+        "avg_day": 2.81,
+        "trades": 10
+      },
+      "val": {
+        "net": 5861.11,
+        "avg_day": 217.08,
+        "trades": 2
+      }
+    },
+    {
+      "id": "reversal|vwap_mr|vwap|candle|rr1.5|5m|both",
+      "name": "VWAP mean reversion / 5m / candle / rr1.5",
+      "family": "reversal",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 14,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "candle|hanging|expand|candle|rr1.25|15m|both",
+      "name": "Hanging man / 15m / candle / rr1.25",
+      "family": "candle",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 28,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "candle|morning|none|or_opp|rr2|15m|long",
+      "name": "Morning star / 15m / or_opp / rr2",
+      "family": "candle",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 6,
+        "wins": 4,
+        "losses": 2,
+        "win_rate": 66.67,
+        "gross": 5989.72,
+        "costs": 483.48,
+        "net": 5506.24,
+        "avg_trade": 917.71,
+        "avg_day": 196.65,
+        "profit_factor": 2.36,
+        "max_dd": -3294.59,
+        "expectancy": 917.71,
+        "max_lose_streak": 1,
+        "days": 28,
+        "days_traded": 6,
+        "green_days": 4
+      },
+      "train": {
+        "net": -14369.93,
+        "avg_day": -175.24,
+        "trades": 29
+      },
+      "val": {
+        "net": 7758.18,
+        "avg_day": 287.34,
+        "trades": 11
+      }
+    },
+    {
+      "id": "candle|evening|expand|or_opp|rr3|5m|short",
+      "name": "Evening star / 5m / or_opp / rr3",
+      "family": "candle",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 1,
+        "wins": 0,
+        "losses": 1,
+        "win_rate": 0.0,
+        "gross": -1606.43,
+        "costs": 73.92,
+        "net": -1680.35,
+        "avg_trade": -1680.35,
+        "avg_day": -120.02,
+        "profit_factor": 0.0,
+        "max_dd": -1680.35,
+        "expectancy": -1680.35,
+        "max_lose_streak": 1,
+        "days": 14,
+        "days_traded": 1,
+        "green_days": 0
+      },
+      "train": {
+        "net": 6935.44,
+        "avg_day": 173.39,
+        "trades": 6
+      },
+      "val": {
+        "net": 4879.02,
+        "avg_day": 375.31,
+        "trades": 1
+      }
+    },
+    {
+      "id": "candle|doji|expand|candle|rr1.25|15m|both",
+      "name": "Doji reversal / 15m / candle / rr1.25",
+      "family": "candle",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 2,
+        "wins": 1,
+        "losses": 1,
+        "win_rate": 50.0,
+        "gross": -931.94,
+        "costs": 156.31,
+        "net": -1088.25,
+        "avg_trade": -544.12,
+        "avg_day": -38.87,
+        "profit_factor": 0.69,
+        "max_dd": -3456.6,
+        "expectancy": -544.12,
+        "max_lose_streak": 1,
+        "days": 28,
+        "days_traded": 2,
+        "green_days": 1
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 934.83,
+        "avg_day": 34.62,
+        "trades": 1
+      }
+    },
+    {
+      "id": "smc|liq_sweep|rsi50|atr1.5|rr1.25|15m|both",
+      "name": "Liquidity sweep / 15m / atr1.5 / rr1.25",
+      "family": "smc",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 1,
+        "wins": 0,
+        "losses": 1,
+        "win_rate": 0.0,
+        "gross": -1096.88,
+        "costs": 77.16,
+        "net": -1174.03,
+        "avg_trade": -1174.03,
+        "avg_day": -41.93,
+        "profit_factor": 0.0,
+        "max_dd": -1174.03,
+        "expectancy": -1174.03,
+        "max_lose_streak": 1,
+        "days": 28,
+        "days_traded": 1,
+        "green_days": 0
+      },
+      "train": {
+        "net": -9371.5,
+        "avg_day": -114.29,
+        "trades": 5
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "smc|stop_hunt|ema21|atr1.5|rr1.5|5m|both",
+      "name": "Stop hunt reversal / 5m / atr1.5 / rr1.5",
+      "family": "smc",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 2,
+        "wins": 0,
+        "losses": 2,
+        "win_rate": 0.0,
+        "gross": -2908.82,
+        "costs": 147.33,
+        "net": -3056.15,
+        "avg_trade": -1528.07,
+        "avg_day": -218.3,
+        "profit_factor": 0.0,
+        "max_dd": -3056.15,
+        "expectancy": -1528.07,
+        "max_lose_streak": 2,
+        "days": 14,
+        "days_traded": 2,
+        "green_days": 0
+      },
+      "train": {
+        "net": -3003.38,
+        "avg_day": -75.08,
+        "trades": 6
+      },
+      "val": {
+        "net": -2440.75,
+        "avg_day": -187.75,
+        "trades": 2
+      }
+    },
+    {
+      "id": "smc|stop_hunt|adx20|atr2|rr2|15m|both",
+      "name": "Stop hunt reversal / 15m / atr2 / rr2",
+      "family": "smc",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 4,
+        "wins": 0,
+        "losses": 4,
+        "win_rate": 0.0,
+        "gross": -8621.77,
+        "costs": 299.11,
+        "net": -8920.86,
+        "avg_trade": -2230.22,
+        "avg_day": -318.6,
+        "profit_factor": 0.0,
+        "max_dd": -8920.86,
+        "expectancy": -2230.22,
+        "max_lose_streak": 4,
+        "days": 28,
+        "days_traded": 4,
+        "green_days": 0
+      },
+      "train": {
+        "net": -13713.75,
+        "avg_day": -167.24,
+        "trades": 11
+      },
+      "val": {
+        "net": -5158.53,
+        "avg_day": -191.06,
+        "trades": 2
+      }
+    },
+    {
+      "id": "smc|choch|expand|candle|rr1.25|15m|both",
+      "name": "Change of character / 15m / candle / rr1.25",
+      "family": "smc",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 6,
+        "wins": 3,
+        "losses": 3,
+        "win_rate": 50.0,
+        "gross": -1898.84,
+        "costs": 469.35,
+        "net": -2368.18,
+        "avg_trade": -394.7,
+        "avg_day": -84.58,
+        "profit_factor": 0.72,
+        "max_dd": -3405.3,
+        "expectancy": -394.7,
+        "max_lose_streak": 1,
+        "days": 28,
+        "days_traded": 6,
+        "green_days": 3
+      },
+      "train": {
+        "net": 13482.31,
+        "avg_day": 164.42,
+        "trades": 12
+      },
+      "val": {
+        "net": -5790.01,
+        "avg_day": -214.44,
+        "trades": 2
+      }
+    },
+    {
+      "id": "smc|ob_retest|vwap|candle|rr1.5|5m|both",
+      "name": "Order block retest / 5m / candle / rr1.5",
+      "family": "smc",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 4,
+        "wins": 0,
+        "losses": 4,
+        "win_rate": 0.0,
+        "gross": -3969.11,
+        "costs": 298.94,
+        "net": -4268.06,
+        "avg_trade": -1067.01,
+        "avg_day": -304.86,
+        "profit_factor": 0.0,
+        "max_dd": -4268.06,
+        "expectancy": -1067.01,
+        "max_lose_streak": 4,
+        "days": 14,
+        "days_traded": 4,
+        "green_days": 0
+      },
+      "train": {
+        "net": 5873.92,
+        "avg_day": 146.85,
+        "trades": 11
+      },
+      "val": {
+        "net": 1520.23,
+        "avg_day": 116.94,
+        "trades": 7
+      }
+    },
+    {
+      "id": "smc|ob_retest|none|or_opp|rr2|15m|both",
+      "name": "Order block retest / 15m / or_opp / rr2",
+      "family": "smc",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 6,
+        "wins": 2,
+        "losses": 4,
+        "win_rate": 33.33,
+        "gross": -3732.37,
+        "costs": 466.45,
+        "net": -4198.83,
+        "avg_trade": -699.8,
+        "avg_day": -149.96,
+        "profit_factor": 0.57,
+        "max_dd": -9685.76,
+        "expectancy": -699.8,
+        "max_lose_streak": 4,
+        "days": 28,
+        "days_traded": 6,
+        "green_days": 2
+      },
+      "train": {
+        "net": -8329.42,
+        "avg_day": -101.58,
+        "trades": 18
+      },
+      "val": {
+        "net": 201.43,
+        "avg_day": 7.46,
+        "trades": 3
+      }
+    },
+    {
+      "id": "smc|eq_high_sweep|rsi50|atr1.5|rr1.25|15m|short",
+      "name": "Equal high liquidity sweep / 15m / atr1.5 / rr1.25",
+      "family": "smc",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 28,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": -719.38,
+        "avg_day": -8.77,
+        "trades": 3
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "smc|eq_low_sweep|ema21|atr1.5|rr1.5|5m|long",
+      "name": "Equal low liquidity sweep / 5m / atr1.5 / rr1.5",
+      "family": "smc",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 14,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": -1804.11,
+        "avg_day": -45.1,
+        "trades": 1
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "smc|eq_low_sweep|adx20|atr2|rr2|15m|long",
+      "name": "Equal low liquidity sweep / 15m / atr2 / rr2",
+      "family": "smc",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 5,
+        "wins": 1,
+        "losses": 4,
+        "win_rate": 20.0,
+        "gross": -6787.92,
+        "costs": 380.4,
+        "net": -7168.33,
+        "avg_trade": -1433.67,
+        "avg_day": -256.01,
+        "profit_factor": 0.04,
+        "max_dd": -7168.33,
+        "expectancy": -1433.67,
+        "max_lose_streak": 3,
+        "days": 28,
+        "days_traded": 5,
+        "green_days": 1
+      },
+      "train": {
+        "net": -3051.22,
+        "avg_day": -37.21,
+        "trades": 22
+      },
+      "val": {
+        "net": 13923.63,
+        "avg_day": 515.69,
+        "trades": 4
+      }
+    },
+    {
+      "id": "smc|pd_liq_sweep|rsi50|atr2|rr3|5m|both",
+      "name": "Previous day liquidity sweep / 5m / atr2 / rr3",
+      "family": "smc",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 3,
+        "wins": 0,
+        "losses": 3,
+        "win_rate": 0.0,
+        "gross": -4897.1,
+        "costs": 221.89,
+        "net": -5118.99,
+        "avg_trade": -1706.33,
+        "avg_day": -365.64,
+        "profit_factor": 0.0,
+        "max_dd": -5118.99,
+        "expectancy": -1706.33,
+        "max_lose_streak": 3,
+        "days": 14,
+        "days_traded": 3,
+        "green_days": 0
+      },
+      "train": {
+        "net": 2685.4,
+        "avg_day": 67.14,
+        "trades": 12
+      },
+      "val": {
+        "net": 3100.12,
+        "avg_day": 238.47,
+        "trades": 2
+      }
+    },
+    {
+      "id": "smc|pd_liq_sweep|vwap|swing|eod|15m|both",
+      "name": "Previous day liquidity sweep / 15m / swing / eod",
+      "family": "smc",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 6,
+        "wins": 5,
+        "losses": 1,
+        "win_rate": 83.33,
+        "gross": 14805.86,
+        "costs": 501.6,
+        "net": 14304.25,
+        "avg_trade": 2384.04,
+        "avg_day": 510.87,
+        "profit_factor": 6.97,
+        "max_dd": -2396.24,
+        "expectancy": 2384.04,
+        "max_lose_streak": 1,
+        "days": 28,
+        "days_traded": 6,
+        "green_days": 5
+      },
+      "train": {
+        "net": -1711.08,
+        "avg_day": -20.87,
+        "trades": 27
+      },
+      "val": {
+        "net": -2275.1,
+        "avg_day": -84.26,
+        "trades": 13
+      }
+    },
+    {
+      "id": "smc|failed_bos|adx20|swing|rr1|5m|both",
+      "name": "Failed structure breakout / 5m / swing / rr1",
+      "family": "smc",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 14,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "smc|failed_bos|expand|candle|rr1.25|15m|both",
+      "name": "Failed structure breakout / 15m / candle / rr1.25",
+      "family": "smc",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 28,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "combo|rsi_vwap|vwap|candle|rr1.5|5m|both",
+      "name": "RSI + VWAP / 5m / candle / rr1.5",
+      "family": "combo",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 14,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "combo|rsi_vwap|none|or_opp|rr2|15m|both",
+      "name": "RSI + VWAP / 15m / or_opp / rr2",
+      "family": "combo",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 3,
+        "wins": 1,
+        "losses": 2,
+        "win_rate": 33.33,
+        "gross": 1111.5,
+        "costs": 239.03,
+        "net": 872.47,
+        "avg_trade": 290.82,
+        "avg_day": 31.16,
+        "profit_factor": 2.81,
+        "max_dd": -482.48,
+        "expectancy": 290.82,
+        "max_lose_streak": 2,
+        "days": 28,
+        "days_traded": 3,
+        "green_days": 1
+      },
+      "train": {
+        "net": -1236.29,
+        "avg_day": -15.08,
+        "trades": 18
+      },
+      "val": {
+        "net": 6461.5,
+        "avg_day": 239.31,
+        "trades": 7
+      }
+    },
+    {
+      "id": "combo|rsi_ema|expand|or_opp|rr3|5m|both",
+      "name": "RSI + EMA / 5m / or_opp / rr3",
+      "family": "combo",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 14,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "combo|rsi_ema|ema21|atr1.2|eod|15m|both",
+      "name": "RSI + EMA / 15m / atr1.2 / eod",
+      "family": "combo",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 28,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "combo|st_rsi|adx20|atr2|rr2|15m|both",
+      "name": "Supertrend + RSI / 15m / atr2 / rr2",
+      "family": "combo",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 7,
+        "wins": 1,
+        "losses": 6,
+        "win_rate": 14.29,
+        "gross": -11808.85,
+        "costs": 531.31,
+        "net": -12340.14,
+        "avg_trade": -1762.88,
+        "avg_day": -440.72,
+        "profit_factor": 0.27,
+        "max_dd": -12340.14,
+        "expectancy": -1762.88,
+        "max_lose_streak": 4,
+        "days": 28,
+        "days_traded": 7,
+        "green_days": 1
+      },
+      "train": {
+        "net": -3079.8,
+        "avg_day": -37.56,
+        "trades": 25
+      },
+      "val": {
+        "net": 11528.64,
+        "avg_day": 426.99,
+        "trades": 10
+      }
+    },
+    {
+      "id": "combo|bb_rsi|rsi50|atr2|rr3|5m|both",
+      "name": "Bollinger + RSI / 5m / atr2 / rr3",
+      "family": "combo",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 14,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "combo|bb_rsi|vwap|swing|eod|15m|both",
+      "name": "Bollinger + RSI / 15m / swing / eod",
+      "family": "combo",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 1,
+        "wins": 1,
+        "losses": 0,
+        "win_rate": 100.0,
+        "gross": 4901.0,
+        "costs": 88.27,
+        "net": 4812.73,
+        "avg_trade": 4812.73,
+        "avg_day": 171.88,
+        "profit_factor": 9.99,
+        "max_dd": 0,
+        "expectancy": 4812.73,
+        "max_lose_streak": 0,
+        "days": 28,
+        "days_traded": 1,
+        "green_days": 1
+      },
+      "train": {
+        "net": 8606.91,
+        "avg_day": 104.96,
+        "trades": 6
+      },
+      "val": {
+        "net": 1784.1,
+        "avg_day": 66.08,
+        "trades": 2
+      }
+    },
+    {
+      "id": "combo|stoch_rsi|rsi50|atr1.5|rr1.25|15m|both",
+      "name": "Stochastic + RSI / 15m / atr1.5 / rr1.25",
+      "family": "combo",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 28,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "combo|ema_vol_candle|adx20|atr2|rr2|15m|both",
+      "name": "EMA + expansion + candle flip / 15m / atr2 / rr2",
+      "family": "combo",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 3,
+        "wins": 1,
+        "losses": 2,
+        "win_rate": 33.33,
+        "gross": -1098.71,
+        "costs": 235.11,
+        "net": -1333.82,
+        "avg_trade": -444.61,
+        "avg_day": -47.64,
+        "profit_factor": 0.77,
+        "max_dd": -3456.6,
+        "expectancy": -444.61,
+        "max_lose_streak": 1,
+        "days": 28,
+        "days_traded": 3,
+        "green_days": 1
+      },
+      "train": {
+        "net": -12557.02,
+        "avg_day": -153.13,
+        "trades": 13
+      },
+      "val": {
+        "net": -1635.96,
+        "avg_day": -60.59,
+        "trades": 3
+      }
+    },
+    {
+      "id": "combo|vwap_engulf_exp|rsi50|atr2|rr3|5m|both",
+      "name": "VWAP pullback + engulfing + expansion / 5m / atr2 / rr3",
+      "family": "combo",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 5,
+        "wins": 2,
+        "losses": 3,
+        "win_rate": 40.0,
+        "gross": 6323.2,
+        "costs": 394.55,
+        "net": 5928.66,
+        "avg_trade": 1185.73,
+        "avg_day": 423.48,
+        "profit_factor": 2.88,
+        "max_dd": -3056.15,
+        "expectancy": 1185.73,
+        "max_lose_streak": 2,
+        "days": 14,
+        "days_traded": 5,
+        "green_days": 2
+      },
+      "train": {
+        "net": 15839.31,
+        "avg_day": 395.98,
+        "trades": 14
+      },
+      "val": {
+        "net": -2586.3,
+        "avg_day": -198.95,
+        "trades": 5
+      }
+    },
+    {
+      "id": "combo|vwap_engulf_exp|vwap|swing|eod|15m|both",
+      "name": "VWAP pullback + engulfing + expansion / 15m / swing / eod",
+      "family": "combo",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 2,
+        "wins": 1,
+        "losses": 1,
+        "win_rate": 50.0,
+        "gross": 3000.78,
+        "costs": 163.96,
+        "net": 2836.82,
+        "avg_trade": 1418.41,
+        "avg_day": 101.31,
+        "profit_factor": 2.15,
+        "max_dd": -2463.84,
+        "expectancy": 1418.41,
+        "max_lose_streak": 1,
+        "days": 28,
+        "days_traded": 2,
+        "green_days": 1
+      },
+      "train": {
+        "net": -14633.55,
+        "avg_day": -178.46,
+        "trades": 14
+      },
+      "val": {
+        "net": 11307.16,
+        "avg_day": 418.78,
+        "trades": 5
+      }
+    },
+    {
+      "id": "combo|pdl_rsi_ema|adx20|swing|rr1|5m|both",
+      "name": "PDL sweep + RSI + EMA / 5m / swing / rr1",
+      "family": "combo",
+      "tf": "5m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 14,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "combo|pdl_rsi_ema|expand|candle|rr1.25|15m|both",
+      "name": "PDL sweep + RSI + EMA / 15m / candle / rr1.25",
+      "family": "combo",
+      "tf": "15m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 28,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "breakout|pdh|none|atr1.5|rr1.5|1m|both",
+      "name": "Previous day high break / 1m / atr1.5 / rr1.5",
+      "family": "breakout",
+      "tf": "1m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 4,
+        "wins": 2,
+        "losses": 2,
+        "win_rate": 50.0,
+        "gross": 1536.57,
+        "costs": 298.58,
+        "net": 1238.0,
+        "avg_trade": 309.5,
+        "avg_day": 247.6,
+        "profit_factor": 1.94,
+        "max_dd": -671.07,
+        "expectancy": 309.5,
+        "max_lose_streak": 1,
+        "days": 5,
+        "days_traded": 2,
+        "green_days": 2
+      },
+      "train": {
+        "net": -2187.62,
+        "avg_day": -182.3,
+        "trades": 2
+      },
+      "val": {
+        "net": 748.08,
+        "avg_day": 187.02,
+        "trades": 1
+      }
+    },
+    {
+      "id": "breakout|pdl|ema21|atr2|rr2|1m|both",
+      "name": "Previous day low break / 1m / atr2 / rr2",
+      "family": "breakout",
+      "tf": "1m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 4,
+        "wins": 0,
+        "losses": 4,
+        "win_rate": 0.0,
+        "gross": -2170.29,
+        "costs": 288.54,
+        "net": -2458.85,
+        "avg_trade": -614.71,
+        "avg_day": -491.77,
+        "profit_factor": 0.0,
+        "max_dd": -2458.85,
+        "expectancy": -614.71,
+        "max_lose_streak": 4,
+        "days": 5,
+        "days_traded": 4,
+        "green_days": 0
+      },
+      "train": {
+        "net": -2642.23,
+        "avg_day": -220.19,
+        "trades": 7
+      },
+      "val": {
+        "net": -506.49,
+        "avg_day": -126.62,
+        "trades": 1
+      }
+    },
+    {
+      "id": "breakout|consol_break|rsi50|swing|rr3|1m|both",
+      "name": "Consolidation breakout / 1m / swing / rr3",
+      "family": "breakout",
+      "tf": "1m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 5,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "breakout|range_exp|adx20|candle|eod|1m|both",
+      "name": "Range-expansion breakout / 1m / candle / eod",
+      "family": "breakout",
+      "tf": "1m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 5,
+        "wins": 1,
+        "losses": 4,
+        "win_rate": 20.0,
+        "gross": 3941.88,
+        "costs": 378.16,
+        "net": 3563.71,
+        "avg_trade": 712.74,
+        "avg_day": 712.74,
+        "profit_factor": 1.96,
+        "max_dd": -2328.23,
+        "expectancy": 712.74,
+        "max_lose_streak": 3,
+        "days": 5,
+        "days_traded": 5,
+        "green_days": 1
+      },
+      "train": {
+        "net": -1886.3,
+        "avg_day": -157.19,
+        "trades": 11
+      },
+      "val": {
+        "net": 2712.44,
+        "avg_day": 678.11,
+        "trades": 4
+      }
+    },
+    {
+      "id": "breakout|squeeze_break|vwap|or_opp|rr1|1m|both",
+      "name": "Bollinger squeeze breakout / 1m / or_opp / rr1",
+      "family": "breakout",
+      "tf": "1m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 4,
+        "wins": 1,
+        "losses": 3,
+        "win_rate": 25.0,
+        "gross": -1438.11,
+        "costs": 291.98,
+        "net": -1730.08,
+        "avg_trade": -432.52,
+        "avg_day": -346.02,
+        "profit_factor": 0.25,
+        "max_dd": -1753.02,
+        "expectancy": -432.52,
+        "max_lose_streak": 2,
+        "days": 5,
+        "days_traded": 4,
+        "green_days": 1
+      },
+      "train": {
+        "net": 64.06,
+        "avg_day": 5.34,
+        "trades": 10
+      },
+      "val": {
+        "net": -956.19,
+        "avg_day": -239.05,
+        "trades": 4
+      }
+    },
+    {
+      "id": "breakout|inside_break|expand|atr1.2|rr1.25|1m|both",
+      "name": "Inside bar breakout / 1m / atr1.2 / rr1.25",
+      "family": "breakout",
+      "tf": "1m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 7,
+        "wins": 3,
+        "losses": 4,
+        "win_rate": 42.86,
+        "gross": -173.3,
+        "costs": 512.37,
+        "net": -685.65,
+        "avg_trade": -97.95,
+        "avg_day": -137.13,
+        "profit_factor": 0.68,
+        "max_dd": -1650.82,
+        "expectancy": -97.95,
+        "max_lose_streak": 3,
+        "days": 5,
+        "days_traded": 5,
+        "green_days": 2
+      },
+      "train": {
+        "net": -2688.37,
+        "avg_day": -224.03,
+        "trades": 16
+      },
+      "val": {
+        "net": -2020.58,
+        "avg_day": -505.14,
+        "trades": 4
+      }
+    },
+    {
+      "id": "breakout|range_break|none|atr1.5|rr1.5|1m|both",
+      "name": "Multi-candle resistance/support break / 1m / atr1.5 / rr1.5",
+      "family": "breakout",
+      "tf": "1m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 6,
+        "wins": 1,
+        "losses": 5,
+        "win_rate": 16.67,
+        "gross": -2902.89,
+        "costs": 441.41,
+        "net": -3344.28,
+        "avg_trade": -557.38,
+        "avg_day": -668.86,
+        "profit_factor": 0.3,
+        "max_dd": -3344.28,
+        "expectancy": -557.38,
+        "max_lose_streak": 3,
+        "days": 5,
+        "days_traded": 5,
+        "green_days": 1
+      },
+      "train": {
+        "net": -3088.68,
+        "avg_day": -257.39,
+        "trades": 17
+      },
+      "val": {
+        "net": -2689.99,
+        "avg_day": -672.5,
+        "trades": 5
+      }
+    },
+    {
+      "id": "breakout|failed_break|ema21|atr2|rr2|1m|both",
+      "name": "Failed breakout reversal / 1m / atr2 / rr2",
+      "family": "breakout",
+      "tf": "1m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 5,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "trend|ema9_21|rsi50|swing|rr3|1m|both",
+      "name": "EMA 9/21 crossover / 1m / swing / rr3",
+      "family": "trend",
+      "tf": "1m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 6,
+        "wins": 1,
+        "losses": 5,
+        "win_rate": 16.67,
+        "gross": -2476.81,
+        "costs": 441.26,
+        "net": -2918.08,
+        "avg_trade": -486.35,
+        "avg_day": -583.62,
+        "profit_factor": 0.4,
+        "max_dd": -2918.08,
+        "expectancy": -486.35,
+        "max_lose_streak": 3,
+        "days": 5,
+        "days_traded": 5,
+        "green_days": 1
+      },
+      "train": {
+        "net": -537.06,
+        "avg_day": -44.75,
+        "trades": 16
+      },
+      "val": {
+        "net": -686.98,
+        "avg_day": -171.74,
+        "trades": 5
+      }
+    },
+    {
+      "id": "trend|ema20_50|adx20|candle|eod|1m|both",
+      "name": "EMA 20/50 crossover / 1m / candle / eod",
+      "family": "trend",
+      "tf": "1m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 7,
+        "wins": 0,
+        "losses": 7,
+        "win_rate": 0.0,
+        "gross": -2608.99,
+        "costs": 510.15,
+        "net": -3119.15,
+        "avg_trade": -445.59,
+        "avg_day": -623.83,
+        "profit_factor": 0.0,
+        "max_dd": -3119.15,
+        "expectancy": -445.59,
+        "max_lose_streak": 7,
+        "days": 5,
+        "days_traded": 5,
+        "green_days": 0
+      },
+      "train": {
+        "net": 7840.36,
+        "avg_day": 653.36,
+        "trades": 15
+      },
+      "val": {
+        "net": 8876.24,
+        "avg_day": 2219.06,
+        "trades": 6
+      }
+    },
+    {
+      "id": "trend|vwap_trend|vwap|or_opp|rr1|1m|both",
+      "name": "VWAP trend following / 1m / or_opp / rr1",
+      "family": "trend",
+      "tf": "1m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 5,
+        "wins": 1,
+        "losses": 4,
+        "win_rate": 20.0,
+        "gross": -3398.74,
+        "costs": 365.7,
+        "net": -3764.43,
+        "avg_trade": -752.89,
+        "avg_day": -752.89,
+        "profit_factor": 0.11,
+        "max_dd": -3764.43,
+        "expectancy": -752.89,
+        "max_lose_streak": 2,
+        "days": 5,
+        "days_traded": 5,
+        "green_days": 1
+      },
+      "train": {
+        "net": -3614.39,
+        "avg_day": -301.2,
+        "trades": 16
+      },
+      "val": {
+        "net": 362.92,
+        "avg_day": 90.73,
+        "trades": 7
+      }
+    },
+    {
+      "id": "breakout|pdh|ema21|atr2|rr2|3m|both",
+      "name": "Previous day high break / 3m / atr2 / rr2",
+      "family": "breakout",
+      "tf": "3m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 3,
+        "wins": 1,
+        "losses": 2,
+        "win_rate": 33.33,
+        "gross": -66.77,
+        "costs": 225.73,
+        "net": -292.51,
+        "avg_trade": -97.5,
+        "avg_day": -32.5,
+        "profit_factor": 0.88,
+        "max_dd": -2426.48,
+        "expectancy": -97.5,
+        "max_lose_streak": 2,
+        "days": 9,
+        "days_traded": 3,
+        "green_days": 1
+      },
+      "train": {
+        "net": 3617.95,
+        "avg_day": 150.75,
+        "trades": 9
+      },
+      "val": {
+        "net": -1360.01,
+        "avg_day": -170.0,
+        "trades": 1
+      }
+    },
+    {
+      "id": "breakout|pdl|rsi50|swing|rr3|3m|both",
+      "name": "Previous day low break / 3m / swing / rr3",
+      "family": "breakout",
+      "tf": "3m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 3,
+        "wins": 1,
+        "losses": 2,
+        "win_rate": 33.33,
+        "gross": 1022.75,
+        "costs": 224.81,
+        "net": 797.95,
+        "avg_trade": 265.98,
+        "avg_day": 88.66,
+        "profit_factor": 1.44,
+        "max_dd": -1799.92,
+        "expectancy": 265.98,
+        "max_lose_streak": 2,
+        "days": 9,
+        "days_traded": 3,
+        "green_days": 1
+      },
+      "train": {
+        "net": -418.7,
+        "avg_day": -17.45,
+        "trades": 6
+      },
+      "val": {
+        "net": 3583.7,
+        "avg_day": 447.96,
+        "trades": 4
+      }
+    },
+    {
+      "id": "breakout|consol_break|adx20|candle|eod|3m|both",
+      "name": "Consolidation breakout / 3m / candle / eod",
+      "family": "breakout",
+      "tf": "3m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 9,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "breakout|squeeze_break|expand|atr1.2|rr1.25|3m|both",
+      "name": "Bollinger squeeze breakout / 3m / atr1.2 / rr1.25",
+      "family": "breakout",
+      "tf": "3m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 2,
+        "wins": 1,
+        "losses": 1,
+        "win_rate": 50.0,
+        "gross": 153.75,
+        "costs": 147.78,
+        "net": 5.98,
+        "avg_trade": 2.99,
+        "avg_day": 0.66,
+        "profit_factor": 1.01,
+        "max_dd": -625.33,
+        "expectancy": 2.99,
+        "max_lose_streak": 1,
+        "days": 9,
+        "days_traded": 2,
+        "green_days": 1
+      },
+      "train": {
+        "net": 1726.0,
+        "avg_day": 71.92,
+        "trades": 6
+      },
+      "val": {
+        "net": -1575.19,
+        "avg_day": -196.9,
+        "trades": 2
+      }
+    },
+    {
+      "id": "breakout|failed_break|rsi50|swing|rr3|3m|both",
+      "name": "Failed breakout reversal / 3m / swing / rr3",
+      "family": "breakout",
+      "tf": "3m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 9,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "trend|vwap_trend|expand|atr1.2|rr1.25|3m|both",
+      "name": "VWAP trend following / 3m / atr1.2 / rr1.25",
+      "family": "trend",
+      "tf": "3m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 2,
+        "wins": 0,
+        "losses": 2,
+        "win_rate": 0.0,
+        "gross": -2382.31,
+        "costs": 148.58,
+        "net": -2530.91,
+        "avg_trade": -1265.45,
+        "avg_day": -281.21,
+        "profit_factor": 0.0,
+        "max_dd": -2530.91,
+        "expectancy": -1265.45,
+        "max_lose_streak": 2,
+        "days": 9,
+        "days_traded": 2,
+        "green_days": 0
+      },
+      "train": {
+        "net": 2376.93,
+        "avg_day": 99.04,
+        "trades": 15
+      },
+      "val": {
+        "net": -2250.73,
+        "avg_day": -281.34,
+        "trades": 2
+      }
+    },
+    {
+      "id": "breakout|pdh|rsi50|swing|rr3|10m|both",
+      "name": "Previous day high break / 10m / swing / rr3",
+      "family": "breakout",
+      "tf": "10m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 2,
+        "wins": 1,
+        "losses": 1,
+        "win_rate": 50.0,
+        "gross": 1497.28,
+        "costs": 158.99,
+        "net": 1338.3,
+        "avg_trade": 669.15,
+        "avg_day": 95.59,
+        "profit_factor": 1.75,
+        "max_dd": -1792.7,
+        "expectancy": 669.15,
+        "max_lose_streak": 1,
+        "days": 14,
+        "days_traded": 2,
+        "green_days": 1
+      },
+      "train": {
+        "net": 13970.74,
+        "avg_day": 349.27,
+        "trades": 16
+      },
+      "val": {
+        "net": 1718.98,
+        "avg_day": 132.23,
+        "trades": 2
+      }
+    },
+    {
+      "id": "breakout|pdl|adx20|candle|eod|10m|both",
+      "name": "Previous day low break / 10m / candle / eod",
+      "family": "breakout",
+      "tf": "10m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 7,
+        "wins": 1,
+        "losses": 6,
+        "win_rate": 14.29,
+        "gross": 583.66,
+        "costs": 544.81,
+        "net": 38.86,
+        "avg_trade": 5.55,
+        "avg_day": 2.78,
+        "profit_factor": 1.01,
+        "max_dd": -3981.04,
+        "expectancy": 5.55,
+        "max_lose_streak": 5,
+        "days": 14,
+        "days_traded": 7,
+        "green_days": 1
+      },
+      "train": {
+        "net": -5915.53,
+        "avg_day": -147.89,
+        "trades": 10
+      },
+      "val": {
+        "net": 2366.77,
+        "avg_day": 182.06,
+        "trades": 1
+      }
+    },
+    {
+      "id": "breakout|consol_break|vwap|or_opp|rr1|10m|both",
+      "name": "Consolidation breakout / 10m / or_opp / rr1",
+      "family": "breakout",
+      "tf": "10m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 14,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "breakout|squeeze_break|none|atr1.5|rr1.5|10m|both",
+      "name": "Bollinger squeeze breakout / 10m / atr1.5 / rr1.5",
+      "family": "breakout",
+      "tf": "10m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 3,
+        "wins": 3,
+        "losses": 0,
+        "win_rate": 100.0,
+        "gross": 2302.62,
+        "costs": 234.98,
+        "net": 2067.65,
+        "avg_trade": 689.22,
+        "avg_day": 147.69,
+        "profit_factor": 9.99,
+        "max_dd": 0,
+        "expectancy": 689.22,
+        "max_lose_streak": 0,
+        "days": 14,
+        "days_traded": 3,
+        "green_days": 3
+      },
+      "train": {
+        "net": 17088.85,
+        "avg_day": 427.22,
+        "trades": 19
+      },
+      "val": {
+        "net": -3586.09,
+        "avg_day": -275.85,
+        "trades": 3
+      }
+    },
+    {
+      "id": "breakout|failed_break|adx20|candle|eod|10m|both",
+      "name": "Failed breakout reversal / 10m / candle / eod",
+      "family": "breakout",
+      "tf": "10m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 14,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "trend|ema20_50|expand|atr1.2|rr1.25|10m|both",
+      "name": "EMA 20/50 crossover / 10m / atr1.2 / rr1.25",
+      "family": "trend",
+      "tf": "10m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 1,
+        "wins": 0,
+        "losses": 1,
+        "win_rate": 0.0,
+        "gross": -1698.16,
+        "costs": 75.6,
+        "net": -1773.76,
+        "avg_trade": -1773.76,
+        "avg_day": -126.7,
+        "profit_factor": 0.0,
+        "max_dd": -1773.76,
+        "expectancy": -1773.76,
+        "max_lose_streak": 1,
+        "days": 14,
+        "days_traded": 1,
+        "green_days": 0
+      },
+      "train": {
+        "net": 452.67,
+        "avg_day": 11.32,
+        "trades": 1
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "breakout|pdh|adx20|candle|eod|30m|both",
+      "name": "Previous day high break / 30m / candle / eod",
+      "family": "breakout",
+      "tf": "30m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 2,
+        "wins": 2,
+        "losses": 0,
+        "win_rate": 100.0,
+        "gross": 7913.74,
+        "costs": 173.51,
+        "net": 7740.24,
+        "avg_trade": 3870.12,
+        "avg_day": 276.44,
+        "profit_factor": 9.99,
+        "max_dd": 0,
+        "expectancy": 3870.12,
+        "max_lose_streak": 0,
+        "days": 28,
+        "days_traded": 2,
+        "green_days": 2
+      },
+      "train": {
+        "net": -3850.51,
+        "avg_day": -46.96,
+        "trades": 9
+      },
+      "val": {
+        "net": 17971.74,
+        "avg_day": 665.62,
+        "trades": 9
+      }
+    },
+    {
+      "id": "breakout|consol_break|expand|atr1.2|rr1.25|30m|both",
+      "name": "Consolidation breakout / 30m / atr1.2 / rr1.25",
+      "family": "breakout",
+      "tf": "30m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 28,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "breakout|range_exp|none|atr1.5|rr1.5|30m|both",
+      "name": "Range-expansion breakout / 30m / atr1.5 / rr1.5",
+      "family": "breakout",
+      "tf": "30m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 5,
+        "wins": 3,
+        "losses": 2,
+        "win_rate": 60.0,
+        "gross": 516.97,
+        "costs": 395.81,
+        "net": 121.15,
+        "avg_trade": 24.23,
+        "avg_day": 4.33,
+        "profit_factor": 1.02,
+        "max_dd": -3428.88,
+        "expectancy": 24.23,
+        "max_lose_streak": 1,
+        "days": 28,
+        "days_traded": 5,
+        "green_days": 3
+      },
+      "train": {
+        "net": 5069.27,
+        "avg_day": 61.82,
+        "trades": 19
+      },
+      "val": {
+        "net": 1454.19,
+        "avg_day": 53.86,
+        "trades": 7
+      }
+    },
+    {
+      "id": "breakout|squeeze_break|ema21|atr2|rr2|30m|both",
+      "name": "Bollinger squeeze breakout / 30m / atr2 / rr2",
+      "family": "breakout",
+      "tf": "30m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 2,
+        "wins": 1,
+        "losses": 1,
+        "win_rate": 50.0,
+        "gross": -1272.13,
+        "costs": 155.53,
+        "net": -1427.67,
+        "avg_trade": -713.84,
+        "avg_day": -50.99,
+        "profit_factor": 0.63,
+        "max_dd": -3812.17,
+        "expectancy": -713.84,
+        "max_lose_streak": 1,
+        "days": 28,
+        "days_traded": 2,
+        "green_days": 1
+      },
+      "train": {
+        "net": -6114.08,
+        "avg_day": -74.56,
+        "trades": 5
+      },
+      "val": {
+        "net": 7255.05,
+        "avg_day": 268.71,
+        "trades": 1
+      }
+    },
+    {
+      "id": "breakout|failed_break|vwap|or_opp|rr1|30m|both",
+      "name": "Failed breakout reversal / 30m / or_opp / rr1",
+      "family": "breakout",
+      "tf": "30m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0,
+        "gross": 0,
+        "costs": 0,
+        "net": 0,
+        "avg_trade": 0,
+        "avg_day": 0,
+        "profit_factor": 0,
+        "max_dd": 0,
+        "expectancy": 0,
+        "max_lose_streak": 0,
+        "days": 28,
+        "days_traded": 0,
+        "green_days": 0
+      },
+      "train": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      },
+      "val": {
+        "net": 0,
+        "avg_day": 0,
+        "trades": 0
+      }
+    },
+    {
+      "id": "trend|ema9_21|expand|atr1.2|rr1.25|30m|both",
+      "name": "EMA 9/21 crossover / 30m / atr1.2 / rr1.25",
+      "family": "trend",
+      "tf": "30m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 1,
+        "wins": 0,
+        "losses": 1,
+        "win_rate": 0.0,
+        "gross": -2211.62,
+        "costs": 74.86,
+        "net": -2286.48,
+        "avg_trade": -2286.48,
+        "avg_day": -81.66,
+        "profit_factor": 0.0,
+        "max_dd": -2286.48,
+        "expectancy": -2286.48,
+        "max_lose_streak": 1,
+        "days": 28,
+        "days_traded": 1,
+        "green_days": 0
+      },
+      "train": {
+        "net": 2144.28,
+        "avg_day": 26.15,
+        "trades": 3
+      },
+      "val": {
+        "net": -3484.19,
+        "avg_day": -129.04,
+        "trades": 1
+      }
+    },
+    {
+      "id": "trend|ema20_50|none|atr1.5|rr1.5|30m|both",
+      "name": "EMA 20/50 crossover / 30m / atr1.5 / rr1.5",
+      "family": "trend",
+      "tf": "30m",
+      "status": "FAILED",
+      "score": -1000000000.0,
+      "oos": {
+        "trades": 4,
+        "wins": 3,
+        "losses": 1,
+        "win_rate": 75.0,
+        "gross": 4943.26,
+        "costs": 325.77,
+        "net": 4617.48,
+        "avg_trade": 1154.37,
+        "avg_day": 164.91,
+        "profit_factor": 3.15,
+        "max_dd": -2150.09,
+        "expectancy": 1154.37,
+        "max_lose_streak": 1,
+        "days": 28,
+        "days_traded": 4,
+        "green_days": 3
+      },
+      "train": {
+        "net": 5472.63,
+        "avg_day": 66.74,
+        "trades": 16
+      },
+      "val": {
+        "net": -7793.4,
+        "avg_day": -288.64,
+        "trades": 4
+      }
+    }
+  ]
+}

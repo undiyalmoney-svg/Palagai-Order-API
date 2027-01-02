@@ -1,0 +1,757 @@
+{
+  "cycle": "nifty-50-phase6d-1",
+  "live_trading": false,
+  "paper_trading": false,
+  "angel_session_refreshed": false,
+  "one_second_tape": "not archived \u2014 UNTESTABLE",
+  "expired_weeklies_purchased": false,
+  "impulse_5m": {
+    "capital_rs": 10000,
+    "end_rs": 9803.08,
+    "net_rs": -196.92,
+    "trades": 52,
+    "wins": 20,
+    "days": 13,
+    "green_days": 7,
+    "red_days": 6,
+    "green_pct": 53.8,
+    "avg_day_rs": -15.15,
+    "days_ge_250": 0,
+    "min_day_rs": -83.27,
+    "max_day_rs": 39.89,
+    "names": [
+      "AXISBANK",
+      "BAJFINANCE",
+      "BHARTIARTL",
+      "EICHERMOT",
+      "INFY",
+      "RELIANCE",
+      "SBIN",
+      "TATASTEEL",
+      "TCS",
+      "WIPRO"
+    ],
+    "one_stock_at_a_time": true,
+    "paper_promoted": false,
+    "live_trading": false,
+    "sample_fills": [
+      {
+        "symbol": "BHARTIARTL",
+        "date": "2026-12-14",
+        "side": "buy",
+        "entry": 2006.9,
+        "exit": 2009.3,
+        "qty": 4,
+        "net": -12.21,
+        "charges": 21.8075,
+        "gap": null,
+        "cash": 9987.79,
+        "win": false
+      },
+      {
+        "symbol": "BHARTIARTL",
+        "date": "2026-12-15",
+        "side": "buy",
+        "entry": 2038.3,
+        "exit": 2028.3,
+        "qty": 4,
+        "net": -62.08,
+        "charges": 22.0757,
+        "gap": null,
+        "cash": 9925.71,
+        "win": false
+      },
+      {
+        "symbol": "TCS",
+        "date": "2026-12-15",
+        "side": "buy",
+        "entry": 2626.8,
+        "exit": 2636.0,
+        "qty": 3,
+        "net": 6.17,
+        "charges": 21.4343,
+        "gap": null,
+        "cash": 9931.88,
+        "win": true
+      },
+      {
+        "symbol": "EICHERMOT",
+        "date": "2026-12-15",
+        "side": "buy",
+        "entry": 8380.0,
+        "exit": 8507.5,
+        "qty": 1,
+        "net": 104.56,
+        "charges": 22.9372,
+        "gap": null,
+        "cash": 10036.44,
+        "win": true
+      },
+      {
+        "symbol": "AXISBANK",
+        "date": "2026-12-15",
+        "side": "buy",
+        "entry": 1466.4,
+        "exit": 1467.5,
+        "qty": 6,
+        "net": -17.3,
+        "charges": 23.8957,
+        "gap": null,
+        "cash": 10019.14,
+        "win": false
+      },
+      {
+        "symbol": "EICHERMOT",
+        "date": "2026-12-16",
+        "side": "buy",
+        "entry": 8460.0,
+        "exit": 8489.5,
+        "qty": 1,
+        "net": 6.49,
+        "charges": 23.0106,
+        "gap": null,
+        "cash": 10025.63,
+        "win": true
+      },
+      {
+        "symbol": "TATASTEEL",
+        "date": "2026-12-16",
+        "side": "buy",
+        "entry": 161.77,
+        "exit": 161.36,
+        "qty": 61,
+        "net": -51.76,
+        "charges": 26.753,
+        "gap": null,
+        "cash": 9973.87,
+        "win": false
+      },
+      {
+        "symbol": "TATASTEEL",
+        "date": "2026-12-16",
+        "side": "buy",
+        "entry": 161.46,
+        "exit": 162.95,
+        "qty": 61,
+        "net": 64.02,
+        "charges": 26.8717,
+        "gap": null,
+        "cash": 10037.89,
+        "win": true
+      },
+      {
+        "symbol": "TCS",
+        "date": "2026-12-16",
+        "side": "buy",
+        "entry": 2571.8,
+        "exit": 2575.0,
+        "qty": 3,
+        "net": -11.36,
+        "charges": 20.9599,
+        "gap": null,
+        "cash": 10026.53,
+        "win": false
+      },
+      {
+        "symbol": "INFY",
+        "date": "2026-12-17",
+        "side": "buy",
+        "entry": 1105.4,
+        "exit": 1112.4,
+        "qty": 9,
+        "net": 35.9,
+        "charges": 27.101,
+        "gap": null,
+        "cash": 10062.43,
+        "win": true
+      },
+      {
+        "symbol": "SBIN",
+        "date": "2026-12-17",
+        "side": "buy",
+        "entry": 1080.2,
+        "exit": 1087.8,
+        "qty": 9,
+        "net": 41.91,
+        "charges": 26.4932,
+        "gap": null,
+        "cash": 10104.34,
+        "win": true
+      },
+      {
+        "symbol": "SBIN",
+        "date": "2026-12-17",
+        "side": "buy",
+        "entry": 1087.8,
+        "exit": 1086.0,
+        "qty": 9,
+        "net": -42.75,
+        "charges": 26.5548,
+        "gap": null,
+        "cash": 10061.59,
+        "win": false
+      }
+    ],
+    "day_rows": [
+      {
+        "date": "2026-12-14",
+        "netRs": -12.21,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2026-12-15",
+        "netRs": 31.35,
+        "trades": 4,
+        "green": true
+      },
+      {
+        "date": "2026-12-16",
+        "netRs": 7.39,
+        "trades": 4,
+        "green": true
+      },
+      {
+        "date": "2026-12-17",
+        "netRs": 39.89,
+        "trades": 6,
+        "green": true
+      },
+      {
+        "date": "2026-12-18",
+        "netRs": 25.09,
+        "trades": 7,
+        "green": true
+      },
+      {
+        "date": "2026-12-21",
+        "netRs": -58.09,
+        "trades": 4,
+        "green": false
+      },
+      {
+        "date": "2026-12-22",
+        "netRs": 9.11,
+        "trades": 4,
+        "green": true
+      },
+      {
+        "date": "2026-12-23",
+        "netRs": -83.27,
+        "trades": 4,
+        "green": false
+      },
+      {
+        "date": "2026-12-24",
+        "netRs": -52.89,
+        "trades": 3,
+        "green": false
+      },
+      {
+        "date": "2026-12-28",
+        "netRs": -77.9,
+        "trades": 3,
+        "green": false
+      },
+      {
+        "date": "2026-12-29",
+        "netRs": -66.96,
+        "trades": 4,
+        "green": false
+      },
+      {
+        "date": "2026-12-30",
+        "netRs": 35.08,
+        "trades": 3,
+        "green": true
+      },
+      {
+        "date": "2026-12-31",
+        "netRs": 6.49,
+        "trades": 5,
+        "green": true
+      }
+    ],
+    "charges_source": "Angel published NSE equity-intraday schedule, not a contract note",
+    "execution_is_exchange_fill": false,
+    "window": "10 names, 2026-12-14 \u2192 2026-12-31, cached Angel 5m (not refreshed; session expired)",
+    "one_second_tape": "not archived",
+    "status": "FAILED"
+  },
+  "gap_up_1d": {
+    "capital_rs": 10000,
+    "end_rs": 29610.6,
+    "net_rs": 19610.6,
+    "trades": 703,
+    "wins": 352,
+    "days": 703,
+    "green_days": 352,
+    "red_days": 351,
+    "green_pct": 50.1,
+    "avg_day_rs": 27.9,
+    "days_ge_250": 113,
+    "min_day_rs": -354.2,
+    "max_day_rs": 1304.97,
+    "names": [
+      "AXISBANK",
+      "BAJFINANCE",
+      "BANKBEES",
+      "BHARTIARTL",
+      "EICHERMOT",
+      "HDFCBANK",
+      "HDFCLIFE",
+      "HINDUNILVR",
+      "ICICIBANK",
+      "INFY",
+      "ITC",
+      "LT",
+      "MARUTI",
+      "NESTLEIND",
+      "NIFTYBEES",
+      "NTPC",
+      "ONGC",
+      "POWERGRID",
+      "RELIANCE",
+      "SBILIFE",
+      "SBIN",
+      "SUNPHARMA",
+      "TATAMOTORS",
+      "TATASTEEL",
+      "TCS",
+      "TITAN",
+      "TRENT",
+      "WIPRO"
+    ],
+    "one_stock_at_a_time": true,
+    "paper_promoted": false,
+    "live_trading": false,
+    "sample_fills": [
+      {
+        "symbol": "BHARTIARTL",
+        "date": "2024-01-03",
+        "side": "sell",
+        "entry": 1031.95,
+        "exit": 1035.2,
+        "qty": 9,
+        "net": -54.51,
+        "charges": 25.2569,
+        "gap": 1.003,
+        "cash": 9945.49,
+        "win": false
+      },
+      {
+        "symbol": "BAJFINANCE",
+        "date": "2024-01-04",
+        "side": "sell",
+        "entry": 756.0,
+        "exit": 763.56,
+        "qty": 13,
+        "net": -125.11,
+        "charges": 26.8254,
+        "gap": 2.372,
+        "cash": 9820.38,
+        "win": false
+      },
+      {
+        "symbol": "NTPC",
+        "date": "2024-01-05",
+        "side": "sell",
+        "entry": 322.9,
+        "exit": 314.95,
+        "qty": 30,
+        "net": 212.55,
+        "charges": 25.9484,
+        "gap": 1.829,
+        "cash": 10032.93,
+        "win": true
+      },
+      {
+        "symbol": "TITAN",
+        "date": "2024-01-08",
+        "side": "sell",
+        "entry": 3770.0,
+        "exit": 3706.05,
+        "qty": 2,
+        "net": 107.62,
+        "charges": 20.282,
+        "gap": 1.547,
+        "cash": 10140.55,
+        "win": true
+      },
+      {
+        "symbol": "WIPRO",
+        "date": "2024-01-09",
+        "side": "sell",
+        "entry": 229.0,
+        "exit": 225.38,
+        "qty": 44,
+        "net": 132.16,
+        "charges": 27.1207,
+        "gap": 1.696,
+        "cash": 10272.71,
+        "win": true
+      },
+      {
+        "symbol": "NIFTYBEES",
+        "date": "2024-01-10",
+        "side": "sell",
+        "entry": 238.99,
+        "exit": 238.76,
+        "qty": 42,
+        "net": -17.58,
+        "charges": 27.236,
+        "gap": 0.509,
+        "cash": 10255.13,
+        "win": false
+      },
+      {
+        "symbol": "ONGC",
+        "date": "2024-01-11",
+        "side": "sell",
+        "entry": 214.0,
+        "exit": 211.85,
+        "qty": 47,
+        "net": 73.89,
+        "charges": 27.1573,
+        "gap": 0.896,
+        "cash": 10329.02,
+        "win": true
+      },
+      {
+        "symbol": "INFY",
+        "date": "2024-01-12",
+        "side": "sell",
+        "entry": 1562.0,
+        "exit": 1577.62,
+        "qty": 6,
+        "net": -119.3,
+        "charges": 25.5807,
+        "gap": 4.538,
+        "cash": 10209.72,
+        "win": false
+      },
+      {
+        "symbol": "WIPRO",
+        "date": "2024-01-15",
+        "side": "sell",
+        "entry": 255.98,
+        "exit": 258.54,
+        "qty": 39,
+        "net": -127.08,
+        "charges": 27.2491,
+        "gap": 9.99,
+        "cash": 10082.64,
+        "win": false
+      },
+      {
+        "symbol": "ONGC",
+        "date": "2024-01-16",
+        "side": "sell",
+        "entry": 234.95,
+        "exit": 237.3,
+        "qty": 42,
+        "net": -125.61,
+        "charges": 26.9343,
+        "gap": 0.621,
+        "cash": 9957.03,
+        "win": false
+      },
+      {
+        "symbol": "TCS",
+        "date": "2024-01-18",
+        "side": "sell",
+        "entry": 3898.0,
+        "exit": 3902.6,
+        "qty": 2,
+        "net": -30.38,
+        "charges": 21.1782,
+        "gap": 0.345,
+        "cash": 9926.65,
+        "win": false
+      },
+      {
+        "symbol": "NTPC",
+        "date": "2024-01-19",
+        "side": "sell",
+        "entry": 303.8,
+        "exit": 306.84,
+        "qty": 32,
+        "net": -123.75,
+        "charges": 26.535,
+        "gap": 1.504,
+        "cash": 9802.9,
+        "win": false
+      }
+    ],
+    "day_rows": [
+      {
+        "date": "2024-01-03",
+        "netRs": -54.51,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-01-04",
+        "netRs": -125.11,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-01-05",
+        "netRs": 212.55,
+        "trades": 1,
+        "green": true
+      },
+      {
+        "date": "2024-01-08",
+        "netRs": 107.62,
+        "trades": 1,
+        "green": true
+      },
+      {
+        "date": "2024-01-09",
+        "netRs": 132.16,
+        "trades": 1,
+        "green": true
+      },
+      {
+        "date": "2024-01-10",
+        "netRs": -17.58,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-01-11",
+        "netRs": 73.89,
+        "trades": 1,
+        "green": true
+      },
+      {
+        "date": "2024-01-12",
+        "netRs": -119.3,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-01-15",
+        "netRs": -127.08,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-01-16",
+        "netRs": -125.61,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-01-18",
+        "netRs": -30.38,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-01-19",
+        "netRs": -123.75,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-01-20",
+        "netRs": 269.59,
+        "trades": 1,
+        "green": true
+      },
+      {
+        "date": "2024-01-23",
+        "netRs": 244.97,
+        "trades": 1,
+        "green": true
+      },
+      {
+        "date": "2024-01-24",
+        "netRs": -126.78,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-01-25",
+        "netRs": 107.31,
+        "trades": 1,
+        "green": true
+      },
+      {
+        "date": "2024-01-29",
+        "netRs": -128.85,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-01-30",
+        "netRs": -127.34,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-01-31",
+        "netRs": 5.79,
+        "trades": 1,
+        "green": true
+      },
+      {
+        "date": "2024-02-01",
+        "netRs": 208.08,
+        "trades": 1,
+        "green": true
+      },
+      {
+        "date": "2024-02-02",
+        "netRs": 60.58,
+        "trades": 1,
+        "green": true
+      },
+      {
+        "date": "2024-02-05",
+        "netRs": -129.56,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-02-06",
+        "netRs": 195.82,
+        "trades": 1,
+        "green": true
+      },
+      {
+        "date": "2024-02-07",
+        "netRs": 255.57,
+        "trades": 1,
+        "green": true
+      },
+      {
+        "date": "2024-02-08",
+        "netRs": -126.8,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-02-09",
+        "netRs": 179.52,
+        "trades": 1,
+        "green": true
+      },
+      {
+        "date": "2024-02-12",
+        "netRs": -24.92,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-02-13",
+        "netRs": 225.73,
+        "trades": 1,
+        "green": true
+      },
+      {
+        "date": "2024-02-15",
+        "netRs": -138.32,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-02-16",
+        "netRs": -46.97,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-02-19",
+        "netRs": 22.58,
+        "trades": 1,
+        "green": true
+      },
+      {
+        "date": "2024-02-20",
+        "netRs": 40.93,
+        "trades": 1,
+        "green": true
+      },
+      {
+        "date": "2024-02-21",
+        "netRs": 114.02,
+        "trades": 1,
+        "green": true
+      },
+      {
+        "date": "2024-02-22",
+        "netRs": -133.93,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-02-23",
+        "netRs": 133.6,
+        "trades": 1,
+        "green": true
+      },
+      {
+        "date": "2024-02-26",
+        "netRs": -129.84,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-02-27",
+        "netRs": -131.19,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-02-28",
+        "netRs": -129.85,
+        "trades": 1,
+        "green": false
+      },
+      {
+        "date": "2024-02-29",
+        "netRs": 15.37,
+        "trades": 1,
+        "green": true
+      },
+      {
+        "date": "2024-03-01",
+        "netRs": -132.88,
+        "trades": 1,
+        "green": false
+      }
+    ],
+    "charges_source": "Angel published NSE equity-intraday schedule, not a contract note",
+    "execution_is_exchange_fill": false,
+    "window": "28 names, 2024-01-02 \u2192 2026-12-31, cached Angel 1d (not refreshed; session expired)",
+    "status": "FAILED"
+  },
+  "paper_trading_candidates": [],
+  "final_status": "PAPER-TRADING CANDIDATES: NONE.",
+  "live_status": "LIVE TRADING: DISABLED.",
+  "seconds": 1.3,
+  "preserved": {
+    "last-cycle.json": "096d6e364ab2",
+    "last-verify.json": "9bff282f6fef",
+    "last-audit.json": "cbfe7ffc4b18",
+    "last-phase2.json": "bfda123d00a5",
+    "last-phase3.json": "cc060ffc4721",
+    "last-phase4.json": "c6dd5b31a131",
+    "last-phase5.json": "33a40512e074",
+    "phase6-data-audit.json": "9c566779c93d",
+    "phase6-strategy-results.json": "b56ca5cffa08",
+    "phase6-oos-validation.json": "f651ba39f921",
+    "phase6-research-summary.md": "58c3f773e1d4",
+    "phase6-listed-fetch.json": "84b4b4b33974",
+    "phase6b-capital-feasibility.json": "54f5831746ff",
+    "phase6b-strike-comparison.json": "897a12d48e74",
+    "phase6b-execution-audit.md": "3d6a0d4e7b5c",
+    "phase6c-capital-sensitivity.json": "e856a23abd6d",
+    "phase6c-execution-economics.json": "658ef45e53b5",
+    "phase6c-research-summary.md": "aeb6a1ae6e28"
+  }
+}
