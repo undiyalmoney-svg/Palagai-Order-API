@@ -1,0 +1,1684 @@
+{
+  "cycle": "nifty-50-phase6-listed-fetch",
+  "live_trading": false,
+  "paper_trading": false,
+  "totp_used_for": "Angel getCandleData of currently listed CE/PE only",
+  "did_not_overwrite": [
+    "last-cycle.json",
+    "last-phase4.json",
+    "last-phase5.json",
+    "phase6-data-audit.json"
+  ],
+  "books_now": [
+    "NIFTY05JAN2724800CE",
+    "NIFTY05JAN2724800PE",
+    "NIFTY05JAN2724900CE",
+    "NIFTY05JAN2724900PE",
+    "NIFTY05JAN2725000CE",
+    "NIFTY05JAN2725000PE",
+    "NIFTY05JAN2725100CE",
+    "NIFTY05JAN2725100PE",
+    "NIFTY05JAN2725200CE",
+    "NIFTY05JAN2725200PE",
+    "NIFTY05JAN2725300CE",
+    "NIFTY05JAN2725300PE",
+    "NIFTY05JAN2725400CE",
+    "NIFTY05JAN2725400PE",
+    "NIFTY05JAN2725500CE",
+    "NIFTY05JAN2725500PE",
+    "NIFTY05JAN2725600CE",
+    "NIFTY05JAN2725600PE",
+    "NIFTY05JAN2725700CE",
+    "NIFTY05JAN2725700PE",
+    "NIFTY05JAN2725800CE",
+    "NIFTY05JAN2725800PE",
+    "NIFTY05JAN2725900CE",
+    "NIFTY05JAN2725900PE",
+    "NIFTY05JAN2726000CE",
+    "NIFTY05JAN2726000PE",
+    "NIFTY05JAN2726100CE",
+    "NIFTY05JAN2726100PE",
+    "NIFTY05JAN2726200CE",
+    "NIFTY05JAN2726200PE",
+    "NIFTY12JAN2724800CE",
+    "NIFTY12JAN2724800PE",
+    "NIFTY12JAN2724900CE",
+    "NIFTY12JAN2724900PE",
+    "NIFTY12JAN2725000CE",
+    "NIFTY12JAN2725000PE",
+    "NIFTY12JAN2725100CE",
+    "NIFTY12JAN2725100PE",
+    "NIFTY12JAN2725200CE",
+    "NIFTY12JAN2725200PE",
+    "NIFTY12JAN2725300CE",
+    "NIFTY12JAN2725300PE",
+    "NIFTY12JAN2725400CE",
+    "NIFTY12JAN2725400PE",
+    "NIFTY12JAN2725500CE",
+    "NIFTY12JAN2725500PE",
+    "NIFTY12JAN2725600CE",
+    "NIFTY12JAN2725600PE",
+    "NIFTY12JAN2725700CE",
+    "NIFTY12JAN2725700PE",
+    "NIFTY12JAN2725800CE",
+    "NIFTY12JAN2725800PE",
+    "NIFTY12JAN2725900CE",
+    "NIFTY12JAN2725900PE",
+    "NIFTY12JAN2726000CE",
+    "NIFTY12JAN2726000PE",
+    "NIFTY12JAN2726100CE",
+    "NIFTY12JAN2726100PE",
+    "NIFTY12JAN2726200CE",
+    "NIFTY12JAN2726200PE",
+    "NIFTY19JAN2724800CE",
+    "NIFTY19JAN2724800PE",
+    "NIFTY19JAN2724900CE",
+    "NIFTY19JAN2724900PE",
+    "NIFTY19JAN2725000CE",
+    "NIFTY19JAN2725000PE",
+    "NIFTY19JAN2725100CE",
+    "NIFTY19JAN2725100PE",
+    "NIFTY19JAN2725200CE",
+    "NIFTY19JAN2725200PE",
+    "NIFTY19JAN2725300CE",
+    "NIFTY19JAN2725300PE",
+    "NIFTY19JAN2725400CE",
+    "NIFTY19JAN2725400PE",
+    "NIFTY19JAN2725500CE",
+    "NIFTY19JAN2725500PE",
+    "NIFTY19JAN2725600CE",
+    "NIFTY19JAN2725600PE",
+    "NIFTY19JAN2725700CE",
+    "NIFTY19JAN2725700PE",
+    "NIFTY19JAN2725800CE",
+    "NIFTY19JAN2725800PE",
+    "NIFTY19JAN2725900CE",
+    "NIFTY19JAN2725900PE",
+    "NIFTY19JAN2726000CE",
+    "NIFTY19JAN2726000PE",
+    "NIFTY19JAN2726100CE",
+    "NIFTY19JAN2726100PE",
+    "NIFTY19JAN2726200CE",
+    "NIFTY19JAN2726200PE",
+    "NIFTY25JAN2724800CE",
+    "NIFTY25JAN2724800PE",
+    "NIFTY25JAN2724900CE",
+    "NIFTY25JAN2724900PE",
+    "NIFTY25JAN2725000CE",
+    "NIFTY25JAN2725000PE",
+    "NIFTY25JAN2725100CE",
+    "NIFTY25JAN2725100PE",
+    "NIFTY25JAN2725200CE",
+    "NIFTY25JAN2725200PE",
+    "NIFTY25JAN2725300CE",
+    "NIFTY25JAN2725300PE",
+    "NIFTY25JAN2725400CE",
+    "NIFTY25JAN2725400PE",
+    "NIFTY25JAN2725500CE",
+    "NIFTY25JAN2725500PE",
+    "NIFTY25JAN2725600CE",
+    "NIFTY25JAN2725600PE",
+    "NIFTY25JAN2725700CE",
+    "NIFTY25JAN2725700PE",
+    "NIFTY25JAN2725800CE",
+    "NIFTY25JAN2725800PE",
+    "NIFTY25JAN2725900CE",
+    "NIFTY25JAN2725900PE",
+    "NIFTY25JAN2726000CE",
+    "NIFTY25JAN2726000PE",
+    "NIFTY25JAN2726100CE",
+    "NIFTY25JAN2726100PE",
+    "NIFTY25JAN2726200CE",
+    "NIFTY25JAN2726200PE"
+  ],
+  "n_ce_pe_books": 120,
+  "option_quality": {
+    "NIFTY25JAN27FUT": {
+      "kind": "FUT",
+      "strike": null,
+      "expiry": null,
+      "n": 3130,
+      "first": "2026-11-02T09:15:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 42,
+      "volume_gt_0": 3130
+    },
+    "NIFTY05JAN2725300CE": {
+      "kind": "CE",
+      "strike": 25300,
+      "expiry": "05JAN27",
+      "n": 744,
+      "first": "2026-12-02T10:45:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 20,
+      "volume_gt_0": 736
+    },
+    "NIFTY05JAN2725300PE": {
+      "kind": "PE",
+      "strike": 25300,
+      "expiry": "05JAN27",
+      "n": 1187,
+      "first": "2026-12-02T11:00:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 21,
+      "volume_gt_0": 1185
+    },
+    "NIFTY05JAN2725200CE": {
+      "kind": "CE",
+      "strike": 25200,
+      "expiry": "05JAN27",
+      "n": 663,
+      "first": "2026-12-10T14:45:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 15,
+      "volume_gt_0": 660
+    },
+    "NIFTY05JAN2725200PE": {
+      "kind": "PE",
+      "strike": 25200,
+      "expiry": "05JAN27",
+      "n": 1152,
+      "first": "2026-12-02T12:40:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 21,
+      "volume_gt_0": 1149
+    },
+    "NIFTY12JAN2725300CE": {
+      "kind": "CE",
+      "strike": 25300,
+      "expiry": "12JAN27",
+      "n": 533,
+      "first": "2026-12-16T15:25:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 11,
+      "volume_gt_0": 530
+    },
+    "NIFTY12JAN2725300PE": {
+      "kind": "PE",
+      "strike": 25300,
+      "expiry": "12JAN27",
+      "n": 770,
+      "first": "2026-12-10T10:15:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 15,
+      "volume_gt_0": 768
+    },
+    "NIFTY25JAN2725300CE": {
+      "kind": "CE",
+      "strike": 25300,
+      "expiry": "25JAN27",
+      "n": 906,
+      "first": "2026-12-01T09:35:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 22,
+      "volume_gt_0": 899
+    },
+    "NIFTY25JAN2725300PE": {
+      "kind": "PE",
+      "strike": 25300,
+      "expiry": "25JAN27",
+      "n": 1615,
+      "first": "2026-12-01T09:15:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 22,
+      "volume_gt_0": 1615
+    },
+    "NIFTY05JAN2725100CE": {
+      "kind": "CE",
+      "strike": 25100,
+      "expiry": "05JAN27",
+      "n": 583,
+      "first": "2026-12-10T14:45:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 15,
+      "volume_gt_0": 580
+    },
+    "NIFTY05JAN2725100PE": {
+      "kind": "PE",
+      "strike": 25100,
+      "expiry": "05JAN27",
+      "n": 1097,
+      "first": "2026-12-02T11:50:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 21,
+      "volume_gt_0": 1094
+    },
+    "NIFTY05JAN2724800CE": {
+      "kind": "CE",
+      "strike": 24800,
+      "expiry": "05JAN27",
+      "n": 474,
+      "first": "2026-12-10T15:05:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 15,
+      "volume_gt_0": 467
+    },
+    "NIFTY05JAN2724800PE": {
+      "kind": "PE",
+      "strike": 24800,
+      "expiry": "05JAN27",
+      "n": 1179,
+      "first": "2026-12-03T09:20:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 20,
+      "volume_gt_0": 1177
+    },
+    "NIFTY05JAN2724900CE": {
+      "kind": "CE",
+      "strike": 24900,
+      "expiry": "05JAN27",
+      "n": 461,
+      "first": "2026-12-08T10:20:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 16,
+      "volume_gt_0": 452
+    },
+    "NIFTY05JAN2724900PE": {
+      "kind": "PE",
+      "strike": 24900,
+      "expiry": "05JAN27",
+      "n": 1028,
+      "first": "2026-12-03T11:05:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 20,
+      "volume_gt_0": 1023
+    },
+    "NIFTY05JAN2725000CE": {
+      "kind": "CE",
+      "strike": 25000,
+      "expiry": "05JAN27",
+      "n": 814,
+      "first": "2026-12-02T12:05:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 21,
+      "volume_gt_0": 809
+    },
+    "NIFTY05JAN2725000PE": {
+      "kind": "PE",
+      "strike": 25000,
+      "expiry": "05JAN27",
+      "n": 1496,
+      "first": "2026-12-02T09:35:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 21,
+      "volume_gt_0": 1496
+    },
+    "NIFTY05JAN2725400CE": {
+      "kind": "CE",
+      "strike": 25400,
+      "expiry": "05JAN27",
+      "n": 829,
+      "first": "2026-12-02T09:55:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 21,
+      "volume_gt_0": 824
+    },
+    "NIFTY05JAN2725400PE": {
+      "kind": "PE",
+      "strike": 25400,
+      "expiry": "05JAN27",
+      "n": 1144,
+      "first": "2026-12-02T14:20:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 21,
+      "volume_gt_0": 1142
+    },
+    "NIFTY05JAN2725500CE": {
+      "kind": "CE",
+      "strike": 25500,
+      "expiry": "05JAN27",
+      "n": 1181,
+      "first": "2026-12-02T09:55:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 21,
+      "volume_gt_0": 1178
+    },
+    "NIFTY05JAN2725500PE": {
+      "kind": "PE",
+      "strike": 25500,
+      "expiry": "05JAN27",
+      "n": 1382,
+      "first": "2026-12-02T10:35:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 21,
+      "volume_gt_0": 1379
+    },
+    "NIFTY05JAN2725600CE": {
+      "kind": "CE",
+      "strike": 25600,
+      "expiry": "05JAN27",
+      "n": 1029,
+      "first": "2026-12-02T10:15:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 21,
+      "volume_gt_0": 1027
+    },
+    "NIFTY05JAN2725600PE": {
+      "kind": "PE",
+      "strike": 25600,
+      "expiry": "05JAN27",
+      "n": 1254,
+      "first": "2026-12-02T09:25:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 21,
+      "volume_gt_0": 1250
+    },
+    "NIFTY05JAN2725700CE": {
+      "kind": "CE",
+      "strike": 25700,
+      "expiry": "05JAN27",
+      "n": 1245,
+      "first": "2026-12-02T09:20:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 21,
+      "volume_gt_0": 1242
+    },
+    "NIFTY05JAN2725700PE": {
+      "kind": "PE",
+      "strike": 25700,
+      "expiry": "05JAN27",
+      "n": 1272,
+      "first": "2026-12-03T09:15:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 20,
+      "volume_gt_0": 1271
+    },
+    "NIFTY05JAN2725800CE": {
+      "kind": "CE",
+      "strike": 25800,
+      "expiry": "05JAN27",
+      "n": 1326,
+      "first": "2026-12-02T09:25:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 21,
+      "volume_gt_0": 1325
+    },
+    "NIFTY05JAN2725800PE": {
+      "kind": "PE",
+      "strike": 25800,
+      "expiry": "05JAN27",
+      "n": 1281,
+      "first": "2026-12-02T14:45:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 21,
+      "volume_gt_0": 1277
+    },
+    "NIFTY05JAN2725900CE": {
+      "kind": "CE",
+      "strike": 25900,
+      "expiry": "05JAN27",
+      "n": 1271,
+      "first": "2026-12-02T09:40:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 21,
+      "volume_gt_0": 1269
+    },
+    "NIFTY05JAN2725900PE": {
+      "kind": "PE",
+      "strike": 25900,
+      "expiry": "05JAN27",
+      "n": 1192,
+      "first": "2026-12-02T14:45:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 21,
+      "volume_gt_0": 1189
+    },
+    "NIFTY05JAN2726000CE": {
+      "kind": "CE",
+      "strike": 26000,
+      "expiry": "05JAN27",
+      "n": 1526,
+      "first": "2026-12-02T09:45:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 21,
+      "volume_gt_0": 1525
+    },
+    "NIFTY05JAN2726000PE": {
+      "kind": "PE",
+      "strike": 26000,
+      "expiry": "05JAN27",
+      "n": 1322,
+      "first": "2026-12-03T10:25:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 20,
+      "volume_gt_0": 1322
+    },
+    "NIFTY05JAN2726100CE": {
+      "kind": "CE",
+      "strike": 26100,
+      "expiry": "05JAN27",
+      "n": 1231,
+      "first": "2026-12-02T09:25:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 21,
+      "volume_gt_0": 1228
+    },
+    "NIFTY05JAN2726100PE": {
+      "kind": "PE",
+      "strike": 26100,
+      "expiry": "05JAN27",
+      "n": 821,
+      "first": "2026-12-02T11:30:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 20,
+      "volume_gt_0": 816
+    },
+    "NIFTY05JAN2726200CE": {
+      "kind": "CE",
+      "strike": 26200,
+      "expiry": "05JAN27",
+      "n": 1264,
+      "first": "2026-12-03T12:05:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 20,
+      "volume_gt_0": 1264
+    },
+    "NIFTY05JAN2726200PE": {
+      "kind": "PE",
+      "strike": 26200,
+      "expiry": "05JAN27",
+      "n": 804,
+      "first": "2026-12-02T11:40:00+05:30",
+      "last": "2026-12-31T15:25:00+05:30",
+      "sessions": 21,
+      "volume_gt_0": 800
+    },
+    "NIFTY12JAN2724800CE": {
+      "kind": "CE",
+      "strike": 24800,
+      "expiry": "12JAN27",
+      "n": 270,
+      "first": "2026-12-22T12:50:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 7,
+      "volume_gt_0": 269
+    },
+    "NIFTY12JAN2724800PE": {
+      "kind": "PE",
+      "strike": 24800,
+      "expiry": "12JAN27",
+      "n": 804,
+      "first": "2026-12-10T11:00:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 15,
+      "volume_gt_0": 803
+    },
+    "NIFTY12JAN2724900CE": {
+      "kind": "CE",
+      "strike": 24900,
+      "expiry": "12JAN27",
+      "n": 270,
+      "first": "2026-12-16T14:40:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 9,
+      "volume_gt_0": 264
+    },
+    "NIFTY12JAN2724900PE": {
+      "kind": "PE",
+      "strike": 24900,
+      "expiry": "12JAN27",
+      "n": 693,
+      "first": "2026-12-14T11:55:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 13,
+      "volume_gt_0": 689
+    },
+    "NIFTY12JAN2725000CE": {
+      "kind": "CE",
+      "strike": 25000,
+      "expiry": "12JAN27",
+      "n": 532,
+      "first": "2026-12-16T09:45:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 11,
+      "volume_gt_0": 531
+    },
+    "NIFTY12JAN2725000PE": {
+      "kind": "PE",
+      "strike": 25000,
+      "expiry": "12JAN27",
+      "n": 1070,
+      "first": "2026-12-09T09:50:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 16,
+      "volume_gt_0": 1069
+    },
+    "NIFTY12JAN2725100CE": {
+      "kind": "CE",
+      "strike": 25100,
+      "expiry": "12JAN27",
+      "n": 412,
+      "first": "2026-12-21T10:05:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 8,
+      "volume_gt_0": 411
+    },
+    "NIFTY12JAN2725100PE": {
+      "kind": "PE",
+      "strike": 25100,
+      "expiry": "12JAN27",
+      "n": 744,
+      "first": "2026-12-10T13:15:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 15,
+      "volume_gt_0": 741
+    },
+    "NIFTY12JAN2725200CE": {
+      "kind": "CE",
+      "strike": 25200,
+      "expiry": "12JAN27",
+      "n": 488,
+      "first": "2026-12-21T11:15:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 8,
+      "volume_gt_0": 488
+    },
+    "NIFTY12JAN2725200PE": {
+      "kind": "PE",
+      "strike": 25200,
+      "expiry": "12JAN27",
+      "n": 757,
+      "first": "2026-12-10T13:55:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 15,
+      "volume_gt_0": 755
+    },
+    "NIFTY12JAN2725400CE": {
+      "kind": "CE",
+      "strike": 25400,
+      "expiry": "12JAN27",
+      "n": 602,
+      "first": "2026-12-16T09:45:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 11,
+      "volume_gt_0": 600
+    },
+    "NIFTY12JAN2725400PE": {
+      "kind": "PE",
+      "strike": 25400,
+      "expiry": "12JAN27",
+      "n": 790,
+      "first": "2026-12-09T12:00:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 16,
+      "volume_gt_0": 786
+    },
+    "NIFTY12JAN2725500CE": {
+      "kind": "CE",
+      "strike": 25500,
+      "expiry": "12JAN27",
+      "n": 768,
+      "first": "2026-12-11T10:30:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 14,
+      "volume_gt_0": 766
+    },
+    "NIFTY12JAN2725500PE": {
+      "kind": "PE",
+      "strike": 25500,
+      "expiry": "12JAN27",
+      "n": 992,
+      "first": "2026-12-09T09:35:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 16,
+      "volume_gt_0": 990
+    },
+    "NIFTY12JAN2725600CE": {
+      "kind": "CE",
+      "strike": 25600,
+      "expiry": "12JAN27",
+      "n": 780,
+      "first": "2026-12-09T09:55:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 16,
+      "volume_gt_0": 777
+    },
+    "NIFTY12JAN2725600PE": {
+      "kind": "PE",
+      "strike": 25600,
+      "expiry": "12JAN27",
+      "n": 864,
+      "first": "2026-12-09T13:15:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 16,
+      "volume_gt_0": 862
+    },
+    "NIFTY19JAN2725100CE": {
+      "kind": "CE",
+      "strike": 25100,
+      "expiry": "19JAN27",
+      "n": 227,
+      "first": "2026-12-23T09:35:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 6,
+      "volume_gt_0": 224
+    },
+    "NIFTY19JAN2725100PE": {
+      "kind": "PE",
+      "strike": 25100,
+      "expiry": "19JAN27",
+      "n": 383,
+      "first": "2026-12-17T09:15:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 10,
+      "volume_gt_0": 378
+    },
+    "NIFTY19JAN2725200CE": {
+      "kind": "CE",
+      "strike": 25200,
+      "expiry": "19JAN27",
+      "n": 280,
+      "first": "2026-12-23T09:30:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 6,
+      "volume_gt_0": 278
+    },
+    "NIFTY19JAN2725200PE": {
+      "kind": "PE",
+      "strike": 25200,
+      "expiry": "19JAN27",
+      "n": 440,
+      "first": "2026-12-17T09:35:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 10,
+      "volume_gt_0": 436
+    },
+    "NIFTY19JAN2725300CE": {
+      "kind": "CE",
+      "strike": 25300,
+      "expiry": "19JAN27",
+      "n": 410,
+      "first": "2026-12-22T11:40:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 7,
+      "volume_gt_0": 409
+    },
+    "NIFTY19JAN2725300PE": {
+      "kind": "PE",
+      "strike": 25300,
+      "expiry": "19JAN27",
+      "n": 500,
+      "first": "2026-12-17T09:20:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 10,
+      "volume_gt_0": 499
+    },
+    "NIFTY19JAN2725400CE": {
+      "kind": "CE",
+      "strike": 25400,
+      "expiry": "19JAN27",
+      "n": 434,
+      "first": "2026-12-21T09:35:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 8,
+      "volume_gt_0": 432
+    },
+    "NIFTY19JAN2725400PE": {
+      "kind": "PE",
+      "strike": 25400,
+      "expiry": "19JAN27",
+      "n": 422,
+      "first": "2026-12-17T13:55:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 9,
+      "volume_gt_0": 420
+    },
+    "NIFTY19JAN2725500CE": {
+      "kind": "CE",
+      "strike": 25500,
+      "expiry": "19JAN27",
+      "n": 514,
+      "first": "2026-12-17T11:50:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 10,
+      "volume_gt_0": 513
+    },
+    "NIFTY19JAN2725500PE": {
+      "kind": "PE",
+      "strike": 25500,
+      "expiry": "19JAN27",
+      "n": 517,
+      "first": "2026-12-17T09:40:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 10,
+      "volume_gt_0": 516
+    },
+    "NIFTY19JAN2725600CE": {
+      "kind": "CE",
+      "strike": 25600,
+      "expiry": "19JAN27",
+      "n": 456,
+      "first": "2026-12-17T15:10:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 10,
+      "volume_gt_0": 453
+    },
+    "NIFTY19JAN2725700CE": {
+      "kind": "CE",
+      "strike": 25700,
+      "expiry": "19JAN27",
+      "n": 443,
+      "first": "2026-12-18T10:25:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 9,
+      "volume_gt_0": 441
+    },
+    "NIFTY19JAN2725700PE": {
+      "kind": "PE",
+      "strike": 25700,
+      "expiry": "19JAN27",
+      "n": 177,
+      "first": "2026-12-16T14:50:00+05:30",
+      "last": "2026-12-31T15:20:00+05:30",
+      "sessions": 10,
+      "volume_gt_0": 171
+    },
+    "NIFTY19JAN2725800CE": {
+      "kind": "CE",
+      "strike": 25800,
+      "expiry": "19JAN27",
+      "n": 528,
+      "first": "2026-12-16T09:30:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 11,
+      "volume_gt_0": 525
+    },
+    "NIFTY19JAN2725800PE": {
+      "kind": "PE",
+      "strike": 25800,
+      "expiry": "19JAN27",
+      "n": 231,
+      "first": "2026-12-16T10:35:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 11,
+      "volume_gt_0": 226
+    },
+    "NIFTY19JAN2725900CE": {
+      "kind": "CE",
+      "strike": 25900,
+      "expiry": "19JAN27",
+      "n": 440,
+      "first": "2026-12-18T12:25:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 9,
+      "volume_gt_0": 438
+    },
+    "NIFTY19JAN2725900PE": {
+      "kind": "PE",
+      "strike": 25900,
+      "expiry": "19JAN27",
+      "n": 60,
+      "first": "2026-12-16T09:15:00+05:30",
+      "last": "2026-12-31T15:25:00+05:30",
+      "sessions": 9,
+      "volume_gt_0": 54
+    },
+    "NIFTY19JAN2726000PE": {
+      "kind": "PE",
+      "strike": 26000,
+      "expiry": "19JAN27",
+      "n": 217,
+      "first": "2026-12-16T12:45:00+05:30",
+      "last": "2026-12-31T15:25:00+05:30",
+      "sessions": 11,
+      "volume_gt_0": 213
+    },
+    "NIFTY19JAN2726100CE": {
+      "kind": "CE",
+      "strike": 26100,
+      "expiry": "19JAN27",
+      "n": 393,
+      "first": "2026-12-17T09:45:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 10,
+      "volume_gt_0": 389
+    },
+    "NIFTY19JAN2726100PE": {
+      "kind": "PE",
+      "strike": 26100,
+      "expiry": "19JAN27",
+      "n": 20,
+      "first": "2026-12-18T14:40:00+05:30",
+      "last": "2026-12-31T12:10:00+05:30",
+      "sessions": 6,
+      "volume_gt_0": 15
+    },
+    "NIFTY19JAN2726200CE": {
+      "kind": "CE",
+      "strike": 26200,
+      "expiry": "19JAN27",
+      "n": 464,
+      "first": "2026-12-17T09:55:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 10,
+      "volume_gt_0": 463
+    },
+    "NIFTY25JAN2724800CE": {
+      "kind": "CE",
+      "strike": 24800,
+      "expiry": "25JAN27",
+      "n": 1120,
+      "first": "2026-11-03T12:25:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 41,
+      "volume_gt_0": 1102
+    },
+    "NIFTY25JAN2724800PE": {
+      "kind": "PE",
+      "strike": 24800,
+      "expiry": "25JAN27",
+      "n": 2641,
+      "first": "2026-11-03T12:25:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 41,
+      "volume_gt_0": 2638
+    },
+    "NIFTY25JAN2724900CE": {
+      "kind": "CE",
+      "strike": 24900,
+      "expiry": "25JAN27",
+      "n": 879,
+      "first": "2026-11-04T09:15:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 40,
+      "volume_gt_0": 857
+    },
+    "NIFTY25JAN2724900PE": {
+      "kind": "PE",
+      "strike": 24900,
+      "expiry": "25JAN27",
+      "n": 2409,
+      "first": "2026-11-04T09:30:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 40,
+      "volume_gt_0": 2407
+    },
+    "NIFTY25JAN2725000CE": {
+      "kind": "CE",
+      "strike": 25000,
+      "expiry": "25JAN27",
+      "n": 2971,
+      "first": "2026-11-03T09:20:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 41,
+      "volume_gt_0": 2971
+    },
+    "NIFTY25JAN2725000PE": {
+      "kind": "PE",
+      "strike": 25000,
+      "expiry": "25JAN27",
+      "n": 3030,
+      "first": "2026-11-03T09:15:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 41,
+      "volume_gt_0": 3030
+    },
+    "NIFTY25JAN2725100CE": {
+      "kind": "CE",
+      "strike": 25100,
+      "expiry": "25JAN27",
+      "n": 1099,
+      "first": "2026-11-05T09:40:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 39,
+      "volume_gt_0": 1083
+    },
+    "NIFTY25JAN2725100PE": {
+      "kind": "PE",
+      "strike": 25100,
+      "expiry": "25JAN27",
+      "n": 2414,
+      "first": "2026-11-05T10:15:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 39,
+      "volume_gt_0": 2410
+    },
+    "NIFTY25JAN2725200CE": {
+      "kind": "CE",
+      "strike": 25200,
+      "expiry": "25JAN27",
+      "n": 1703,
+      "first": "2026-11-05T09:50:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 39,
+      "volume_gt_0": 1696
+    },
+    "NIFTY25JAN2725200PE": {
+      "kind": "PE",
+      "strike": 25200,
+      "expiry": "25JAN27",
+      "n": 2623,
+      "first": "2026-11-05T14:35:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 39,
+      "volume_gt_0": 2621
+    },
+    "NIFTY25JAN2725400CE": {
+      "kind": "CE",
+      "strike": 25400,
+      "expiry": "25JAN27",
+      "n": 1799,
+      "first": "2026-11-05T13:35:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 39,
+      "volume_gt_0": 1793
+    },
+    "NIFTY25JAN2725400PE": {
+      "kind": "PE",
+      "strike": 25400,
+      "expiry": "25JAN27",
+      "n": 2447,
+      "first": "2026-11-06T09:15:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 38,
+      "volume_gt_0": 2445
+    },
+    "NIFTY25JAN2725500CE": {
+      "kind": "CE",
+      "strike": 25500,
+      "expiry": "25JAN27",
+      "n": 2922,
+      "first": "2026-11-04T13:10:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 40,
+      "volume_gt_0": 2922
+    },
+    "NIFTY25JAN2725500PE": {
+      "kind": "PE",
+      "strike": 25500,
+      "expiry": "25JAN27",
+      "n": 2900,
+      "first": "2026-11-04T10:15:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 40,
+      "volume_gt_0": 2900
+    },
+    "NIFTY25JAN2725600CE": {
+      "kind": "CE",
+      "strike": 25600,
+      "expiry": "25JAN27",
+      "n": 2251,
+      "first": "2026-11-06T09:35:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 38,
+      "volume_gt_0": 2249
+    },
+    "NIFTY25JAN2725600PE": {
+      "kind": "PE",
+      "strike": 25600,
+      "expiry": "25JAN27",
+      "n": 2361,
+      "first": "2026-11-06T13:00:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 38,
+      "volume_gt_0": 2359
+    },
+    "NIFTY25JAN2725700CE": {
+      "kind": "CE",
+      "strike": 25700,
+      "expiry": "25JAN27",
+      "n": 2349,
+      "first": "2026-11-06T09:45:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 38,
+      "volume_gt_0": 2348
+    },
+    "NIFTY25JAN2725700PE": {
+      "kind": "PE",
+      "strike": 25700,
+      "expiry": "25JAN27",
+      "n": 2362,
+      "first": "2026-11-06T09:45:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 38,
+      "volume_gt_0": 2361
+    },
+    "NIFTY25JAN2725800CE": {
+      "kind": "CE",
+      "strike": 25800,
+      "expiry": "25JAN27",
+      "n": 2458,
+      "first": "2026-11-06T13:15:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 38,
+      "volume_gt_0": 2456
+    },
+    "NIFTY12JAN2725700CE": {
+      "kind": "CE",
+      "strike": 25700,
+      "expiry": "12JAN27",
+      "n": 825,
+      "first": "2026-12-10T09:15:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 15,
+      "volume_gt_0": 822
+    },
+    "NIFTY12JAN2725700PE": {
+      "kind": "PE",
+      "strike": 25700,
+      "expiry": "12JAN27",
+      "n": 742,
+      "first": "2026-12-10T09:15:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 15,
+      "volume_gt_0": 740
+    },
+    "NIFTY12JAN2725800CE": {
+      "kind": "CE",
+      "strike": 25800,
+      "expiry": "12JAN27",
+      "n": 884,
+      "first": "2026-12-09T10:20:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 16,
+      "volume_gt_0": 881
+    },
+    "NIFTY12JAN2725800PE": {
+      "kind": "PE",
+      "strike": 25800,
+      "expiry": "12JAN27",
+      "n": 770,
+      "first": "2026-12-09T09:50:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 16,
+      "volume_gt_0": 769
+    },
+    "NIFTY12JAN2725900CE": {
+      "kind": "CE",
+      "strike": 25900,
+      "expiry": "12JAN27",
+      "n": 929,
+      "first": "2026-12-09T10:40:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 16,
+      "volume_gt_0": 928
+    },
+    "NIFTY12JAN2725900PE": {
+      "kind": "PE",
+      "strike": 25900,
+      "expiry": "12JAN27",
+      "n": 534,
+      "first": "2026-12-10T10:10:00+05:30",
+      "last": "2026-12-31T15:25:00+05:30",
+      "sessions": 15,
+      "volume_gt_0": 532
+    },
+    "NIFTY12JAN2726000CE": {
+      "kind": "CE",
+      "strike": 26000,
+      "expiry": "12JAN27",
+      "n": 1050,
+      "first": "2026-12-09T09:20:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 16,
+      "volume_gt_0": 1048
+    },
+    "NIFTY12JAN2726000PE": {
+      "kind": "PE",
+      "strike": 26000,
+      "expiry": "12JAN27",
+      "n": 855,
+      "first": "2026-12-09T10:35:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 16,
+      "volume_gt_0": 853
+    },
+    "NIFTY12JAN2726100CE": {
+      "kind": "CE",
+      "strike": 26100,
+      "expiry": "12JAN27",
+      "n": 831,
+      "first": "2026-12-09T09:30:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 16,
+      "volume_gt_0": 830
+    },
+    "NIFTY12JAN2726100PE": {
+      "kind": "PE",
+      "strike": 26100,
+      "expiry": "12JAN27",
+      "n": 305,
+      "first": "2026-12-09T09:30:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 15,
+      "volume_gt_0": 298
+    },
+    "NIFTY12JAN2726200CE": {
+      "kind": "CE",
+      "strike": 26200,
+      "expiry": "12JAN27",
+      "n": 931,
+      "first": "2026-12-09T09:55:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 16,
+      "volume_gt_0": 931
+    },
+    "NIFTY12JAN2726200PE": {
+      "kind": "PE",
+      "strike": 26200,
+      "expiry": "12JAN27",
+      "n": 198,
+      "first": "2026-12-09T09:30:00+05:30",
+      "last": "2026-12-31T15:25:00+05:30",
+      "sessions": 15,
+      "volume_gt_0": 189
+    },
+    "NIFTY19JAN2724800CE": {
+      "kind": "CE",
+      "strike": 24800,
+      "expiry": "19JAN27",
+      "n": 59,
+      "first": "2026-12-29T15:05:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 3,
+      "volume_gt_0": 57
+    },
+    "NIFTY19JAN2724800PE": {
+      "kind": "PE",
+      "strike": 24800,
+      "expiry": "19JAN27",
+      "n": 462,
+      "first": "2026-12-17T09:40:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 10,
+      "volume_gt_0": 457
+    },
+    "NIFTY19JAN2724900CE": {
+      "kind": "CE",
+      "strike": 24900,
+      "expiry": "19JAN27",
+      "n": 47,
+      "first": "2026-12-29T14:55:00+05:30",
+      "last": "2026-12-31T15:25:00+05:30",
+      "sessions": 3,
+      "volume_gt_0": 45
+    },
+    "NIFTY19JAN2724900PE": {
+      "kind": "PE",
+      "strike": 24900,
+      "expiry": "19JAN27",
+      "n": 360,
+      "first": "2026-12-16T14:10:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 11,
+      "volume_gt_0": 354
+    },
+    "NIFTY19JAN2725000CE": {
+      "kind": "CE",
+      "strike": 25000,
+      "expiry": "19JAN27",
+      "n": 286,
+      "first": "2026-12-23T10:05:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 6,
+      "volume_gt_0": 284
+    },
+    "NIFTY19JAN2725000PE": {
+      "kind": "PE",
+      "strike": 25000,
+      "expiry": "19JAN27",
+      "n": 597,
+      "first": "2026-12-17T09:30:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 10,
+      "volume_gt_0": 596
+    },
+    "NIFTY19JAN2725600PE": {
+      "kind": "PE",
+      "strike": 25600,
+      "expiry": "19JAN27",
+      "n": 276,
+      "first": "2026-12-16T09:50:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 11,
+      "volume_gt_0": 271
+    },
+    "NIFTY19JAN2726000CE": {
+      "kind": "CE",
+      "strike": 26000,
+      "expiry": "19JAN27",
+      "n": 618,
+      "first": "2026-12-17T09:35:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 10,
+      "volume_gt_0": 616
+    },
+    "NIFTY19JAN2726200PE": {
+      "kind": "PE",
+      "strike": 26200,
+      "expiry": "19JAN27",
+      "n": 5,
+      "first": "2026-12-29T15:25:00+05:30",
+      "last": "2026-12-31T14:50:00+05:30",
+      "sessions": 3,
+      "volume_gt_0": 2
+    },
+    "NIFTY25JAN2725800PE": {
+      "kind": "PE",
+      "strike": 25800,
+      "expiry": "25JAN27",
+      "n": 2360,
+      "first": "2026-11-06T13:10:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 38,
+      "volume_gt_0": 2355
+    },
+    "NIFTY25JAN2725900CE": {
+      "kind": "CE",
+      "strike": 25900,
+      "expiry": "25JAN27",
+      "n": 2362,
+      "first": "2026-11-06T13:45:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 38,
+      "volume_gt_0": 2361
+    },
+    "NIFTY25JAN2725900PE": {
+      "kind": "PE",
+      "strike": 25900,
+      "expiry": "25JAN27",
+      "n": 2127,
+      "first": "2026-11-06T13:25:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 37,
+      "volume_gt_0": 2123
+    },
+    "NIFTY25JAN2726000CE": {
+      "kind": "CE",
+      "strike": 26000,
+      "expiry": "25JAN27",
+      "n": 2970,
+      "first": "2026-11-04T09:35:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 40,
+      "volume_gt_0": 2969
+    },
+    "NIFTY25JAN2726000PE": {
+      "kind": "PE",
+      "strike": 26000,
+      "expiry": "25JAN27",
+      "n": 2857,
+      "first": "2026-11-05T09:45:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 39,
+      "volume_gt_0": 2857
+    },
+    "NIFTY25JAN2726100CE": {
+      "kind": "CE",
+      "strike": 26100,
+      "expiry": "25JAN27",
+      "n": 2284,
+      "first": "2026-11-06T15:05:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 38,
+      "volume_gt_0": 2281
+    },
+    "NIFTY25JAN2726100PE": {
+      "kind": "PE",
+      "strike": 26100,
+      "expiry": "25JAN27",
+      "n": 1696,
+      "first": "2026-11-06T15:15:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 36,
+      "volume_gt_0": 1690
+    },
+    "NIFTY25JAN2726200CE": {
+      "kind": "CE",
+      "strike": 26200,
+      "expiry": "25JAN27",
+      "n": 2616,
+      "first": "2026-11-06T09:50:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 38,
+      "volume_gt_0": 2616
+    },
+    "NIFTY25JAN2726200PE": {
+      "kind": "PE",
+      "strike": 26200,
+      "expiry": "25JAN27",
+      "n": 1928,
+      "first": "2026-11-11T09:35:00+05:30",
+      "last": "2026-12-31T15:30:00+05:30",
+      "sessions": 34,
+      "volume_gt_0": 1925
+    }
+  },
+  "track_c_refresh": [
+    {
+      "name": "Marubozu 0.75 expand candle 1:2 after 09:45 5m",
+      "entry": "marubozu",
+      "signals": 92,
+      "fills": 3,
+      "skipped": 89,
+      "skip": {
+        "UNTESTABLE_no_listed_atm": 44,
+        "capital_exceeds_10k": 45
+      },
+      "net": -1835.1,
+      "status": "FAILED",
+      "exec": {
+        "next_close": {
+          "net": -1835.1,
+          "pf": 0.0,
+          "fills": 3,
+          "oos_net": -1835.1,
+          "dd": -1835.1
+        },
+        "adverse": {
+          "net": -3153.86,
+          "pf": 0.0,
+          "fills": 3,
+          "oos_net": -3153.86,
+          "dd": -3153.86
+        },
+        "conservative": {
+          "net": -1984.76,
+          "pf": 0.0,
+          "fills": 3,
+          "oos_net": -1984.76,
+          "dd": -1984.76
+        }
+      },
+      "untestable_pct": 96.7
+    },
+    {
+      "name": "EMA 9/21 ATR1.2 EOD 15m",
+      "entry": "ema9_21",
+      "signals": 88,
+      "fills": 2,
+      "skipped": 86,
+      "skip": {
+        "UNTESTABLE_no_listed_atm": 56,
+        "capital_exceeds_10k": 30
+      },
+      "net": 5821.88,
+      "status": "FAILED",
+      "exec": {
+        "next_close": {
+          "net": 5821.88,
+          "pf": 9.99,
+          "fills": 2,
+          "oos_net": 5821.88,
+          "dd": 0.0
+        },
+        "adverse": {
+          "net": 4127.78,
+          "pf": 9.99,
+          "fills": 2,
+          "oos_net": 4127.78,
+          "dd": 0.0
+        },
+        "conservative": {
+          "net": 5751.1,
+          "pf": 9.99,
+          "fills": 2,
+          "oos_net": 5751.1,
+          "dd": 0.0
+        }
+      },
+      "untestable_pct": 97.7
+    },
+    {
+      "name": "Marubozu OR 1:3 5m",
+      "entry": "marubozu",
+      "signals": 28,
+      "fills": 0,
+      "skipped": 28,
+      "skip": {
+        "UNTESTABLE_no_listed_atm": 12,
+        "capital_exceeds_10k": 16
+      },
+      "net": 0,
+      "status": "FAILED",
+      "exec": {
+        "next_close": {
+          "net": 0,
+          "pf": 0,
+          "fills": 0,
+          "oos_net": 0,
+          "dd": 0
+        },
+        "adverse": {
+          "net": 0,
+          "pf": 0,
+          "fills": 0,
+          "oos_net": 0,
+          "dd": 0
+        },
+        "conservative": {
+          "net": 0,
+          "pf": 0,
+          "fills": 0,
+          "oos_net": 0,
+          "dd": 0
+        }
+      },
+      "untestable_pct": 100.0
+    },
+    {
+      "name": "First 15 retest candle 1:2 15m",
+      "entry": "first15",
+      "signals": 130,
+      "fills": 2,
+      "skipped": 128,
+      "skip": {
+        "UNTESTABLE_no_listed_atm": 96,
+        "capital_exceeds_10k": 32
+      },
+      "net": 7400.22,
+      "status": "FAILED",
+      "exec": {
+        "next_close": {
+          "net": 7400.22,
+          "pf": 9.99,
+          "fills": 2,
+          "oos_net": 7400.22,
+          "dd": 0.0
+        },
+        "adverse": {
+          "net": 5713.9,
+          "pf": 9.99,
+          "fills": 2,
+          "oos_net": 5713.9,
+          "dd": 0.0
+        },
+        "conservative": {
+          "net": 7328.56,
+          "pf": 9.99,
+          "fills": 2,
+          "oos_net": 7328.56,
+          "dd": 0.0
+        }
+      },
+      "untestable_pct": 98.5
+    },
+    {
+      "name": "Multi-Candle 2 expand swing EOD 30m",
+      "entry": "range_break",
+      "signals": 55,
+      "fills": 2,
+      "skipped": 53,
+      "skip": {
+        "UNTESTABLE_no_listed_atm": 39,
+        "capital_exceeds_10k": 14
+      },
+      "net": 8438.88,
+      "status": "FAILED",
+      "exec": {
+        "next_close": {
+          "net": 8438.88,
+          "pf": 9.99,
+          "fills": 2,
+          "oos_net": 8438.88,
+          "dd": 0.0
+        },
+        "adverse": {
+          "net": 5305.65,
+          "pf": 9.99,
+          "fills": 2,
+          "oos_net": 5305.65,
+          "dd": 0.0
+        },
+        "conservative": {
+          "net": 8417.67,
+          "pf": 9.99,
+          "fills": 2,
+          "oos_net": 8417.67,
+          "dd": 0.0
+        }
+      },
+      "untestable_pct": 96.4
+    },
+    {
+      "name": "FVG OR 1:3 5m",
+      "entry": "fvg",
+      "signals": 29,
+      "fills": 0,
+      "skipped": 29,
+      "skip": {
+        "UNTESTABLE_no_listed_atm": 11,
+        "capital_exceeds_10k": 18
+      },
+      "net": 0,
+      "status": "FAILED",
+      "exec": {
+        "next_close": {
+          "net": 0,
+          "pf": 0,
+          "fills": 0,
+          "oos_net": 0,
+          "dd": 0
+        },
+        "adverse": {
+          "net": 0,
+          "pf": 0,
+          "fills": 0,
+          "oos_net": 0,
+          "dd": 0
+        },
+        "conservative": {
+          "net": 0,
+          "pf": 0,
+          "fills": 0,
+          "oos_net": 0,
+          "dd": 0
+        }
+      },
+      "untestable_pct": 100.0
+    },
+    {
+      "name": "ATR + PA EOD 15m",
+      "entry": "atr_pa",
+      "signals": 74,
+      "fills": 1,
+      "skipped": 73,
+      "skip": {
+        "UNTESTABLE_no_listed_atm": 53,
+        "capital_exceeds_10k": 20
+      },
+      "net": 4856.16,
+      "status": "FAILED",
+      "exec": {
+        "next_close": {
+          "net": 4856.16,
+          "pf": 9.99,
+          "fills": 1,
+          "oos_net": 4856.16,
+          "dd": 0.0
+        },
+        "adverse": {
+          "net": 4317.94,
+          "pf": 9.99,
+          "fills": 1,
+          "oos_net": 4317.94,
+          "dd": 0.0
+        },
+        "conservative": {
+          "net": 4843.39,
+          "pf": 9.99,
+          "fills": 1,
+          "oos_net": 4843.39,
+          "dd": 0.0
+        }
+      },
+      "untestable_pct": 98.6
+    },
+    {
+      "name": "15m trend + 5m VWAP/EMA pullback ATR1.2 EOD 5m",
+      "entry": "mtf_align",
+      "signals": 87,
+      "fills": 4,
+      "skipped": 83,
+      "skip": {
+        "UNTESTABLE_no_listed_atm": 39,
+        "capital_exceeds_10k": 44
+      },
+      "net": -6681.26,
+      "status": "FAILED",
+      "exec": {
+        "next_close": {
+          "net": -6681.26,
+          "pf": 0.0,
+          "fills": 4,
+          "oos_net": -6681.26,
+          "dd": -6681.26
+        },
+        "adverse": {
+          "net": -8264.81,
+          "pf": 0.0,
+          "fills": 4,
+          "oos_net": -8264.81,
+          "dd": -8264.81
+        },
+        "conservative": {
+          "net": -6819.31,
+          "pf": 0.0,
+          "fills": 4,
+          "oos_net": -6819.31,
+          "dd": -6819.31
+        }
+      },
+      "untestable_pct": 95.4
+    },
+    {
+      "name": "MTF hold: 15m trend + 5m 6-bar break ATR1.2 EOD 5m",
+      "entry": "mtf_hold_break",
+      "signals": 108,
+      "fills": 3,
+      "skipped": 105,
+      "skip": {
+        "UNTESTABLE_no_listed_atm": 48,
+        "capital_exceeds_10k": 57
+      },
+      "net": 3899.25,
+      "status": "FAILED",
+      "exec": {
+        "next_close": {
+          "net": 3899.25,
+          "pf": 2.52,
+          "fills": 3,
+          "oos_net": 3899.25,
+          "dd": -2569.02
+        },
+        "adverse": {
+          "net": 2945.17,
+          "pf": 1.93,
+          "fills": 3,
+          "oos_net": 2945.17,
+          "dd": -3168.42
+        },
+        "conservative": {
+          "net": 3807.64,
+          "pf": 2.47,
+          "fills": 3,
+          "oos_net": 3807.64,
+          "dd": -2587.66
+        }
+      },
+      "untestable_pct": 97.2
+    }
+  ],
+  "final_status": "PAPER-TRADING CANDIDATES: NONE.",
+  "note": "Dec weeklies still delisted. Fetch covers listed 100-pt strikes 24800-26200 for 05/12/19/25 JAN 2027."
+}
